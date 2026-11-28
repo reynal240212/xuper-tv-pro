@@ -26,6 +26,7 @@ var magis = loadModule("./magis"),
   updater = loadModule("./updater"),
   tvplus = loadModule("./tvplus"),
   devmode = loadModule("./devmode"),
+  animeflv = loadModule("./animeflv"),
   liveLogRing = [];
 try {
   var savedProxy = JSON.parse(fs.readFileSync("/tmp/xuper-proxy.json", "utf8"));
@@ -859,6 +860,51 @@ function startHttpApi() {
         respond(e, null, st || devmode.status());
       });
     }
+  }),
+  service.register("animeCatalog", function (e) {
+    if (!needModule(e, animeflv, "./animeflv")) return;
+    var p = e.payload || {};
+    animeflv
+      .getCatalog(p.pages || 4)
+      .then(function (items) {
+        respond(e, null, { items: items, total: items.length });
+      })
+      .catch(function (err) {
+        fail(e, err);
+      });
+  }),
+  service.register("animeDetail", function (e) {
+    if (!needModule(e, animeflv, "./animeflv")) return;
+    var p = e.payload || {};
+    animeflv
+      .getDetail(p.slug || p.id)
+      .then(function (detail) {
+        respond(e, null, detail);
+      })
+      .catch(function (err) {
+        fail(e, err);
+      });
+  }),
+  service.register("animeResolve", function (e) {
+    if (!needModule(e, animeflv, "./animeflv")) return;
+    var p = e.payload || {};
+    animeflv
+      .resolveEpisode(p.episodeUrl)
+      .then(function (res) {
+        proxy.start(function (pErr) {
+          if (pErr) return fail(e, pErr);
+          var tok = proxy.add(res.url, res.headers, 0, "", null, !0);
+          if (proxy.markHls) proxy.markHls(tok);
+          respond(e, null, {
+            url: res.url,
+            proxyPath: proxy.baseUrl() + "/media/" + tok + "/stream.m3u8",
+            isHls: !0,
+          });
+        });
+      })
+      .catch(function (err) {
+        fail(e, err);
+      });
   }),
   console.log("[xuper-service] started " + pkg.name + " v" + pkg.version));
 

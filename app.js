@@ -455,18 +455,45 @@
       { root: "anime", section: "anime" }
     ];
     try {
-      const results = await Promise.all(
-        roots.map((r) =>
+      const results = await Promise.all([
+        ...roots.map((r) =>
           callLocalXuperService("home", { root: r.root, pageNum: 1 })
             .then((res) => ({ section: r.section, items: (res && Array.isArray(res.items)) ? res.items : [] }))
             .catch(() => ({ section: r.section, items: [] }))
-        )
-      );
+        ),
+        callLocalXuperService("animeCatalog", { pages: 4 })
+          .then((res) => ({ section: "anime", isAnimeFlv: true, items: (res && Array.isArray(res.items)) ? res.items : [] }))
+          .catch(() => ({ section: "anime", isAnimeFlv: true, items: [] }))
+      ]);
 
       const newItems = [];
       const byPortalId = new Map();
       state.allChannels.forEach((c) => { if (c.portalId) byPortalId.set(c.portalId, c); });
-      results.forEach(({ section, items }) => {
+      results.forEach(({ section, isAnimeFlv, items }) => {
+        if (isAnimeFlv) {
+          items.forEach((raw, idx) => {
+            if (!raw || !raw.slug) return;
+            if (state.allChannels.some((c) => c.id === raw.id)) return;
+            newItems.push({
+              id: raw.id,
+              slug: raw.slug,
+              portalId: raw.id,
+              number: `A${idx + 1}`,
+              name: raw.name,
+              group: "Anime",
+              genres: raw.genres || ["Anime", "Sub Español"],
+              kind: "ANIME",
+              section: "anime",
+              isVod: true,
+              isSeries: true,
+              isPortalVod: true,
+              isAnimeFlv: true,
+              poster: raw.poster || "",
+              backdrop: raw.backdrop || raw.poster || CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length]
+            });
+          });
+          return;
+        }
         items.forEach((raw, idx) => {
           if (!raw || !raw.id) return;
           const existing = byPortalId.get(raw.id);
@@ -1852,8 +1879,35 @@
     dom.detailModal.setAttribute("aria-hidden", "false");
     setFocus("detail", 0);
 
-    // Si es una serie, consultar sus temporadas y episodios al servicio local
-    if (item.isSeries && item.portalId) {
+    // Si es una serie o anime, consultar sus temporadas y episodios al servicio local
+    if (item.isAnimeFlv && item.slug) {
+      dom.detailEpisodesSection.classList.remove("hidden");
+      dom.detailEpisodesGrid.innerHTML = `<span style="color:#ec4899;font-weight:700;">Cargando episodios de AnimeFLV...</span>`;
+      try {
+        const res = await callLocalXuperService("animeDetail", { slug: item.slug });
+        if (res && res.returnValue && Array.isArray(res.episodes) && res.episodes.length > 0) {
+          if (res.synopsis) dom.detailSynopsis.textContent = res.synopsis;
+          if (Array.isArray(res.genres) && res.genres.length > 0) {
+            dom.detailGenres.textContent = res.genres.join(" • ");
+          }
+          state.detailSeasons = [{
+            id: item.slug,
+            seasonNumber: 1,
+            episodes: res.episodes.map((ep) => ({
+              id: ep.episodeUrl,
+              number: ep.episodeNum,
+              title: ep.title,
+              episodeUrl: ep.episodeUrl
+            }))
+          }];
+          renderDetailSeasons(0);
+        } else {
+          dom.detailEpisodesGrid.innerHTML = `<span style="color:#9ca3af;">Haz clic en "Reproducir" arriba para iniciar el anime.</span>`;
+        }
+      } catch (e) {
+        dom.detailEpisodesGrid.innerHTML = `<span style="color:#9ca3af;">Inicia el servidor local para listar los episodios.</span>`;
+      }
+    } else if (item.isSeries && item.portalId) {
       dom.detailEpisodesSection.classList.remove("hidden");
       dom.detailEpisodesGrid.innerHTML = `<span style="color:#ff8533;font-weight:700;">⏳ Cargando temporadas y episodios...</span>`;
       try {
@@ -1972,6 +2026,40 @@
     setFocus("player", 0);
 
     try {
+      if (item.isAnimeFlv) {
+        let epUrl = typeof episodeContentId === "string" && /^https?:\/\//i.test(episodeContentId) ? episodeContentId : "";
+        if (!epUrl) {
+          const activeSeason = state.detailSeasons[state.detailSelectedSeasonIdx] || state.detailSeasons[0];
+          const firstEp = activeSeason && Array.isArray(activeSeason.episodes) && activeSeason.episodes[0];
+          if (firstEp && firstEp.episodeUrl) {
+            epUrl = firstEp.episodeUrl;
+            displayTitle = `${item.name} (Ep. ${firstEp.number || 1})`;
+            dom.osdChannelTitle.textContent = displayTitle;
+          } else {
+            const det = await callLocalXuperService("animeDetail", { slug: item.slug });
+            const ep1 = det && Array.isArray(det.episodes) && det.episodes[0];
+            if (ep1 && ep1.episodeUrl) {
+              epUrl = ep1.episodeUrl;
+              displayTitle = `${item.name} (Ep. ${ep1.episodeNum || 1})`;
+              dom.osdChannelTitle.textContent = displayTitle;
+            }
+          }
+        }
+        if (!epUrl) throw new Error("No se encontró episodio reproducible.");
+        const aRes = await callLocalXuperService("animeResolve", { episodeUrl: epUrl });
+        if (!aRes || !aRes.returnValue || !aRes.proxyPath) {
+          throw new Error((aRes && aRes.errorText) || "No se pudo resolver el video de AnimeFLV.");
+        }
+        state.vodBaseUrl = aRes.proxyPath;
+        state.vodStartOffsetSec = 0;
+        state.vodDurationSec = 0;
+        destroyHlsInstance();
+        dom.video.pause();
+        dom.video.removeAttribute("src");
+        startHlsPlayback(aRes.proxyPath, aRes.proxyPath);
+        return;
+      }
+
       let targetContentId = episodeContentId || item.portalId;
       let seriesContentId = customSeriesId || (episodeContentId ? item.portalId : undefined);
 
