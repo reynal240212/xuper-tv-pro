@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070709" />
+  <title>XUPER TV PRO - Smart TV VIDAA (TV en Vivo, Películas, Infantil &amp; Anime)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- hls.js CDN (HTTPS) para streams .m3u8 -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+</head>
+<body>
+  <!-- OSD FLOTANTE DE TECLADO NUMÉRICO (0-9 DEL CONTROL REMOTO) -->
+  <div id="numpad-osd" class="numpad-osd hidden" aria-live="polite">
+    <span class="numpad-label">CANAL / ITEM</span>
+    <span id="numpad-digits" class="numpad-digits">---</span>
+    <span id="numpad-preview" class="numpad-preview">Sintonizando...</span>
+  </div>
+
+  <!-- LAYOUT ESTILO XUPER TV -->
+  <div id="app-container" class="xuper-shell">
+    <!-- BARRA SUPERIOR (ZONA: header) -->
+    <header class="xuper-topbar">
+      <div class="topbar-left">
+        <button type="button" class="pill-btn focusable" data-zone="header" data-index="0" data-action="reset-home">
+          <span>←</span> Volver
+        </button>
+        <button type="button" class="pill-btn focusable" data-zone="header" data-index="1" data-action="go-history">
+          <span>🕒</span> Historial
+        </button>
+        <button type="button" class="pill-btn focusable" data-zone="header" data-index="2" data-action="go-favorites">
+          <span>⭐</span> Favoritos <strong id="fav-count">0</strong>
+        </button>
+      </div>
+
+      <div class="topbar-center">
+        <span class="brand-main">XUPER TV</span>
+        <span class="brand-accent">VIDAA</span>
+        <span class="status-dot">●</span>
+        <span id="catalog-status-text" class="status-label">Catálogo actualizado</span>
+      </div>
+
+      <div class="topbar-right">
+        <!-- Buscador expandible integrado en barra superior -->
+        <div class="search-box-wrap">
+          <input
+            type="search"
+            id="search-input"
+            class="topbar-search focusable"
+            data-zone="header"
+            data-index="3"
+            placeholder="🔍 Buscar canal, caricatura o película..."
+          />
+        </div>
+        <button
+          type="button"
+          id="btn-cors-mode"
+          class="icon-circle-btn focusable"
+          data-zone="header"
+          data-index="4"
+          data-action="toggle-cors-mode"
+          title="Modo Proxy CORS"
+        >
+          🛡️ <span id="cors-mode-label" class="mini-tag">Auto</span>
+        </button>
+        <button
+          type="button"
+          class="icon-circle-btn icon-circle-accent focusable"
+          data-zone="header"
+          data-index="5"
+          data-action="open-m3u-modal"
+          title="Cargar Listas M3U / VOD"
+        >
+          📂
+        </button>
+        <div class="topbar-clock">
+          <span class="wifi-icon">📶</span>
+          <span id="tv-clock">3:11 PM</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- CUERPO PRINCIPAL: SIDEBAR IZQUIERDO + CATÁLOGO BENTO -->
+    <div class="xuper-body">
+      <!-- BARRA LATERAL IZQUIERDA (ZONA: sidebar) -->
+      <aside class="xuper-sidebar" aria-label="Menú principal">
+        <button type="button" class="side-item focusable" data-zone="sidebar" data-index="0" data-section="featured">
+          <span class="side-icon">👍</span>
+          <span class="side-label">Destacados</span>
+        </button>
+        <button type="button" class="side-item focusable" data-zone="sidebar" data-index="1" data-section="tv">
+          <span class="side-icon">📺</span>
+          <span class="side-label">TV en Vivo</span>
+        </button>
+        <button type="button" class="side-item focusable" data-zone="sidebar" data-index="2" data-section="movies">
+          <span class="side-icon">🎬</span>
+          <span class="side-label">Películas</span>
+        </button>
+        <button type="button" class="side-item focusable" data-zone="sidebar" data-index="3" data-section="series">
+          <span class="side-icon">▶️</span>
+          <span class="side-label">Series</span>
+        </button>
+        <button type="button" class="side-item focusable" data-zone="sidebar" data-index="4" data-section="kids">
+          <span class="side-icon">🧸</span>
+          <span class="side-label">Infantil</span>
+        </button>
+        <button type="button" class="side-item focusable" data-zone="sidebar" data-index="5" data-section="anime">
+          <span class="side-icon">✨</span>
+          <span class="side-label">Anime</span>
+        </button>
+        <button type="button" class="side-item focusable" data-zone="sidebar" data-index="6" data-section="sports">
+          <span class="side-icon">⚽</span>
+          <span class="side-label">Deportes</span>
+        </button>
+        <button type="button" class="side-item focusable" data-zone="sidebar" data-index="7" data-section="explore">
+          <span class="side-icon">🧭</span>
+          <span class="side-label">Explorar +2400</span>
+        </button>
+        <button type="button" class="side-item focusable" data-zone="sidebar" data-index="8" data-section="history">
+          <span class="side-icon">🕒</span>
+          <span class="side-label">Historial</span>
+        </button>
+      </aside>
+
+      <!-- CONTENIDO PRINCIPAL ESTILO BENTO (2 HERO CARDS + 4 MEDIUM CARDS + TOP POSTERS) -->
+      <main id="content-scroll" class="xuper-content">
+        <!-- Encabezado contextual de la sección actual y controles de paginación visibles -->
+        <div class="section-meta-bar">
+          <div class="section-title-group">
+            <h2 id="current-section-title">Destacados</h2>
+            <span id="last-watched-bar" class="last-watched-chip hidden">
+              ● Último: <strong id="last-watched-name">-</strong>
+            </span>
+          </div>
+          <div class="pagination-controls">
+            <button type="button" id="btn-prev-page" class="page-nav-btn" title="Página Anterior (RePág)">
+              ◀ Anterior
+            </button>
+            <span id="page-info-text" class="pagination-chip">Página 1 de 1</span>
+            <button type="button" id="btn-next-page" class="page-nav-btn page-nav-btn-accent" title="Página Siguiente (AvPág)">
+              Siguiente ▶
+            </button>
+          </div>
+        </div>
+
+        <!-- GRILLA BENTO PRINCIPAL (ZONA: grid) -->
+        <div id="channel-grid" class="xuper-bento-grid" role="list">
+          <!-- Renderizado dinámico desde app.js -->
+        </div>
+
+        <!-- Barra inferior para cargar más canales al hacer scroll o clic -->
+        <div id="load-more-bar" class="load-more-bar hidden">
+          <button type="button" id="btn-load-more" class="page-nav-btn page-nav-btn-accent">
+            ⬇ Cargar más canales en esta vista
+          </button>
+          <button type="button" id="btn-next-page-bottom" class="page-nav-btn">
+            Pasar a la siguiente página ▶
+          </button>
+        </div>
+
+        <!-- Estado vacío -->
+        <div id="empty-state" class="empty-state hidden">
+          <h2>No hay contenido en esta sección</h2>
+          <p>Usa ◄ para volver al menú lateral o escribe otra palabra en el buscador.</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- REPRODUCTOR DE VIDEO A PANTALLA COMPLETA -->
+  <div id="player-overlay" class="player-overlay hidden" aria-hidden="true">
+    <video id="video-element" class="video-element" playsinline preload="auto"></video>
+
+    <!-- Spinner de Carga -->
+    <div id="player-loading" class="player-loading hidden">
+      <div class="spinner"></div>
+      <p id="loading-text">Conectando con el servidor de video...</p>
+    </div>
+
+    <!-- Pantalla de Error con Recuperación Proxy CORS (ZONA: error) -->
+    <div id="player-error" class="player-error hidden">
+      <div class="error-card">
+        <div class="error-icon">⚠️</div>
+        <h2 id="error-title">No se pudo reproducir la señal</h2>
+        <p id="error-message">El servidor del canal o película no responde o requiere Proxy CORS.</p>
+        <div id="error-technical" class="error-technical"></div>
+        <div class="error-actions">
+          <button type="button" class="player-btn focusable" data-zone="error" data-index="0" data-action="retry-stream">
+            🔄 Reintentar
+          </button>
+          <button type="button" class="player-btn player-btn-orange focusable" data-zone="error" data-index="1" data-action="retry-with-proxy">
+            🛡️ Reintentar con Proxy CORS
+          </button>
+          <button type="button" class="player-btn player-btn-secondary focusable" data-zone="error" data-index="2" data-action="next-channel-error">
+            ⏭ Siguiente Canal
+          </button>
+          <button type="button" class="player-btn player-btn-danger focusable" data-zone="error" data-index="3" data-action="close-player">
+            ⬅ Volver al Catálogo
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles OSD del Reproductor (ZONA: player) -->
+    <div id="player-osd" class="player-osd">
+      <div class="osd-top">
+        <div class="osd-channel-meta">
+          <span id="osd-channel-number" class="osd-number">01</span>
+          <div>
+            <h2 id="osd-channel-title">Nombre del Canal / Película</h2>
+            <p id="osd-channel-group">Categoría • <span id="osd-stream-type">HLS</span></p>
+          </div>
+        </div>
+        <div class="osd-top-right">
+          <span id="osd-proxy-badge" class="osd-proxy-pill hidden">🛡️ PROXY ACTIVO</span>
+          <div class="osd-status-pill" id="osd-live-badge">● EN DIRECTO</div>
+        </div>
+      </div>
+
+      <div class="osd-bottom">
+        <div class="osd-controls">
+          <button type="button" id="btn-play-pause" class="player-btn focusable" data-zone="player" data-index="0" data-action="toggle-play">
+            ⏸ Pausar
+          </button>
+          <button type="button" id="btn-prev-channel" class="player-btn focusable" data-zone="player" data-index="1" data-action="prev-channel">
+            ⏮ Anterior
+          </button>
+          <button type="button" id="btn-next-channel" class="player-btn focusable" data-zone="player" data-index="2" data-action="next-channel">
+            ⏭ Siguiente
+          </button>
+          <button type="button" id="btn-fav-toggle" class="player-btn focusable" data-zone="player" data-index="3" data-action="toggle-favorite">
+            ☆ Favorito
+          </button>
+          <button type="button" id="btn-proxy-player" class="player-btn focusable" data-zone="player" data-index="4" data-action="force-proxy-current">
+            🛡️ Proxy CORS
+          </button>
+          <button type="button" id="btn-fullscreen" class="player-btn focusable" data-zone="player" data-index="5" data-action="toggle-fullscreen">
+            ⛶ Pantalla Completa
+          </button>
+          <button type="button" id="btn-close-player" class="player-btn player-btn-danger focusable" data-zone="player" data-index="6" data-action="close-player">
+            ⬅ Volver
+          </button>
+        </div>
+        <div class="osd-help">
+          <span><kbd>▲ / ▼</kbd> Cambiar canal</span>
+          <span><kbd>0 - 9</kbd> Número directo</span>
+          <span><kbd>OK / Enter</kbd> Mostrar controles</span>
+          <span><kbd>Back / Esc</kbd> Salir</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GESTOR DE LISTAS M3U / VOD / XTREAM (ZONA: modal) -->
+  <div id="m3u-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal-box">
+      <h2>📂 Servidores de Contenido M3U, Caricaturas y Películas VOD</h2>
+      <p class="modal-desc">
+        Descarga un catálogo público con 1 clic o conecta tu propia lista M3U / Xtream VOD (con películas de estreno y canales premium):
+      </p>
+
+      <div class="preset-section">
+        <span class="modal-label">1. Catálogos Públicos Directos (HTTPS):</span>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn focusable" data-zone="modal" data-index="0" data-action="load-preset" data-url="https://iptv-org.github.io/iptv/languages/spa.m3u">
+            🌎 Mega Catálogo Español (+2,400 Canales: Cartoon, Nick, Cine, Deportes)
+          </button>
+          <button type="button" class="preset-btn focusable" data-zone="modal" data-index="1" data-action="load-preset" data-url="https://iptv-org.github.io/iptv/categories/animation.m3u">
+            🧸 Pack Caricaturas &amp; Anime 24/7
+          </button>
+          <button type="button" class="preset-btn focusable" data-zone="modal" data-index="2" data-action="load-preset" data-url="https://iptv-org.github.io/iptv/categories/kids.m3u">
+            🎈 Pack Infantil &amp; Kids
+          </button>
+          <button type="button" class="preset-btn focusable" data-zone="modal" data-index="3" data-action="load-preset" data-url="https://iptv-org.github.io/iptv/categories/movies.m3u">
+            🎬 Pack Películas &amp; Cine 24/7
+          </button>
+          <button type="button" class="preset-btn focusable" data-zone="modal" data-index="4" data-action="load-preset" data-url="https://iptv-org.github.io/iptv/categories/series.m3u">
+            🍿 Pack Series de TV 24/7
+          </button>
+          <button type="button" class="preset-btn focusable" data-zone="modal" data-index="5" data-action="load-preset" data-url="https://iptv-org.github.io/iptv/categories/sports.m3u">
+            ⚽ Pack Deportes en Vivo
+          </button>
+        </div>
+      </div>
+
+      <div class="custom-loader-row">
+        <div class="custom-col">
+          <label class="modal-label" for="m3u-url-input">2. URL de Lista M3U o Servidor Xtream VOD (Películas + TV):</label>
+          <input
+            type="url"
+            id="m3u-url-input"
+            class="modal-input focusable"
+            data-zone="modal"
+            data-index="6"
+            placeholder="https://servidor-vod.com/get.php?username=...&password=...&type=m3u_plus"
+          />
+        </div>
+        <div class="custom-col-file">
+          <span class="modal-label">O archivo .M3U de tu PC:</span>
+          <button type="button" id="btn-pick-file" class="player-btn player-btn-orange focusable" data-zone="modal" data-index="7" data-action="trigger-file-input">
+            📁 Subir Archivo .M3U
+          </button>
+          <input type="file" id="m3u-file-input" class="hidden" accept=".m3u,.m3u8,.txt" />
+        </div>
+      </div>
+
+      <label class="modal-label" for="m3u-text-input">3. O pega texto M3U (#EXTM3U):</label>
+      <textarea
+        id="m3u-text-input"
+        class="modal-textarea focusable"
+        data-zone="modal"
+        data-index="8"
+        rows="2"
+        placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;https://...&quot; group-title=&quot;Películas&quot;,Película Estreno&#10;https://servidor.com/movie.mp4"
+      ></textarea>
+
+      <div id="modal-feedback" class="modal-feedback"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="player-btn player-btn-orange focusable" data-zone="modal" data-index="9" data-action="load-m3u-submit">
+          ✅ Cargar Lista
+        </button>
+        <button type="button" class="player-btn player-btn-secondary focusable" data-zone="modal" data-index="10" data-action="restore-default-list">
+          ⭐ Restaurar Catálogo Xuper Base
+        </button>
+        <button type="button" class="player-btn player-btn-danger focusable" data-zone="modal" data-index="11" data-action="close-modal">
+          ✖ Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

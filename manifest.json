@@ -1,0 +1,10 @@
+{
+  "name": "VIDAA Stream TV Pro - IPTV M3U Player",
+  "short_name": "VIDAA IPTV",
+  "description": "Reproductor ligero de canales IPTV M3U/M3U8 optimizado para Smart TVs Hisense VIDAA",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090d16",
+  "theme_color": "#090d16"
+}

@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0F17" />
+  <title>Smart TV UI - Hisense VIDAA (10-Foot UI Experience)</title>
+  <link rel="stylesheet" href="styles-tv.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- CONTENEDOR PRINCIPAL SMART TV (1920x1080 / 16:9 NATIVO CON MARGEN DE OVERSCAN) -->
+  <div class="tv-app-viewport" id="tv-app">
+    
+    <!-- 1. BARRA LATERAL IZQUIERDA COLAPSABLE (SIDEBAR DOCK) -->
+    <aside class="tv-sidebar" id="tv-sidebar" aria-label="Navegación Principal">
+      <div class="sidebar-logo">
+        <div class="logo-badge">X</div>
+        <div class="logo-text">
+          <span class="logo-title">XUPER TV</span>
+          <span class="logo-subtitle">VIDAA 10-FOOT</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <!-- Item 0: Inicio -->
+        <button type="button" class="sidebar-item tv-focusable active" tabindex="0" data-nav="home">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          </span>
+          <span class="nav-label">Inicio</span>
+        </button>
+
+        <!-- Item 1: TV en Vivo -->
+        <button type="button" class="sidebar-item tv-focusable" tabindex="0" data-nav="live">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>
+          </span>
+          <span class="nav-label">TV en Vivo</span>
+        </button>
+
+        <!-- Item 2: Películas -->
+        <button type="button" class="sidebar-item tv-focusable" tabindex="0" data-nav="movies">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>
+          </span>
+          <span class="nav-label">Películas</span>
+        </button>
+
+        <!-- Item 3: Series -->
+        <button type="button" class="sidebar-item tv-focusable" tabindex="0" data-nav="series">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
+          </span>
+          <span class="nav-label">Series</span>
+        </button>
+
+        <!-- Item 4: Favoritos -->
+        <button type="button" class="sidebar-item tv-focusable" tabindex="0" data-nav="favorites">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+          </span>
+          <span class="nav-label">Favoritos</span>
+        </button>
+
+        <!-- Item 5: Ajustes y Listas M3U -->
+        <button type="button" class="sidebar-item tv-focusable" tabindex="0" id="btn-open-m3u" data-nav="settings">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+          </span>
+          <span class="nav-label">Listas M3U & Ajustes</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- 2. ÁREA DE CONTENIDO PRINCIPAL (OVERSCAN RESPETADO + SCROLL VERTICAL) -->
+    <main class="tv-main-canvas" id="main-content">
+      
+      <!-- HERO BANNER (DESTACADO ESTILO GOOGLE TV / APPLE TV) -->
+      <section class="tv-hero-banner" id="hero-banner" style="background-image: url('https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?auto=format&fit=crop&w=1920&q=80');">
+        <div class="hero-content">
+          <div class="hero-badges-row">
+            <span class="badge-live">
+              <span class="pulse-dot"></span> EN VIVO
+            </span>
+            <span class="badge-pill">DEPORTES PREMIUM</span>
+            <span class="badge-pill badge-quality">4K ULTRA HD</span>
+          </div>
+
+          <h1 class="hero-title" id="hero-title">UEFA Champions League: Final Mundial 2026</h1>
+
+          <div class="hero-meta">
+            <span class="rating">★ 9.8</span>
+            <span>•</span>
+            <span>2026</span>
+            <span>•</span>
+            <span>Español Latino (Relator Oficial)</span>
+            <span>•</span>
+            <span>Transmisión 60 FPS</span>
+          </div>
+
+          <p class="hero-synopsis" id="hero-synopsis">
+            Disfruta de la gran final europea en directo sin retrasos y en máxima resolución 4K HDR. Cobertura completa previa al partido, alineaciones tácticas y señal de audio envolvente 5.1.
+          </p>
+
+          <div class="hero-actions">
+            <button type="button" class="tv-btn tv-btn-primary tv-focusable" tabindex="0" id="btn-hero-play">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span>Ver Ahora</span>
+            </button>
+            <button type="button" class="tv-btn tv-btn-secondary tv-focusable" tabindex="0">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+              <span>Más Información</span>
+            </button>
+            <button type="button" class="tv-btn tv-btn-secondary tv-focusable" tabindex="0">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+              <span>Añadir a Favoritos</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CARRUSELES HORIZONTALES (FILAS DE CONTENIDO) -->
+      <div class="tv-rows-container">
+        
+        <!-- FILA 1: CANALES DE TV EN VIVO (TARJETAS 16:9 CON EPG Y PROGRESO) -->
+        <section class="tv-row">
+          <div class="row-header">
+            <h2 class="row-title">Canales de TV en Directo</h2>
+            <span class="row-subtitle">1,035 señales disponibles • Deportes, Cine y Noticias</span>
+          </div>
+
+          <div class="row-scroll-track" id="row-channels">
+            <!-- Canal 1 -->
+            <article class="tv-channel-card tv-focusable" tabindex="0" data-channel="espn-hd">
+              <div class="channel-card-thumb">
+                <img src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=640&q=80" alt="Backdrop" class="channel-bg-art" />
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/ESPN_wordmark.svg/300px-ESPN_wordmark.svg.png" alt="ESPN" class="channel-logo" />
+                <span class="channel-num-badge">01</span>
+                <span class="channel-live-dot"></span>
+              </div>
+              <div class="channel-card-info">
+                <span class="channel-card-title">ESPN Premium FHD</span>
+                <span class="channel-program-name">UEFA Champions League: En Vivo</span>
+                <div class="channel-epg-progress">
+                  <div class="channel-epg-fill" style="width: 65%;"></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Canal 2 -->
+            <article class="tv-channel-card tv-focusable" tabindex="0" data-channel="hbo-hd">
+              <div class="channel-card-thumb">
+                <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=640&q=80" alt="Backdrop" class="channel-bg-art" />
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/HBO_logo.svg/300px-HBO_logo.svg.png" alt="HBO" class="channel-logo" />
+                <span class="channel-num-badge">02</span>
+                <span class="channel-live-dot"></span>
+              </div>
+              <div class="channel-card-info">
+                <span class="channel-card-title">HBO Latino 4K</span>
+                <span class="channel-program-name">The Last of Us - Temporada 2</span>
+                <div class="channel-epg-progress">
+                  <div class="channel-epg-fill" style="width: 35%;"></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Canal 3 -->
+            <article class="tv-channel-card tv-focusable" tabindex="0" data-channel="cartoon-hd">
+              <div class="channel-card-thumb">
+                <img src="https://images.unsplash.com/photo-1560169897-fc0cdbdfa4d5?auto=format&fit=crop&w=640&q=80" alt="Backdrop" class="channel-bg-art" />
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Cartoon_Network_2010_logo.svg/300px-Cartoon_Network_2010_logo.svg.png" alt="Cartoon Network" class="channel-logo" />
+                <span class="channel-num-badge">03</span>
+                <span class="channel-live-dot"></span>
+              </div>
+              <div class="channel-card-info">
+                <span class="channel-card-title">Cartoon Cartoons 24/7</span>
+                <span class="channel-program-name">El Laboratorio de Dexter & Coraje</span>
+                <div class="channel-epg-progress">
+                  <div class="channel-epg-fill" style="width: 80%;"></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Canal 4 -->
+            <article class="tv-channel-card tv-focusable" tabindex="0" data-channel="natgeo-hd">
+              <div class="channel-card-thumb">
+                <img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=640&q=80" alt="Backdrop" class="channel-bg-art" />
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/National_Geographic_logo.svg/300px-National_Geographic_logo.svg.png" alt="NatGeo" class="channel-logo" />
+                <span class="channel-num-badge">04</span>
+                <span class="channel-live-dot"></span>
+              </div>
+              <div class="channel-card-info">
+                <span class="channel-card-title">National Geographic HD</span>
+                <span class="channel-program-name">Planeta Tierra: Secretos Oceánicos</span>
+                <div class="channel-epg-progress">
+                  <div class="channel-epg-fill" style="width: 20%;"></div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- FILA 2: PELÍCULAS DE ESTRENO (PÓSTERES VERTICALES 2:3) -->
+        <section class="tv-row">
+          <div class="row-header">
+            <h2 class="row-title">Películas Destacadas</h2>
+            <span class="row-subtitle">Audio Dual (Español Latino / Inglés 5.1)</span>
+          </div>
+
+          <div class="row-scroll-track" id="row-movies">
+            <!-- Película 1 -->
+            <article class="tv-poster-card tv-focusable" tabindex="0">
+              <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=440&q=80" alt="Dune" class="poster-card-img" />
+              <div class="poster-card-overlay">
+                <div class="poster-badges-top">
+                  <span class="poster-score">★ 8.9</span>
+                  <span class="poster-tag">4K HDR</span>
+                </div>
+                <div class="poster-card-bottom">
+                  <span class="poster-title">Duna: Parte Dos</span>
+                  <span class="poster-sub">2024 • Ciencia Ficción / Acción</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Película 2 -->
+            <article class="tv-poster-card tv-focusable" tabindex="0">
+              <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=440&q=80" alt="Gladiador" class="poster-card-img" />
+              <div class="poster-card-overlay">
+                <div class="poster-badges-top">
+                  <span class="poster-score">★ 8.5</span>
+                  <span class="poster-tag">NUEVO</span>
+                </div>
+                <div class="poster-card-bottom">
+                  <span class="poster-title">Gladiador II</span>
+                  <span class="poster-sub">2024 • Acción / Épica</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Película 3 -->
+            <article class="tv-poster-card tv-focusable" tabindex="0">
+              <img src="https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=440&q=80" alt="Anime" class="poster-card-img" />
+              <div class="poster-card-overlay">
+                <div class="poster-badges-top">
+                  <span class="poster-score">★ 8.7</span>
+                  <span class="poster-tag">ANIME</span>
+                </div>
+                <div class="poster-card-bottom">
+                  <span class="poster-title">Demon Slayer: Castillo Infinito</span>
+                  <span class="poster-sub">2025 • Animación / Fantasía</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Película 4 -->
+            <article class="tv-poster-card tv-focusable" tabindex="0">
+              <img src="https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=440&q=80" alt="IntensaMente" class="poster-card-img" />
+              <div class="poster-card-overlay">
+                <div class="poster-badges-top">
+                  <span class="poster-score">★ 8.8</span>
+                  <span class="poster-tag">FAMILIAR</span>
+                </div>
+                <div class="poster-card-bottom">
+                  <span class="poster-title">Intensa-Mente 2</span>
+                  <span class="poster-sub">2024 • Animación / Comedia</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Película 5 -->
+            <article class="tv-poster-card tv-focusable" tabindex="0">
+              <img src="https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=440&q=80" alt="Oppenheimer" class="poster-card-img" />
+              <div class="poster-card-overlay">
+                <div class="poster-badges-top">
+                  <span class="poster-score">★ 9.0</span>
+                  <span class="poster-tag">IMAX</span>
+                </div>
+                <div class="poster-card-bottom">
+                  <span class="poster-title">Oppenheimer</span>
+                  <span class="poster-sub">2023 • Biografía / Drama</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- FILA 3: SERIES POPULARES (PÓSTERES VERTICALES 2:3) -->
+        <section class="tv-row">
+          <div class="row-header">
+            <h2 class="row-title">Series y Temporadas Completas</h2>
+            <span class="row-subtitle">Episodios HD sin cortes publicitarios</span>
+          </div>
+
+          <div class="row-scroll-track" id="row-series">
+            <!-- Serie 1 -->
+            <article class="tv-poster-card tv-focusable" tabindex="0">
+              <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=440&q=80" alt="House of the Dragon" class="poster-card-img" />
+              <div class="poster-card-overlay">
+                <div class="poster-badges-top">
+                  <span class="poster-score">★ 8.8</span>
+                  <span class="poster-tag">T2 COMPLETA</span>
+                </div>
+                <div class="poster-card-bottom">
+                  <span class="poster-title">La Casa del Dragón</span>
+                  <span class="poster-sub">2 Temporadas • HBO Max</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Serie 2 -->
+            <article class="tv-poster-card tv-focusable" tabindex="0">
+              <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=440&q=80" alt="Fallout" class="poster-card-img" />
+              <div class="poster-card-overlay">
+                <div class="poster-badges-top">
+                  <span class="poster-score">★ 8.6</span>
+                  <span class="poster-tag">PRIME</span>
+                </div>
+                <div class="poster-card-bottom">
+                  <span class="poster-title">Fallout</span>
+                  <span class="poster-sub">1 Temporada • 8 Capítulos</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Serie 3 -->
+            <article class="tv-poster-card tv-focusable" tabindex="0">
+              <img src="https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=440&q=80" alt="The Boys" class="poster-card-img" />
+              <div class="poster-card-overlay">
+                <div class="poster-badges-top">
+                  <span class="poster-score">★ 8.7</span>
+                  <span class="poster-tag">T4</span>
+                </div>
+                <div class="poster-card-bottom">
+                  <span class="poster-title">The Boys</span>
+                  <span class="poster-sub">4 Temporadas • Acción / Sátira</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Serie 4 -->
+            <article class="tv-poster-card tv-focusable" tabindex="0">
+              <img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=440&q=80" alt="Stranger Things" class="poster-card-img" />
+              <div class="poster-card-overlay">
+                <div class="poster-badges-top">
+                  <span class="poster-score">★ 8.7</span>
+                  <span class="poster-tag">NETFLIX</span>
+                </div>
+                <div class="poster-card-bottom">
+                  <span class="poster-title">Stranger Things</span>
+                  <span class="poster-sub">4 Temporadas • Suspenso</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- 4. OVERLAY DEL REPRODUCTOR DE VIDEO (OSD FULLSCREEN CINEMATOGRÁFICO) -->
+    <div class="tv-player-osd hidden" id="player-osd" role="dialog" aria-modal="true">
+      <!-- Barra Superior OSD -->
+      <div class="osd-topbar">
+        <div class="osd-channel-meta">
+          <button type="button" class="tv-btn tv-btn-secondary tv-focusable" id="btn-osd-back" tabindex="0">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            <span>Volver al Catálogo</span>
+          </button>
+          <span class="badge-live"><span class="pulse-dot"></span> EN DIRECTO</span>
+          <span class="badge-pill">FHD 1080p 60fps</span>
+        </div>
+
+        <!-- Reloj en la Esquina Superior Derecha -->
+        <div class="osd-clock" id="osd-clock">21:45</div>
+      </div>
+
+      <!-- Barra Inferior OSD -->
+      <div class="osd-bottombar">
+        <div class="osd-info-row">
+          <div class="osd-logo-badge">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/ESPN_wordmark.svg/300px-ESPN_wordmark.svg.png" alt="Canal Logo" />
+          </div>
+          <div class="osd-details">
+            <h3 class="osd-program-title">Canal 01 • ESPN Premium FHD</h3>
+            <span class="osd-program-sub">UEFA Champions League: Final en Vivo • Relato: Español Latino</span>
+          </div>
+        </div>
+
+        <!-- Línea de Tiempo y Progreso EPG -->
+        <div class="osd-timeline-container">
+          <span class="osd-time-text">21:00</span>
+          <div class="osd-progress-bar">
+            <div class="osd-progress-fill" style="width: 58%;"></div>
+          </div>
+          <span class="osd-time-text">22:45</span>
+        </div>
+
+        <!-- Botones de Control del Reproductor OSD -->
+        <div class="osd-controls-row">
+          <button type="button" class="osd-ctrl-btn tv-focusable" tabindex="0" title="Canal Anterior">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button type="button" class="osd-ctrl-btn play-btn tv-focusable" tabindex="0" id="btn-osd-play-pause" title="Play / Pausa">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <button type="button" class="osd-ctrl-btn tv-focusable" tabindex="0" title="Siguiente Canal">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button type="button" class="osd-ctrl-btn tv-focusable" tabindex="0" title="Favorito">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+          </button>
+          <button type="button" class="osd-ctrl-btn tv-focusable" tabindex="0" title="Idioma y Subtítulos">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 4a9 9 0 0 0-9 9c0 2.5 1 4.8 2.6 6.4L7 18a7 7 0 1 1 10 0l1.4 1.4A9 9 0 0 0 12 4zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+          </button>
+          <button type="button" class="osd-ctrl-btn tv-focusable" tabindex="0" title="Pantalla Completa">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. MODAL DE CARGA DE LISTA M3U -->
+    <div class="tv-modal-backdrop hidden" id="m3u-modal" role="dialog" aria-modal="true">
+      <div class="tv-modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title">Gestor de Listas M3U e IPTV</h2>
+          <span class="badge-pill">VIDAA READY</span>
+        </div>
+
+        <div class="modal-input-group">
+          <label class="modal-label" for="m3u-url-input">Pega la URL de tu lista M3U o M3U8 remota:</label>
+          <input
+            type="url"
+            id="m3u-url-input"
+            class="modal-input tv-focusable"
+            tabindex="0"
+            placeholder="https://servidor-iptv.ejemplo/lista.m3u_plus"
+            value="http://127.0.0.1:8080/ui/data/live_channels.js"
+          />
+        </div>
+
+        <div class="preset-lists">
+          <span class="modal-label">Listas Oficiales Guardadas:</span>
+          <button type="button" class="preset-chip active tv-focusable" tabindex="0">
+            <span>🌎 Catálogo Oficial Xuper (1,035 Canales en Vivo)</span>
+            <span class="badge-pill badge-quality">Activo</span>
+          </button>
+          <button type="button" class="preset-chip tv-focusable" tabindex="0">
+            <span>🎬 Biblioteca VOD Xuper (610 Películas y Series 4K)</span>
+            <span class="badge-pill">Verificado</span>
+          </button>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="tv-btn tv-btn-secondary tv-focusable" tabindex="0" id="btn-cancel-m3u">
+            Cancelar
+          </button>
+          <button type="button" class="tv-btn tv-btn-primary tv-focusable" tabindex="0" id="btn-confirm-m3u">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+            <span>Cargar Lista M3U</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SCRIPT DE NAVEGACIÓN D-PAD ESPACIAL PARA CONTROL REMOTO DE SMART TV -->
+  <script>
+    (function () {
+      'use strict';
+
+      // 1. Reloj en tiempo real para el OSD (Esquina superior derecha)
+      function updateClock() {
+        var clockEl = document.getElementById('osd-clock');
+        if (!clockEl) return;
+        var now = new Date();
+        var h = String(now.getHours()).padStart(2, '0');
+        var m = String(now.getMinutes()).padStart(2, '0');
+        clockEl.textContent = h + ':' + m;
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      // 2. Control del Modal M3U
+      var btnOpenM3U = document.getElementById('btn-open-m3u');
+      var m3uModal = document.getElementById('m3u-modal');
+      var btnCancelM3U = document.getElementById('btn-cancel-m3u');
+      var btnConfirmM3U = document.getElementById('btn-confirm-m3u');
+
+      function openModal() {
+        m3uModal.classList.remove('hidden');
+        var firstInput = m3uModal.querySelector('.modal-input');
+        if (firstInput) firstInput.focus();
+      }
+
+      function closeModal() {
+        m3uModal.classList.add('hidden');
+        if (btnOpenM3U) btnOpenM3U.focus();
+      }
+
+      if (btnOpenM3U) btnOpenM3U.addEventListener('click', openModal);
+      if (btnCancelM3U) btnCancelM3U.addEventListener('click', closeModal);
+      if (btnConfirmM3U) btnConfirmM3U.addEventListener('click', function () {
+        alert('Lista M3U cargada con éxito en la aplicación.');
+        closeModal();
+      });
+
+      // 3. Control del OSD
+      var playerOsd = document.getElementById('player-osd');
+      var btnHeroPlay = document.getElementById('btn-hero-play');
+      var btnOsdBack = document.getElementById('btn-osd-back');
+
+      if (btnHeroPlay) {
+        btnHeroPlay.addEventListener('click', function () {
+          playerOsd.classList.remove('hidden');
+          var playBtn = document.getElementById('btn-osd-play-pause');
+          if (playBtn) playBtn.focus();
+        });
+      }
+
+      if (btnOsdBack) {
+        btnOsdBack.addEventListener('click', function () {
+          playerOsd.classList.add('hidden');
+          if (btnHeroPlay) btnHeroPlay.focus();
+        });
+      }
+
+      // 4. Manejo de Teclas del Control Remoto (D-Pad: Arriba, Abajo, Izquierda, Derecha, Enter, Back/Esc)
+      window.addEventListener('keydown', function (e) {
+        var active = document.activeElement;
+        
+        // Tecla Back / Escape
+        if (e.key === 'Escape' || e.keyCode === 27 || e.keyCode === 461 || e.keyCode === 10009) {
+          if (!m3uModal.classList.contains('hidden')) {
+            closeModal();
+            e.preventDefault();
+            return;
+          }
+          if (!playerOsd.classList.contains('hidden')) {
+            playerOsd.classList.add('hidden');
+            if (btnHeroPlay) btnHeroPlay.focus();
+            e.preventDefault();
+            return;
+          }
+        }
+      });
+
+      // Foco inicial en el botón principal "Ver Ahora" del Hero
+      window.addEventListener('DOMContentLoaded', function () {
+        if (btnHeroPlay) btnHeroPlay.focus();
+      });
+    })();
+  </script>
+</body>
+</html>

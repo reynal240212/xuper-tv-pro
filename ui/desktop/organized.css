@@ -1,0 +1,220 @@
+/* ==========================================================================
+   XUPER TV PRO · CAPA DE DISEÑO ORDENADO Y BÚSQUEDA AVANZADA (organized.css)
+   ========================================================================== */
+
+/* 1. Barra de acceso rápido al buscador en la cabecera de Inicio */
+.desktop .xuper-top-search-pill {
+  position: absolute;
+  top: 26px;
+  right: 345px;
+  height: 52px;
+  padding: 0 22px 0 18px;
+  border-radius: 999px;
+  background: rgba(24, 26, 33, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #c9ced6;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 600 19px/1 var(--font);
+  cursor: pointer;
+  z-index: 45;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.desktop .xuper-top-search-pill:hover,
+.desktop .xuper-top-search-pill.is-focused {
+  background: rgba(255, 138, 61, 0.16);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.desktop .xuper-top-search-pill svg {
+  width: 21px;
+  height: 21px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.desktop .xuper-top-search-shortcut {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--accent);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* 2. Panel lateral izquierdo de búsqueda organizada (reemplaza o alterna el teclado gigante) */
+.desktop #screen-search.is-clean-search .kb-row {
+  display: none !important;
+}
+
+.desktop .xuper-filter-panel {
+  position: absolute;
+  left: 48px;
+  top: 256px;
+  width: 492px;
+  bottom: 92px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-right: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.desktop #screen-search:not(.is-clean-search) .xuper-filter-panel {
+  display: none !important;
+}
+
+.desktop .xf-section {
+  background: rgba(21, 23, 28, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.desktop .xf-title {
+  font: 700 15px/1.2 var(--font);
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.desktop .xf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.desktop .xf-chip {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font: 600 17px/1.2 var(--font);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.desktop .xf-chip:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.desktop .xf-chip.is-active {
+  background: var(--accent);
+  color: #1a1006;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.desktop .xf-chip.is-focused {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.desktop .xf-chip-count {
+  font-size: 14px;
+  opacity: 0.85;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+/* Botón para alternar teclado en pantalla para TV */
+.desktop .xf-kb-toggle {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--text-2);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font: 600 17px/1.2 var(--font);
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s ease;
+}
+
+.desktop .xf-kb-toggle:hover,
+.desktop .xf-kb-toggle.is-focused {
+  background: rgba(255, 138, 61, 0.18);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* 3. Mejoras visuales en las tarjetas de resultados de búsqueda */
+.desktop .sr-badge-row {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.desktop .sr-score-pill {
+  background: rgba(15, 16, 20, 0.86);
+  border: 1px solid rgba(255, 194, 61, 0.45);
+  color: #ffc23d;
+  font: 700 13px/18px var(--font);
+  padding: 2px 8px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+}
+
+.desktop .sr-type-pill {
+  background: rgba(255, 138, 61, 0.92);
+  color: #1a1006;
+  font: 800 12px/18px var(--font);
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.desktop .sr-type-pill.is-live {
+  background: #22c55e;
+  color: #052e16;
+}
+
+/* Tarjeta de canal de TV en vivo dentro del buscador */
+.desktop .sr-art.is-live-art {
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(135deg, #1a1d26, #101218);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.desktop .sr-art.is-live-art .sr-poster {
+  object-fit: contain;
+  max-width: 82%;
+  max-height: 82%;
+}
+
+/* Barra superior de filtros rápidos sobre los resultados de búsqueda */
+.desktop .sr-quick-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
