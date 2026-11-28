@@ -1973,6 +1973,89 @@
     throw lastError || new Error("El servidor local (node server.js) no está activo en el puerto 8080.");
   }
 
+  let detailPreviewSeq = 0;
+
+  function stopDetailHeroPreview() {
+    detailPreviewSeq++;
+    const vid = document.getElementById("detail-preview-video");
+    const muteBtn = document.getElementById("btn-detail-preview-mute");
+    if (muteBtn) muteBtn.classList.add("hidden");
+    if (vid) {
+      try {
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+      } catch (e) {}
+      vid.classList.add("hidden");
+    }
+  }
+
+  function setDetailPreviewMuteIcon(isMuted) {
+    const muteBtn = document.getElementById("btn-detail-preview-mute");
+    if (!muteBtn) return;
+    muteBtn.innerHTML = isMuted
+      ? '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>'
+      : '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>';
+  }
+
+  async function startDetailHeroPreview(item) {
+    stopDetailHeroPreview();
+    if (!item || !item.isVod || item.isAnimeFlv) return;
+    const seq = detailPreviewSeq;
+    const vid = document.getElementById("detail-preview-video");
+    const muteBtn = document.getElementById("btn-detail-preview-mute");
+    if (!vid) return;
+
+    await new Promise((r) => setTimeout(r, 700));
+    if (seq !== detailPreviewSeq || dom.detailModal.classList.contains("hidden")) return;
+
+    try {
+      let targetId = item.portalId;
+      let seriesId;
+      if (item.isSeries) {
+        const det = await callLocalXuperService("detail", { contentId: item.portalId, title: item.name });
+        if (seq !== detailPreviewSeq) return;
+        const ep1 = det && Array.isArray(det.episodes) && det.episodes[0];
+        if (!ep1) return;
+        targetId = ep1.id || ep1.contentId;
+        seriesId = (det.seasons && det.seasons[0] && det.seasons[0].id) || item.portalId;
+      }
+      if (!targetId) return;
+
+      const res = await callLocalXuperService("resolveSmooth", {
+        contentId: targetId,
+        seriesContentId: seriesId
+      });
+      if (seq !== detailPreviewSeq || dom.detailModal.classList.contains("hidden")) return;
+      if (!res || !res.returnValue || (!res.proxyPath && !res.url)) return;
+
+      let previewUrl = res.proxyPath || res.url;
+      if (previewUrl.includes("/s/")) {
+        const jumpSec = item.isSeries ? 90 : 300;
+        previewUrl += (previewUrl.includes("?") ? "&" : "?") + "start=" + jumpSec;
+      }
+
+      vid.muted = true;
+      vid.volume = 0.85;
+      vid.src = previewUrl;
+      vid.onplaying = () => {
+        if (seq !== detailPreviewSeq) return;
+        vid.classList.remove("hidden");
+        if (muteBtn) {
+          setDetailPreviewMuteIcon(vid.muted);
+          muteBtn.classList.remove("hidden");
+          muteBtn.onclick = (e) => {
+            e.stopPropagation();
+            vid.muted = !vid.muted;
+            setDetailPreviewMuteIcon(vid.muted);
+          };
+        }
+      };
+      vid.load();
+      vid.play().catch(() => {});
+    } catch (e) {}
+  }
+
   async function openDetailModal(item, globalIndex) {
     state.detailItem = item;
     state.detailGlobalIndex = globalIndex;
@@ -1994,6 +2077,7 @@
     dom.btnDetailPlay.textContent = item.isSeries ? "▶ Reproducir Ep. 1" : "▶ Reproducir";
 
     renderDetailRelatedTitles(item);
+    startDetailHeroPreview(item);
 
     dom.detailEpisodesSection.classList.add("hidden");
     dom.detailSeasonsBar.innerHTML = "";
@@ -2155,6 +2239,7 @@
   }
 
   function closeDetailModal() {
+    stopDetailHeroPreview();
     dom.detailModal.classList.add("hidden");
     dom.detailModal.setAttribute("aria-hidden", "true");
     if (state.detailGlobalIndex >= 0) {
@@ -2173,6 +2258,7 @@
 
   async function playPortalVodItem(item, episodeContentId = null, episodeLabel = "", customSeriesId = null) {
     if (!item) return;
+    stopDetailHeroPreview();
 
     // Si ya tiene una URL directa reproducible, abrir reproductor directamente
     if (item.url && /^https?:\/\//i.test(item.url) && !episodeContentId) {
