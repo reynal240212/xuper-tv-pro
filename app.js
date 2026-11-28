@@ -1952,7 +1952,13 @@
     const customBase = getConfiguredApiBase();
     const endpoints = [];
     if (customBase) endpoints.push(`${customBase}/api/service`);
-    endpoints.push("/api/service", "http://192.168.101.5:8080/api/service", "http://127.0.0.1:8080/api/service", "http://localhost:8080/api/service");
+    endpoints.push(
+      "/api/service",
+      "http://192.168.101.5:8080/api/service",
+      "https://sterling-allowing-swimming-what.trycloudflare.com/api/service",
+      "http://127.0.0.1:8080/api/service",
+      "http://localhost:8080/api/service"
+    );
     let lastError = null;
 
     for (const url of endpoints) {
@@ -3590,6 +3596,29 @@
         filterAndRenderBento();
       });
     });
+
+    const backendInput = document.getElementById("backend-api-input");
+    const btnSaveBackend = document.getElementById("btn-save-backend-api");
+    if (backendInput) {
+      backendInput.value = getConfiguredApiBase();
+    }
+    if (btnSaveBackend && !btnSaveBackend.dataset.bound) {
+      btnSaveBackend.dataset.bound = "1";
+      btnSaveBackend.addEventListener("click", () => {
+        const val = backendInput ? backendInput.value.trim().replace(/\/+$/, "") : "";
+        try {
+          if (val) localStorage.setItem("xuper_api_base", val);
+          else localStorage.removeItem("xuper_api_base");
+        } catch (err) {}
+        if (dom.modalFeedback) {
+          dom.modalFeedback.style.color = "#10b981";
+          dom.modalFeedback.textContent = val
+            ? `Servidor guardado: ${val}. Reconectando...`
+            : "Servidor restaurado a detección automática.";
+        }
+        hydrateWorkingCatalogFromService();
+      });
+    }
 
     if (dom.m3uFileInput) {
       dom.m3uFileInput.addEventListener("change", (event) => {
