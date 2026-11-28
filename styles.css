@@ -2778,3 +2778,142 @@ body[data-section="sports"] {
     display: none !important;
   }
 }
+
+
+/* ==========================================================================
+   EXPERIENCIA MÓVIL PULIDA TIPO APP NATIVA (<= 640px)
+   ========================================================================== */
+@media (max-width: 640px) {
+  .xuper-topbar {
+    border-radius: 14px !important;
+    background: rgba(14, 21, 48, 0.94) !important;
+    backdrop-filter: blur(14px);
+    padding: 10px 12px !important;
+  }
+
+  #tv-clock,
+  .topbar-clock {
+    display: none !important;
+  }
+
+  .xuper-sidebar {
+    scrollbar-width: none;
+    height: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: env(safe-area-inset-bottom, 4px) !important;
+  }
+  .xuper-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .side-item.active-section {
+    background: var(--xuper-orange-glow) !important;
+    border-radius: 12px !important;
+    color: #ffffff !important;
+  }
+
+  .xuper-card,
+  .xuper-card.card-hero,
+  .xuper-card.card-wide,
+  .xuper-card.card-poster {
+    aspect-ratio: 2 / 3 !important;
+    min-height: 235px !important;
+    border-radius: 14px !important;
+  }
+
+  .card-title-text,
+  .xuper-card h3 {
+    font-size: 0.86rem !important;
+    line-height: 1.25 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  #home-hero {
+    border-radius: 16px !important;
+    min-height: 185px !important;
+    padding: 16px !important;
+  }
+
+  .home-hero-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.82rem !important;
+  }
+
+  .home-hero-actions {
+    gap: 8px !important;
+  }
+
+  /* Modal de Detalle apilado limpiamente en móvil */
+  .detail-box {
+    width: 95vw !important;
+    max-height: 90vh !important;
+    padding: 16px !important;
+    border-radius: 18px !important;
+    overflow-y: auto !important;
+  }
+
+  .detail-hero {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 14px !important;
+  }
+
+  .detail-poster {
+    width: 145px !important;
+    height: 215px !important;
+    border-radius: 12px !important;
+  }
+
+  .detail-badges,
+  .detail-actions {
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  .detail-synopsis-text {
+    text-align: left !important;
+    font-size: 0.88rem !important;
+  }
+
+  /* TV en Vivo móvil */
+  .live-preview-stage {
+    aspect-ratio: 16 / 9 !important;
+    min-height: 195px !important;
+    border-radius: 14px !important;
+  }
+
+  .live-dock-bar {
+    padding: 10px !important;
+    border-radius: 12px !important;
+  }
+
+  .live-cats-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .live-cats-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* OSD Reproductor táctil */
+  .osd-controls {
+    justify-content: center !important;
+  }
+  .player-icon-btn {
+    min-width: 42px !important;
+    height: 42px !important;
+  }
+  .osd-seek-input {
+    height: 26px !important;
+    margin-top: -9px !important;
+  }
+}
