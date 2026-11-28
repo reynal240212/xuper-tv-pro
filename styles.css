@@ -4,10 +4,10 @@
    ========================================================================== */
 
 :root {
-  --bg-oled: #080f28;
-  --bg-panel: #141a32;
-  --bg-pill: #1e2747;
-  --bg-pill-hover: #28335c;
+  --bg-oled: #09090b;
+  --bg-panel: #121216;
+  --bg-pill: #1b1b22;
+  --bg-pill-hover: #25252e;
   --xuper-orange: #007aff;
   --xuper-orange-light: #00bcff;
   --xuper-orange-glow: rgba(0, 122, 255, 0.45);
@@ -15,8 +15,8 @@
   --cuevana-gold: #edb709;
   --status-green: #7bd828;
   --text-white: #f9f9f9;
-  --text-muted: #8da0bc;
-  --border-subtle: #38415e;
+  --text-muted: #a1a1aa;
+  --border-subtle: #27272a;
   --danger: #e3342f;
   --focus-width: 2px;
 }
@@ -36,8 +36,8 @@ body {
   overflow: hidden;
   background-color: var(--bg-oled);
   background-image:
-    radial-gradient(ellipse 80% 45% at 60% -10%, rgba(0, 122, 255, 0.16), transparent 70%),
-    linear-gradient(180deg, #080f28 0%, #0d132b 100%);
+    radial-gradient(ellipse 80% 45% at 60% -10%, rgba(0, 122, 255, 0.08), transparent 70%),
+    linear-gradient(180deg, #09090b 0%, #050507 100%);
   color: var(--text-white);
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   font-size: 16px;
@@ -3399,4 +3399,52 @@ body[data-section="sports"] {
 .detail-nf-mute:hover {
   background: var(--xuper-orange);
   border-color: var(--xuper-orange-light);
+}
+
+
+/* ==========================================================================
+   FONDO NEGRO OLED / NETFLIX (MANTENIENDO ACENTOS XUPER TV PRO)
+   ========================================================================== */
+.xuper-sidebar {
+  background: rgba(9, 9, 11, 0.9) !important;
+}
+
+.xuper-topbar {
+  background: rgba(12, 12, 16, 0.92) !important;
+}
+
+.channel-card,
+.xuper-card {
+  background: linear-gradient(180deg, rgba(20, 20, 25, 0.96), rgba(9, 9, 11, 0.99)) !important;
+}
+
+#home-hero::before {
+  background:
+    linear-gradient(90deg, rgba(9, 9, 11, 0.96) 0%, rgba(9, 9, 11, 0.72) 45%, rgba(9, 9, 11, 0.12) 100%),
+    linear-gradient(0deg, rgba(9, 9, 11, 0.98) 0%, transparent 55%) !important;
+}
+
+.detail-nf-box,
+.detail-nf-hero,
+.detail-nf-video,
+.detail-related-thumb {
+  background-color: #111115 !important;
+}
+
+.detail-nf-box {
+  background: #111115 !important;
+}
+
+.detail-nf-scrim {
+  background:
+    linear-gradient(90deg, rgba(17, 17, 21, 0.92) 0%, rgba(17, 17, 21, 0.4) 55%, transparent 100%),
+    linear-gradient(0deg, #111115 0%, rgba(17, 17, 21, 0.5) 38%, transparent 75%) !important;
+}
+
+.detail-related-card {
+  background: #18181d !important;
+}
+
+.detail-related-badge {
+  background: rgba(9, 9, 11, 0.88) !important;
 }

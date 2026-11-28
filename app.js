@@ -2035,7 +2035,7 @@
         previewUrl += (previewUrl.includes("?") ? "&" : "?") + "start=" + jumpSec;
       }
 
-      vid.muted = true;
+      vid.muted = false;
       vid.volume = 0.85;
       vid.src = previewUrl;
       vid.onplaying = () => {
@@ -2052,7 +2052,14 @@
         }
       };
       vid.load();
-      vid.play().catch(() => {});
+      const p = vid.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          vid.muted = true;
+          setDetailPreviewMuteIcon(true);
+          vid.play().catch(() => {});
+        });
+      }
     } catch (e) {}
   }
 
