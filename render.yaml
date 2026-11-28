@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: xuper-tv-pro
+    runtime: docker
+    plan: free
+    region: oregon
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: XUPER_DESKTOP_TRANSCODE
+        value: "1"
