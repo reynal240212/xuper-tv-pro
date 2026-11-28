@@ -2917,3 +2917,184 @@ body[data-section="sports"] {
     margin-top: -9px !important;
   }
 }
+
+
+/* ==========================================================================
+   INTERFAZ ESTILO NETFLIX CON IDENTIDAD DE COLORES XUPER TV PRO
+   ========================================================================== */
+@media (min-width: 641px) {
+  .xuper-body {
+    flex-direction: column !important;
+  }
+
+  .xuper-sidebar {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: 50px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 0 12px !important;
+    gap: 6px !important;
+    background: rgba(8, 15, 40, 0.72) !important;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(141, 160, 188, 0.14) !important;
+    scrollbar-width: none;
+  }
+  .xuper-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .xuper-sidebar .side-item {
+    flex: 0 0 auto !important;
+    flex-direction: row !important;
+    padding: 7px 14px !important;
+    border-radius: 999px !important;
+    gap: 8px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+  }
+
+  .xuper-sidebar .side-item.active-section {
+    background: var(--xuper-orange-glow) !important;
+    border-color: var(--xuper-orange) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px var(--xuper-orange-glow);
+  }
+
+  .xuper-sidebar .side-count {
+    display: none !important;
+  }
+}
+
+/* Hero cinematográfico full-bleed estilo Netflix */
+#home-hero {
+  position: relative;
+  min-height: 330px !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 32px !important;
+  margin-bottom: 22px !important;
+  background-size: cover !important;
+  background-position: center 22% !important;
+  border: 1px solid rgba(141, 160, 188, 0.18) !important;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
+}
+
+#home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(8, 15, 40, 0.96) 0%, rgba(8, 15, 40, 0.72) 45%, rgba(8, 15, 40, 0.12) 100%),
+    linear-gradient(0deg, rgba(8, 15, 40, 0.98) 0%, transparent 55%);
+  pointer-events: none;
+}
+
+#home-hero > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Carruseles horizontales estilo Netflix */
+.netflix-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 28px;
+}
+
+.netflix-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.netflix-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.netflix-row-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-white);
+  letter-spacing: 0.2px;
+}
+
+.netflix-row-arrows {
+  display: flex;
+  gap: 6px;
+}
+
+.netflix-scroll-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(141, 160, 188, 0.28);
+  background: rgba(20, 26, 50, 0.85);
+  color: var(--text-white);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  transition: all 0.16s ease;
+}
+
+.netflix-scroll-btn:hover {
+  background: var(--xuper-orange);
+  border-color: var(--xuper-orange-light);
+}
+
+.netflix-row-track {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 8px 4px 14px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.netflix-row-track::-webkit-scrollbar {
+  display: none;
+}
+
+.netflix-card {
+  flex: 0 0 168px !important;
+  width: 168px !important;
+  aspect-ratio: 2 / 3 !important;
+  min-height: 248px !important;
+  scroll-snap-align: start;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease !important;
+}
+
+.netflix-card:hover,
+.netflix-card.tv-focused {
+  transform: scale(1.06) translateY(-4px) !important;
+  z-index: 10;
+  border-color: var(--xuper-orange) !important;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.72), 0 0 0 2px var(--xuper-orange-glow) !important;
+}
+
+@media (max-width: 640px) {
+  #home-hero {
+    min-height: 205px !important;
+    padding: 16px !important;
+  }
+  .netflix-row-arrows {
+    display: none !important;
+  }
+  .netflix-card {
+    flex: 0 0 132px !important;
+    width: 132px !important;
+    min-height: 198px !important;
+  }
+}

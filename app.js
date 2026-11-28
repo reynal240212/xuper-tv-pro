@@ -373,6 +373,7 @@
     btnLoadMore: document.getElementById("btn-load-more"),
     btnNextPageBottom: document.getElementById("btn-next-page-bottom"),
     channelGrid: document.getElementById("channel-grid"),
+    netflixRows: document.getElementById("netflix-rows"),
     emptyState: document.getElementById("empty-state"),
     btnResetFilters: document.getElementById("btn-reset-filters"),
     lastWatchedBar: document.getElementById("last-watched-bar"),
@@ -838,6 +839,7 @@
     const pagEl = document.querySelector(".pagination-controls");
     if (pagEl) pagEl.classList.add("hidden");
     dom.channelGrid.classList.add("hidden");
+    if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
     if (dom.filterBar) dom.filterBar.classList.add("hidden");
     if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
     dom.emptyState.classList.add("hidden");
@@ -1658,6 +1660,7 @@
 
     if (total === 0) {
       dom.channelGrid.classList.add("hidden");
+    if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
       if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
       dom.emptyState.classList.remove("hidden");
       dom.pageInfoText.textContent = "0 resultados";
@@ -1719,6 +1722,30 @@
       }
     }
 
+    const useNetflixRows =
+      Boolean(dom.netflixRows) &&
+      state.currentPage === 0 &&
+      !state.searchQuery &&
+      state.activeGenre === "ALL" &&
+      state.activeYear === "ALL" &&
+      state.sortBy === "default" &&
+      state.currentSection !== "tv" &&
+      state.currentSection !== "history" &&
+      total >= 8;
+
+    if (useNetflixRows) {
+      dom.channelGrid.classList.add("hidden");
+      if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
+      renderNetflixCarousels();
+      return;
+    }
+
+    if (dom.netflixRows) {
+      dom.netflixRows.classList.add("hidden");
+      dom.netflixRows.innerHTML = "";
+    }
+    dom.channelGrid.classList.remove("hidden");
+
     pageItems.forEach((channel, localIndex) => {
       const globalIndex = startIdx + localIndex;
 
@@ -1731,6 +1758,79 @@
 
       const card = createBentoCardElement(channel, localIndex, globalIndex);
       dom.channelGrid.appendChild(card);
+    });
+  }
+
+  function renderNetflixCarousels() {
+    if (!dom.netflixRows) return;
+    dom.netflixRows.innerHTML = "";
+    dom.netflixRows.classList.remove("hidden");
+
+    const all = state.filteredChannels;
+    const rows = [];
+    const pushRow = (title, items) => {
+      if (items && items.length > 0) rows.push({ title, items: items.slice(0, 18) });
+    };
+
+    pushRow("Tendencias y Destacados", all.slice(0, 18));
+
+    const genreBuckets = new Map();
+    all.forEach((item) => {
+      const gs = Array.isArray(item.genres) ? item.genres : [item.group || "General"];
+      gs.forEach((g) => {
+        if (!g || g === "General" || g === "Anime" || g === "Sub Español") return;
+        if (!genreBuckets.has(g)) genreBuckets.set(g, []);
+        genreBuckets.get(g).push(item);
+      });
+    });
+
+    const topGenres = Array.from(genreBuckets.entries())
+      .filter(([, arr]) => arr.length >= 4)
+      .sort((a, b) => b[1].length - a[1].length)
+      .slice(0, 5);
+
+    topGenres.forEach(([gName, items]) => pushRow(gName, items));
+
+    if (rows.length < 3) {
+      const liveOnes = all.filter((c) => !c.isVod);
+      if (liveOnes.length > 0) pushRow("Canales en Vivo", liveOnes);
+    }
+
+    rows.forEach((row) => {
+      const sec = document.createElement("section");
+      sec.className = "netflix-row";
+
+      const head = document.createElement("div");
+      head.className = "netflix-row-head";
+      head.innerHTML = `
+        <h3 class="netflix-row-title">${escapeHtml(row.title)}</h3>
+        <div class="netflix-row-arrows">
+          <button type="button" class="netflix-scroll-btn" data-dir="-1" aria-label="Anterior">◀</button>
+          <button type="button" class="netflix-scroll-btn" data-dir="1" aria-label="Siguiente">▶</button>
+        </div>
+      `;
+
+      const track = document.createElement("div");
+      track.className = "netflix-row-track";
+
+      row.items.forEach((ch, idx) => {
+        const globalIdx = all.indexOf(ch);
+        const card = createBentoCardElement(ch, idx + 6, globalIdx >= 0 ? globalIdx : idx);
+        card.className = "xuper-card card-poster is-vertical-poster netflix-card focusable";
+        track.appendChild(card);
+      });
+
+      head.querySelectorAll(".netflix-scroll-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const dir = Number(btn.dataset.dir) || 1;
+          track.scrollBy({ left: dir * Math.max(320, track.clientWidth * 0.78), behavior: "smooth" });
+        });
+      });
+
+      sec.appendChild(head);
+      sec.appendChild(track);
+      dom.netflixRows.appendChild(sec);
     });
   }
 
