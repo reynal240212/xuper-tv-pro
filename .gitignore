@@ -4,3 +4,9 @@ bin/
 *.log
 .DS_Store
 Thumbs.db
+
+.vercel
+www/
+android/app/src/main/assets/public/
+android/app/build/
+android/.gradle/

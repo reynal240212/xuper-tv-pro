@@ -9,6 +9,9 @@
   "private": true,
   "license": "MIT",
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
     "hls.js": "1.7.4"
   },
   "upstream": {

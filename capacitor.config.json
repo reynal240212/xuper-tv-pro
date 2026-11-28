@@ -1,0 +1,12 @@
+{
+  "appId": "com.xupertv.pro",
+  "appName": "Xuper TV Pro",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

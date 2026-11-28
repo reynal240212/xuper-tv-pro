@@ -1952,7 +1952,7 @@
     const customBase = getConfiguredApiBase();
     const endpoints = [];
     if (customBase) endpoints.push(`${customBase}/api/service`);
-    endpoints.push("/api/service", "http://127.0.0.1:8080/api/service", "http://localhost:8080/api/service");
+    endpoints.push("/api/service", "http://192.168.101.5:8080/api/service", "http://127.0.0.1:8080/api/service", "http://localhost:8080/api/service");
     let lastError = null;
 
     for (const url of endpoints) {
