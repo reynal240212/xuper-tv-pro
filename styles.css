@@ -3000,18 +3000,28 @@ body[data-section="sports"] {
   z-index: 2;
 }
 
+.xuper-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 /* Carruseles horizontales estilo Netflix */
 .netflix-rows {
   display: flex;
   flex-direction: column;
   gap: 24px;
   padding-bottom: 28px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .netflix-row {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .netflix-row-head {
@@ -3056,6 +3066,9 @@ body[data-section="sports"] {
 .netflix-row-track {
   display: flex;
   gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: visible;
   padding: 8px 4px 14px;
