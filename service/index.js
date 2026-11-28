@@ -469,10 +469,9 @@ function startHttpApi() {
   }),
   service.register("home", function (e) {
     if (needModule(e, magis, "./magis")) {
-      var r = (e.payload && e.payload.root) || "movies",
-        a = e.payload && e.payload.pageNum;
-      magis.home(r, a, function (r, a) {
-        respond(e, r, a);
+      var r = (e.payload && e.payload.root) || "movies";
+      magis.home(r, function (err, res) {
+        respond(e, err, res);
       });
     }
   }),
