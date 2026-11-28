@@ -488,8 +488,8 @@
               isSeries: true,
               isPortalVod: true,
               isAnimeFlv: true,
-              poster: raw.poster || "",
-              backdrop: raw.backdrop || raw.poster || CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length]
+              poster: raw.poster ? `/api/img?url=${encodeURIComponent(raw.poster)}` : "",
+              backdrop: raw.backdrop ? `/api/img?url=${encodeURIComponent(raw.backdrop)}` : (raw.poster ? `/api/img?url=${encodeURIComponent(raw.poster)}` : CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length])
             });
           });
           return;

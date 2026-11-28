@@ -106,6 +106,39 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // 1b. Proxy ligero de imágenes con Referer (para portadas de AnimeFLV)
+  if (parsedUrl.pathname === '/api/img' && req.method === 'GET') {
+    const targetUrl = String(parsedUrl.searchParams.get('url') || '');
+    if (!/^https:\/\/animeflv\.or\.at\//i.test(targetUrl)) {
+      res.writeHead(400);
+      res.end('Bad image url');
+      return;
+    }
+    try {
+      const imgRes = await fetch(targetUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36',
+          'Referer': 'https://animeflv.or.at/'
+        }
+      });
+      if (!imgRes.ok) {
+        res.writeHead(imgRes.status);
+        res.end();
+        return;
+      }
+      const buf = Buffer.from(await imgRes.arrayBuffer());
+      res.writeHead(200, {
+        'Content-Type': imgRes.headers.get('content-type') || 'image/jpeg',
+        'Cache-Control': 'public, max-age=86400'
+      });
+      res.end(buf);
+    } catch (e) {
+      res.writeHead(502);
+      res.end();
+    }
+    return;
+  }
+
   // 2. Servir archivos estáticos de la carpeta ui/
   let relPath = decodeURIComponent(parsedUrl.pathname);
   if (relPath === '/' || relPath === '/index.html') {
