@@ -2084,9 +2084,11 @@
       const card = document.createElement("button");
       card.type = "button";
       card.className = "detail-related-card";
-      const thumb = ch.backdrop || ch.poster || "";
+      const thumb = ch.backdrop || ch.poster || "ui/images/apk/bg_vod_default_stage.webp";
+      const fallbackThumb = ch.poster || "ui/images/apk/bg_vod_default_stage.webp";
       card.innerHTML = `
-        <div class="detail-related-thumb" style="background-image:url('${escapeHtml(thumb)}')">
+        <div class="detail-related-thumb">
+          <img src="${escapeHtml(thumb)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='${escapeHtml(fallbackThumb)}';" />
           <span class="detail-related-badge">${escapeHtml(ch.year || (ch.isSeries ? "SERIE" : "HD"))}</span>
         </div>
         <div class="detail-related-meta">
