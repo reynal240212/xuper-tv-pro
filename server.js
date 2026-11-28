@@ -12,7 +12,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-process.env.XUPER_FFMPEG_PATH = path.join(__dirname, 'bin', 'ffmpeg.exe');
+const winFfmpeg = path.join(__dirname, 'bin', 'ffmpeg.exe');
+if (fs.existsSync(winFfmpeg)) {
+  process.env.XUPER_FFMPEG_PATH = winFfmpeg;
+}
 process.env.XUPER_DESKTOP_TRANSCODE = '1';
 process.env.XUPER_RELAY_PORT = process.env.XUPER_RELAY_PORT || '8788';
 
@@ -91,11 +94,12 @@ const server = http.createServer(async (req, res) => {
           return;
         }
         const result = await service.call(method, payload);
-        const reqHost = String(req.headers.host || '').split(':')[0];
+        const fwdProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+        const proto = fwdProto || 'http';
+        const fwdHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+        const publicOrigin = fwdHost ? `${proto}://${fwdHost}` : `http://127.0.0.1:${PORT}`;
         let jsonOut = JSON.stringify(result);
-        if (reqHost && reqHost !== 'localhost' && reqHost !== '127.0.0.1') {
-          jsonOut = jsonOut.replace(/http:\/\/127\.0\.0\.1:(\d+)/g, 'http://' + reqHost + ':$1');
-        }
+        jsonOut = jsonOut.replace(/http:\/\/127\.0\.0\.1:(\d+)\//g, `${publicOrigin}/p/$1/`);
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(jsonOut);
       } catch (err) {
@@ -136,6 +140,69 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(502);
       res.end();
     }
+    return;
+  }
+
+  // 1c. Reverse-proxy unificado /p/<puerto>/... para que todo (HLS + FFmpeg relay) salga por un solo puerto
+  const proxyMatch = parsedUrl.pathname.match(/^\/p\/(\d{4,5})(\/.*)$/);
+  if (proxyMatch) {
+    const targetPort = Number(proxyMatch[1]);
+    const targetPath = proxyMatch[2] + (parsedUrl.search || '');
+    if (targetPort < 1024 || targetPort > 65535) {
+      res.writeHead(400);
+      res.end('Bad port');
+      return;
+    }
+    const fwdProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+    const proto = fwdProto || 'http';
+    const fwdHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const publicOrigin = fwdHost ? `${proto}://${fwdHost}` : `http://127.0.0.1:${PORT}`;
+
+    const upHeaders = {
+      host: `127.0.0.1:${targetPort}`,
+    };
+    if (req.headers.range) upHeaders.range = req.headers.range;
+    if (req.headers['user-agent']) upHeaders['user-agent'] = req.headers['user-agent'];
+
+    const upReq = http.request(
+      {
+        hostname: '127.0.0.1',
+        port: targetPort,
+        path: targetPath,
+        method: req.method,
+        headers: upHeaders,
+      },
+      (upRes) => {
+        const ct = String(upRes.headers['content-type'] || '').toLowerCase();
+        const isM3u8 = ct.includes('mpegurl') || /\.m3u8(\?|$)/i.test(targetPath);
+        const outHeaders = { ...upRes.headers, 'access-control-allow-origin': '*' };
+        if (isM3u8 && req.method !== 'HEAD') {
+          const chunks = [];
+          upRes.on('data', (c) => chunks.push(c));
+          upRes.on('end', () => {
+            let text = Buffer.concat(chunks).toString('utf8');
+            text = text.replace(/http:\/\/127\.0\.0\.1:(\d+)\//g, `${publicOrigin}/p/$1/`);
+            delete outHeaders['content-length'];
+            outHeaders['content-length'] = Buffer.byteLength(text);
+            res.writeHead(upRes.statusCode || 200, outHeaders);
+            res.end(text);
+          });
+          return;
+        }
+        res.writeHead(upRes.statusCode || 200, outHeaders);
+        upRes.pipe(res);
+      }
+    );
+    upReq.on('error', () => {
+      if (!res.headersSent) {
+        res.writeHead(502, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' });
+        res.end('Upstream proxy error');
+      }
+    });
+    req.on('close', () => {
+      try { upReq.destroy(); } catch (e) {}
+    });
+    upReq.end();
     return;
   }
 

@@ -1,2565 +1,1955 @@
-"use strict";
-var crypto = require("crypto"),
-  https = require("https"),
-  http = require("http"),
-  fs = require("fs"),
-  url = require("url"),
-  path = require("path"),
-  dnsx = require("./dnsx"),
-  upstream = require("./upstream"),
-  moviezone = (function () {
-    try {
-      return require("./moviezone");
-    } catch (e) {
-      return null;
-    }
-  })(),
-  KEY_HEX = "e7af1ed7de1ffddd7bd3fe37ebdffde9ef3fe1ae39edfeb8",
-  HOSTS = [
-    "mptec.dhkrxuzcy.com",
-    "ftmrmy.jdfey0cd.com",
-    "fuxok.nguvmqhpk.com",
-    "eajmnp.hcgv1dt8.com",
-    "hinumz.a878kkoyc.com",
-    "krdwvd.swcaw7qx.com",
-    "osuhk.m3x8o50te.com",
-    "oogoy.f30c96w8.com",
-  ],
-  PORTAL_CODE = "masnew",
-  APP_ID = "com.android.msandroid",
-  APK_VERSION = "49902",
-  SPKG_VER = "2025-08-07 05:40:11_36_16_",
-  APK_VER_HEADER = "43404",
-  USER_AGENT = "okhttp/3.12.12",
-  CONTENT_TYPE = "application/json;charset=utf-8",
-  SNTOKEN_SALT = "ntFT65w6itH!lHCPw7D=@qnsFC5adD28",
-  FIXED_MAC = "02:00:00:00:00:00",
-  FIXED_RESERVE1 = "583442714b345572434a4d5769637461545a735936413d3d",
-  FIXED_DRM_ID = "0iSGEyv2EqiS/nqI/I3hqdu12irw5Q3/uqrWvRFx9bM=",
-  UA_CDN = "Ranger/4.9.4-17294ac0",
-  RATE_MS = 450,
-  TREE_TTL = 6e5,
-  SEARCH_TTL = 18e4,
-  SLB_TTL = 3e5,
-  KINO_SEED_URL = "https://x.xkplugins.site/seed",
-  KINO_BEARER_DEFAULT = "UPdTgzYTsjit9K1MvT_KbCMnXOLOXeeWn3fYzluESfY",
-  KINO_BEARER_FILE = "/tmp/xuper-bearer.json",
-  SEED_URL =
-    "https://raw.githubusercontent.com/cristianco7/XUPER-HYDRA-PORT-WEBOS/seeds/seeds.json",
-  SEED_FILE = "/tmp/xuper-seeds.json",
-  SEED_DEAD_FILE = "/tmp/xuper-seeds-dead.json",
-  SEED_MAX = 200,
-  SEED_MIN_LIFE_MS = 3e5,
-  SEED_RESCUE_ROUNDS = 3,
-  /* Con menos semillas utilizables que esto, aunque el pool sea "reciente" se
-     vuelve a descargar: el pool publicado se renueva cada 3 h y las semillas
-     caducan, así que no basta con mirar la hora de la última descarga. */
-  SEED_LOW_POOL = 10,
-  SEED_POOL_FRESH_MS = 6e5,
-  SEED_REFRESH_COOLDOWN_MS = 1e4,
-  SEED_FAILED_COOLDOWN_MS = 3e4,
-  DEAD_SEED_MS = 216e5,
-  GEO_BLOCKED = "portal100024",
-  SESSION_DEAD = {
-    aaa100027: 1,
-    aaa100028: 1,
-    aaa100080: 1,
-    aaa100082: 1,
-    aaa100083: 1,
-  },
-  SESSION_MAX_AGE_MS = 216e5,
-  ROOT_CODES = {
-    featured: "masnew_featured",
-    movies: "masnew_movies",
-    series: "masnew_series",
-    anime: "masnew_anime",
-    kids: "masnew_kids",
-    free: "masnew_free",
-  },
-  ROOT_CATEGORY = {
-    featured: "destacado",
-    movies: "pelicula",
-    series: "serie",
-    anime: "anime",
-    kids: "infantil",
-    free: "gratis",
-  },
-  DEVICE_FIXED = {
-    loginType: "2",
-    appLanguage: "en",
-    hardwareInfo: "ranchu",
-    model: "sdk_gphone64_arm64",
-    product: "sdk_gphone64_arm64",
-    cpu: "arm64-v8a",
-    B29: "",
-    reserve1: FIXED_RESERVE1,
-    deviceToken: "",
-    drmId: FIXED_DRM_ID,
-    sdkVer: 33,
-  },
-  FINGERPRINT_FIXED = {
-    board: "goldfish_arm64",
-    brand: "google",
-    cpuAbi: "arm64-v8a",
-    device: "emu64a",
-    diskInfo: "8GB",
-    display: "sdk_gphone64_arm64",
-    fingerprint:
-      "google/sdk_gphone64_arm64/emu64a:14/UE1A.230829.036/11228894:user/release-keys",
-    hardware: "ranchu",
-    host: "abfarm",
-    manufacturer: "Google",
-    ramSize: "4GB",
-    romSize: "8GB",
-    tags: "release-keys",
-    verId: "",
-  };
-function bufFrom(e, r) {
-  return Buffer.from ? Buffer.from(e, r) : new Buffer(e, r);
-}
-function bufAlloc(e) {
-  if (Buffer.alloc) return Buffer.alloc(e);
-  var r = new Buffer(e);
-  return (r.fill(0), r);
-}
-var EMPTY_IV = bufFrom("", "binary");
-function encryptBody(e) {
-  var r = crypto.createCipheriv("des-ede3", bufFrom(KEY_HEX, "hex"), EMPTY_IV),
-    t = Buffer.concat([r.update(bufFrom(e, "utf8")), r.final()]);
-  return bufFrom(t.toString("base64"), "ascii").toString("hex");
-}
-function decryptBlob(e) {
-  var r = bufFrom(e, "hex").toString("ascii"),
-    t = crypto.createDecipheriv("des-ede3", bufFrom(KEY_HEX, "hex"), EMPTY_IV);
-  return Buffer.concat([t.update(bufFrom(r, "base64")), t.final()]).toString(
-    "utf8"
-  );
-}
-function randomHex(e) {
-  return crypto.randomBytes(e).toString("hex");
-}
-function text(e) {
-  return null == e ? "" : String(e);
-}
-function trim(e) {
-  return text(e).replace(/^\s+|\s+$/g, "");
-}
-function imageOf(e, r) {
-  var t = e && e.posterList;
-  if (t && t.length)
-    for (var n = 0; n < t.length; n++)
-      if (t[n] && t[n].fileType === r && "" !== trim(t[n].fileUrl))
-        return trim(t[n].fileUrl);
-  return "icon" === r
-    ? trim(
-        e.iconUrl ||
-          e.icon ||
-          e.coverUrl ||
-          e.cover ||
-          e.posterUrl ||
-          e.poster ||
-          e.imageUrl ||
-          e.image ||
-          ""
-      )
-    : "poster" === r
-      ? trim(
-          e.posterUrl ||
-            e.poster ||
-            e.coverUrl ||
-            e.cover ||
-            e.iconUrl ||
-            e.icon ||
-            e.imageUrl ||
-            e.image ||
-            ""
-        )
-      : "stage" === r
-        ? trim(
-            e.backdropUrl ||
-              e.backdrop ||
-              e.landscapeUrl ||
-              e.landscape ||
-              e.wideImage ||
-              e.bannerImage ||
-              ""
-          )
-        : "";
-}
-function genresOf(e) {
-  var r = text(e && e.tags);
-  if (!r) return [];
-  for (var t = r.split(","), n = [], s = 0; s < t.length; s++) {
-    var a = trim(t[s]);
-    a && n.push(a);
-  }
-  return n;
-}
-var session = {
-  sn: "",
-  userId: "",
-  userToken: "",
-  snToken: "",
-  ready: !1,
-  busy: !1,
-  seed: null,
-  usesSeed: !1,
-  at: 0,
-  /* Último motivo por el que falló la activación real del dispositivo.
-     Se muestra en Diagnóstico para saber si el portal rechazó v8/active. */
-  lastError: "",
+/*
+ * Magis portal client for the XuperTV webOS port.
+ *
+ * PROVENANCE
+ * ----------
+ * Protocol recovered statically from Xuper.apk (4.34.4):
+ *   - body crypto: fc/b.java (DESede/ECB/PKCS5) + dc/a.java (base64)
+ *   - portal key : AndroidManifest meta-data PORTAL_KEY, decrypted with
+ *                  jb/b.java + fc/b.java using the literal in k2/b.java
+ *   - endpoints  : classes2.dex strings (/api/portalCore/...)
+ *   - constants  : build config (portalCode masnew, apkVer header 43404)
+ * Updated 2026-11-12 from NF 6.5.8 native initialization and authorized
+ * network diagnostics: runtime key, application identity, version and host.
+ * Fresh activation, catalog (270 items) and detail verified from Windows.
+ *
+ * Supports device activation and explicit account login. Credentials are used
+ * only for the requested login; passwords and sessions are not persisted.
+ *
+ * ES5/CommonJS on purpose: webOS 4 ships an old Node.js inside its services.
+ */
+'use strict';
+
+var crypto = require('crypto');
+var https = require('https');
+var http = require('http');
+var url = require('url');
+var dnsx = require('./dnsx');
+var rangerCodec = require('./ranger-protocol').create(liveDigestHex);
+var rangerSlb = require('./ranger-slb');
+var nfAccountProtocol = require('./nf-protocol');
+var timing = require('./timing');
+
+/* --------------------------------------------------------------- constants */
+// NF 6.5.8: native initialization -> d5.a.j -> s7.a legacy decoder.
+// Both directions verified against a fresh device activation and catalog.
+var KEY_HEX = 'e9c7f6e7cf5bfdddb57bfe1f6dfffc6dfdbf777e3adfae1b';
+var HOSTS = [
+  'oujlkyh.ykdgmofwi.com',
+  'ftmrmy.jdfey0cd.com',
+  'fuxok.nguvmqhpk.com',
+  'eajmnp.hcgv1dt8.com',
+  'mptec.dhkrxuzcy.com',
+  'hinumz.a878kkoyc.com',
+  'krdwvd.swcaw7qx.com',
+  'osuhk.m3x8o50te.com',
+  'oogoy.f30c96w8.com'
+];
+var PORTAL_CODE = 'masnew';
+var APP_ID = 'com.msandroid.mobile';
+var APK_VERSION = '60291';
+var SPKG_VER = '10';
+var APK_VER_HEADER = '60291';
+var USER_AGENT = 'okhttp/3.12.12';
+var CONTENT_TYPE = 'application/json;charset=utf-8';
+var SNTOKEN_SALT = 'ntFT65w6itH!lHCPw7D=@qnsFC5adD28';
+var FIXED_MAC = '02:00:00:00:00:00';
+var FIXED_RESERVE1 = '583442714b345572434a4d5769637461545a735936413d3d';
+var FIXED_DRM_ID = '0iSGEyv2EqiS/nqI/I3hqdu12irw5Q3/uqrWvRFx9bM=';
+var UA_CDN = 'Ranger/4.9.5-ebebe425';
+var RANGER_COMMUNICATION_KEY = '6cf2589b-d21e-4fbf-8bf2-d346364b4a42';
+
+var RATE_MS = 450;          // portal pacing (observed safe value)
+var REQUEST_TIMEOUT = 20000;
+var TREE_TTL = 10 * 60 * 1000;
+var SEARCH_TTL = 3 * 60 * 1000;
+var SLB_TTL = 5 * 60 * 1000;
+
+var ROOT_CODES = {
+  featured: 'masnew_featured',
+  movies: 'masnew_movies',
+  series: 'masnew_series',
+  anime: 'masnew_anime',
+  kids: 'masnew_kids',
+  free: 'masnew_free'
 };
-function resetSessionAfterLiveFailure() {
-  ((session.ready = !1),
-    (session.userId = ""),
-    (session.userToken = ""),
-    (session.snToken = ""),
-    (session.seed = null),
-    (session.usesSeed = !1),
-    (session.at = 0),
-    (session.lastError = ""),
-    (liveResolveCache = {}),
-    clearStoredSession());
-}
-var queue = [],
-  fastQueue = [],
-  lastCallAt = 0,
-  queueToken = 0,
-  QUEUE_WATCHDOG_MS = 12e3;
-function enqueue(e, fast) {
-  ((fast ? fastQueue : queue).push(e), drain());
-}
-function nextJob() {
-  return fastQueue.length ? fastQueue.shift() : queue.shift();
-}
-function releaseQueue(e) {
-  e === queueToken && ((session.busy = !1), drain());
-}
-function drain() {
-  if (!session.busy && (queue.length || fastQueue.length)) {
-    var e = lastCallAt + RATE_MS - Date.now();
-    if (e > 0)
-      return (
-        (queueToken += 1),
-        (session.busy = !0),
-        void setTimeout(function () {
-          ((session.busy = !1), drain());
-        }, e)
-      );
-    var r = nextJob(),
-      t = ++queueToken;
-    ((session.busy = !0),
-      (lastCallAt = Date.now()),
-      /* Watchdog: si una petición al portal no llama nunca de vuelta (red
-         filtrada, socket colgado), la cola quedaría bloqueada y toda la app
-         respondería "sin respuesta". Se libera y se sigue con la siguiente. */
-      setTimeout(function () {
-        t === queueToken &&
-          session.busy &&
-          ((queueToken += 1),
-          (session.busy = !1),
-          console.log(
-            "[magis] cola liberada por watchdog: una petición no respondió"
-          ),
-          drain());
-      }, QUEUE_WATCHDOG_MS),
-      r(function () {
-        releaseQueue(t);
-      }));
-  }
-}
-function deviceDict() {
-  var e = {};
-  for (var r in DEVICE_FIXED)
-    Object.prototype.hasOwnProperty.call(DEVICE_FIXED, r) &&
-      (e[r] = DEVICE_FIXED[r]);
-  return (
-    (e.apkVersion = APK_VERSION),
-    (e.sysVersion = SPKG_VER),
-    (e.appId = APP_ID),
-    (e.sn = session.sn),
-    e
-  );
-}
-var preferredHost = "",
-  HOST_TIMEOUT = 6e3,
-  HOST_HEDGE = 1500,
-  HTTP_FALLBACK_DELAY = 1200;
-function hostOrder() {
-  var e = [];
-  preferredHost && e.push(preferredHost);
-  for (var r = 0; r < HOSTS.length; r++)
-    HOSTS[r] !== preferredHost && e.push(HOSTS[r]);
-  return e;
-}
-function post(e, r, t) {
-  var n;
-  try {
-    n = encryptBody(JSON.stringify(r));
-  } catch (r) {
-    return t(new Error(e + ": error cifrando cuerpo: " + r.message));
-  }
-  var s = hostOrder(),
-    a = 0,
-    o = 0,
-    i = !1,
-    l = null,
-    u = null,
-    d = [];
-  function c(e, r) {
-    if (!i) {
-      ((i = !0), u && (clearTimeout(u), (u = null)));
-      for (var n = 0; n < d.length; n++)
-        try {
-          d[n].abort();
-        } catch (e) {}
-      t(e, r);
-    }
-  }
-  function f() {
-    i ||
-      a < s.length ||
-      (o <= 0 && c(l || new Error(e + ": el portal no respondió")));
-  }
-  function m(r, t, s) {
-    var a = "http" === t,
-      u = {
-        hostname: r,
-        servername: r,
-        rejectUnauthorized: !1,
-        protocol: a ? "http:" : "https:",
-        port: a ? 80 : 443,
-        agent: upstream.agentFor(!a, r, a ? 80 : 443),
-        path: "/api/portalCore/" + e,
-        method: "POST",
-        /* El portal SIEMPRE se resuelve por DoH: nunca se usa la respuesta del
-           DNS del operador (en Argentina, Chile, etc. devuelve una IP de bloqueo
-           y la sesión/token falla con "v8/active: el portal no respondió"). */
-        preferDoh: !0,
-        headers: {
-          apk: APP_ID,
-          apkVer: APK_VER_HEADER,
-          spkgVer: SPKG_VER,
-          "User-Agent": USER_AGENT,
-          "Content-Type": CONTENT_TYPE,
-          "Content-Length": Buffer.byteLength(n),
-        },
-      };
-    dnsx.prepare(u, function (t, u) {
-      if (!i) {
-        if (t) return ((l = t), o--, void f());
-        var m = !1,
-          p = !1,
-          v = null;
-        try {
-          v = (a ? http : https).request(u, function (t) {
-            p = !0;
-            var n = [];
-            (t.on("data", function (e) {
-              n.push(e);
-            }),
-              t.on("error", function (e) {
-                h(e);
-              }),
-              t.on("end", function () {
-                if (!m && !i) {
-                  m = !0;
-                  var s,
-                    raw = Buffer.concat(n).toString("utf8");
-                  try {
-                    s = JSON.parse(raw);
-                  } catch (n) {
-                    return g(
-                      new Error(
-                        e +
-                          ": respuesta no JSON (" +
-                          t.statusCode +
-                          ") en " +
-                          r
-                      )
-                    );
-                  }
-                  ((preferredHost = r),
-                    a &&
-                      console.log(
-                        "[magis] portal respondió por HTTP plano en " +
-                          r +
-                          " (TLS/SNI filtrado por el operador)"
-                      ));
-                  var pos = HOSTS.indexOf(r);
-                  pos > 0 && (HOSTS.splice(pos, 1), HOSTS.unshift(r));
-                  var u =
-                    void 0 === s.returnCode || null === s.returnCode
-                      ? ""
-                      : String(s.returnCode);
-                  if ("" !== u && "0" !== u) {
-                    var d = new Error(
-                      e + " -> " + u + " " + text(s.errorMessage)
-                    );
-                    d.portalCode = u;
-                    /* Bloqueo regional (portal100024): se basa en la IP del
-                       cliente (Chile, etc.); todos los hosts del portal
-                       responderán lo mismo. Retornar de inmediato para pasar
-                       al rescate por semillas sin perder 10-15 s rotando hosts.
-                       Sesión muerta (aaa100027/aaa100028): el token expiró en
-                       la base de datos central; tampoco cambia por rotar host. */
-                    if (u === GEO_BLOCKED || SESSION_DEAD[u]) {
-                      console.log(
-                        "[magis] " +
-                          e +
-                          ": el portal respondió " +
-                          u +
-                          " (" +
-                          (u === GEO_BLOCKED ? "bloqueo regional" : "sesión muerta") +
-                          "). Rescatando de inmediato..."
-                      );
-                      return c(d);
-                    }
-                    return c(d);
-                  }
-                  if ("string" == typeof s.data && "" !== s.data) {
-                    var f, p;
-                    try {
-                      f = decryptBlob(s.data);
-                    } catch (r) {
-                      return g(
-                        new Error(
-                          e +
-                            ": no se pudo descifrar la respuesta (" +
-                            r.message +
-                            ")"
-                        )
-                      );
-                    }
-                    try {
-                      p = JSON.parse(f);
-                    } catch (r) {
-                      return g(new Error(e + ": respuesta descifrada no JSON"));
-                    }
-                    return c(null, p);
-                  }
-                  c(null, void 0 !== s.data && null !== s.data ? s.data : s);
-                }
-              }));
-          });
-        } catch (e) {
-          return h(e);
-        }
-        (d.push(v),
-          v.setTimeout(HOST_TIMEOUT, function () {
-            h(new Error(e + ": timeout en " + r));
-          }),
-          v.on("timeout", function () {
-            h(new Error(e + ": timeout en " + r));
-          }),
-          v.on("error", function (e) {
-            h(e);
-          }),
-          v.on("close", function () {
-            p || h(new Error(e + ": conexion cerrada en " + r));
-          }),
-          v.write(n),
-          v.end());
-      }
-      function h(e) {
-        if (!m && !i) {
-          m = !0;
-          /* Un código de portal (bloqueo regional/sesión) explica mejor el fallo
-             que un simple error de red: se conserva como error final. */
-          if (!(l && l.portalCode)) l = e;
-          try {
-            v && v.abort();
-          } catch (e) {}
-          if (preferredHost === r) preferredHost = "";
-          var hIdx = HOSTS.indexOf(r);
-          if (hIdx >= 0 && HOSTS.length > 1) {
-            HOSTS.splice(hIdx, 1);
-            HOSTS.push(r);
-          }
-          /* Se descarta la IP cacheada del host que falló para que la próxima
-             resolución vuelva a preguntar por DoH y no reutilice una IP
-             envenenada por el DNS del operador. */
-          try {
-            dnsx.clearCache(r);
-          } catch (ce) {}
-          if (!a && s)
-            try {
-              s();
-            } catch (e) {}
-          (o--, f());
-        }
-      }
-      function g(e) {
-        ((l = e));
-        if (preferredHost === r) preferredHost = "";
-        var gIdx = HOSTS.indexOf(r);
-        if (gIdx >= 0 && HOSTS.length > 1) {
-          HOSTS.splice(gIdx, 1);
-          HOSTS.push(r);
-        }
-        if (!a && s)
-          try {
-            s();
-          } catch (e) {}
-        (o--, f());
-      }
-    });
-  }
-  function p() {
-    if (!(i || a >= s.length)) {
-      var e = s[a++],
-        r = !1,
-        t = null;
-      ((o += 2), (t = setTimeout(n, HTTP_FALLBACK_DELAY)), m(e, "https", n));
-    }
-    function n() {
-      r || i || ((r = !0), t && (clearTimeout(t), (t = null)), m(e, "http"));
-    }
-  }
-  (p(),
-    (function e() {
-      i ||
-        a >= s.length ||
-        (u = setTimeout(function () {
-          ((u = null), i || (p(), e()));
-        }, HOST_HEDGE));
-    })());
-}
-function call(e, r, t, n) {
-  ("function" == typeof t && ((n = t), (t = {})),
-    (t = t || {}),
-    enqueue(function (s) {
-      var a,
-        o = {};
-      !1 !== t.baseFields &&
-        ((o.portalCode = PORTAL_CODE),
-        (o.userId = session.userId),
-        (o.userToken = session.userToken));
-      var i = deviceDict();
-      for (a in i) Object.prototype.hasOwnProperty.call(i, a) && (o[a] = i[a]);
-      for (a in r) Object.prototype.hasOwnProperty.call(r, a) && (o[a] = r[a]);
-      post(e, o, function (a, o) {
-        s();
-        var i = a && a.portalCode,
-          l = i && SESSION_DEAD[i],
-          u =
-            a &&
-            /未登录|sesi[oó]n|login|token.*expir|invalid.*sn/i.test(
-              a.message || ""
-            );
-        if (
-          a &&
-          !1 !== t.baseFields &&
-          ("aaa100028" === i || "aaa100027" === i || l || u) &&
-          !t._sessionRetried
-        )
-          return (
-            console.log(
-              "[magis] sesión no iniciada (" +
-                (i || a.message) +
-                ")." +
-                (session.usesSeed
-                  ? " La semilla prestada caducó: reintentando activación real..."
-                  : " Renovando sesión limpia...")
-            ),
-            /* Si estábamos con una semilla prestada, se marca muerta antes de
-               borrar la sesión para no volver a elegirla. Después se intenta la
-               activación REAL (v8/active); solo si vuelve a fallar se pasa al
-               rescate por semillas. Esto evita quedarse atrapado quemando
-               semillas aunque la red ya funcione. */
-            SESSION_DEAD[i] &&
-              session.usesSeed &&
-              session.seed &&
-              markSeedDead(session.seed),
-            (session.ready = !1),
-            (session.userId = ""),
-            (session.userToken = ""),
-            (session.snToken = ""),
-            (session.seed = null),
-            (session.usesSeed = !1),
-            (session.at = 0),
-            ensureSession(function (s) {
-              if (s) return n(a);
-              ((t._sessionRetried = !0), call(e, r, t, n));
-            })
-          );
-        if (
-          a &&
-          !1 !== t.baseFields &&
-          (i === GEO_BLOCKED || l || u) &&
-          (t._seedTries || 0) < SEED_RESCUE_ROUNDS
-        ) {
-          SESSION_DEAD[i] &&
-            session.usesSeed &&
-            session.seed &&
-            markSeedDead(session.seed);
-          var d = t._seedTried || {};
-          return (
-            session.usesSeed &&
-              session.seed &&
-              (d[seedIdentity(session.seed)] = !0),
-            rescueSeed(d, function (s, o) {
-              if (!o) return n(a);
-              ((t._seedTried = d),
-                (t._seedTries = (t._seedTries || 0) + 1),
-                (t._sessionRetried = !1),
-                console.log(
-                  "[magis] " +
-                    (i || "sesión caída") +
-                    ": probando otra semilla (" +
-                    t._seedTries +
-                    "/" +
-                    SEED_RESCUE_ROUNDS +
-                    ")"
-                ),
-                call(e, r, t, n));
-            })
-          );
-        }
-        n(a, o);
-      });
-    }, t.urgent));
-}
-var seedPool = [],
-  seedsAt = 0,
-  seedInflight = !1,
-  seedWaiters = [],
-  lastSeedFailure = 0,
-  lastSeedError = "",
-  deadSeeds = {};
-function writeJsonSafe(e, r) {
-  try {
-    fs.writeFileSync(e, JSON.stringify(r));
-  } catch (e) {}
-}
-/* La sesión del portal se guarda en /tmp para no repetir v3/snToken + v8/active
-   en cada arranque de la app. Esa activación es la parte más lenta del primer
-   "Conectando" (varios reintentos cuando la red del operador filtra el portal),
-   y con esto el primer título abre igual de rápido que el segundo. Se descarta
-   pasados SESSION_FILE_MS o si el portal la rechaza (el código de sesión muerta
-   vuelve a activar limpio). */
-var SESSION_FILE = "/tmp/xuper-session.json",
-  SESSION_FILE_MS = 54e5;
-function saveStoredSession() {
-  if (!session.userId || !session.userToken) return;
-  writeJsonSafe(SESSION_FILE, {
-    sn: session.sn,
-    userId: session.userId,
-    userToken: session.userToken,
-    snToken: session.snToken,
-    at: session.at || Date.now(),
-  });
-}
-function loadStoredSession() {
-  try {
-    var f = JSON.parse(fs.readFileSync(SESSION_FILE, "utf8"));
-    if (!f || !f.userId || !f.userToken || !f.at) return !1;
-    if (Date.now() - Number(f.at) > SESSION_FILE_MS) return !1;
-    ((session.sn = String(f.sn || "")),
-      (session.userId = String(f.userId)),
-      (session.userToken = String(f.userToken)),
-      (session.snToken = String(f.snToken || "")),
-      (session.seed = null),
-      (session.usesSeed = !1),
-      (session.at = Number(f.at) || Date.now()),
-      (session.ready = !0));
-    return !0;
-  } catch (e) {
-    return !1;
-  }
-}
-function clearStoredSession() {
-  try {
-    fs.unlinkSync(SESSION_FILE);
-  } catch (e) {}
-}
-function setManualSession(e) {
-  if (!e || !e.userId || !e.userToken) return !1;
-  session.userId = String(e.userId).trim();
-  session.userToken = String(e.userToken).trim();
-  session.sn = String(e.sn || session.sn || "").toLowerCase();
-  session.snToken = "";
-  session.seed = null;
-  session.usesSeed = !1;
-  session.at = Date.now();
-  session.ready = !0;
-  session.lastError = "";
-  saveStoredSession();
-  console.log("[magis] sesión manual configurada: userId=" + session.userId);
-  return !0;
-}
-function seedIdentity(e) {
-  var r = trim(e && e.userToken);
-  return trim(e && e.sn) + "|" + r.slice(-6);
-}
-function seedIsDead(e) {
-  var r = deadSeeds[seedIdentity(e)];
-  return "number" == typeof r && Date.now() - r < DEAD_SEED_MS;
-}
-function markSeedDead(e) {
-  var r = seedIdentity(e);
-  if (r && "|" !== r) {
-    deadSeeds[r] = Date.now();
-    var t,
-      n = [];
-    for (t in deadSeeds)
-      Object.prototype.hasOwnProperty.call(deadSeeds, t) && n.push(t);
-    n.sort(function (e, r) {
-      return deadSeeds[r] - deadSeeds[e];
-    });
-    for (var s = {}, a = 0; a < n.length && a < SEED_MAX; a++)
-      s[n[a]] = deadSeeds[n[a]];
-    (writeJsonSafe(SEED_DEAD_FILE, (deadSeeds = s)),
-      console.log("[magis] semilla marcada como muerta: " + r.slice(0, 16)));
-  }
-}
-function seedIsUsable(e) {
-  return (
-    !!(e && trim(e.userId) && trim(e.userToken)) &&
-    !(
-      "number" == typeof e.exp &&
-      e.exp > 0 &&
-      1e3 * e.exp - Date.now() < SEED_MIN_LIFE_MS
-    ) &&
-    !seedIsDead(e)
-  );
-}
-function usableSeeds(includeExpired) {
-  for (var e = [], a = [], r = 0; r < seedPool.length; r++) {
-    var s = seedPool[r];
-    if (s && trim(s.userId) && trim(s.userToken) && !seedIsDead(s)) {
-      a.push(s);
-      if (
-        !("number" == typeof s.exp &&
-          s.exp > 0 &&
-          1e3 * s.exp - Date.now() < SEED_MIN_LIFE_MS)
-      ) {
-        e.push(s);
-      }
-    }
-  }
-  if (e.length) return e;
-  return includeExpired ? a : [];
-}
-function storeSeeds(e) {
-  var r = Date.now(),
-    existing = seedPool || [],
-    combined = (e || []).concat(existing),
-    seenIds = {},
-    t = [],
-    n = [];
-  for (var s = 0; s < combined.length; s++) {
-    var a = combined[s];
-    if (a && trim(a.userId) && trim(a.userToken)) {
-      var uid = trim(a.userId) + "|" + trim(a.userToken).slice(-6);
-      if (seenIds[uid]) continue;
-      seenIds[uid] = !0;
-      var o = "number" == typeof a.exp && a.exp > 0 ? a.exp : 0,
-        i = {
-          userId: trim(a.userId),
-          userToken: trim(a.userToken),
-          sn: trim(a.sn || "").toLowerCase(),
-        };
-      if (a.customer) i.customer = trim(a.customer);
-      if (a.jwtToken) i.jwtToken = trim(a.jwtToken);
-      if (o) i.exp = o;
-      if (o && 1e3 * o - r < SEED_MIN_LIFE_MS) {
-        n.push(i);
-      } else {
-        t.push(i);
-      }
-    }
-  }
-  var l = t.length >= SEED_MAX ? t : t.concat(n);
-  for (var u = l.length - 1; u > 0; u--) {
-    var d = Math.floor(Math.random() * (u + 1)),
-      c = l[u];
-    l[u] = l[d];
-    l[d] = c;
-  }
-  seedPool = l.slice(0, SEED_MAX);
-  writeJsonSafe(SEED_FILE, { at: (seedsAt = r), seeds: seedPool });
-}
-var kinoBearer = KINO_BEARER_DEFAULT;
-try {
-  var _kbf = JSON.parse(fs.readFileSync(KINO_BEARER_FILE, "utf8"));
-  if (_kbf && _kbf.bearer && typeof _kbf.bearer === "string") {
-    kinoBearer = _kbf.bearer.trim();
-  }
-} catch (e) {}
 
-function setKinoBearer(token) {
-  if (token && typeof token === "string") {
-    kinoBearer = token.trim();
-    writeJsonSafe(KINO_BEARER_FILE, { bearer: kinoBearer });
-    console.log("[magis] bearer actualizado");
-  }
+var ROOT_CATEGORY = {
+  featured: 'destacado',
+  movies: 'pelicula',
+  series: 'serie',
+  anime: 'anime',
+  kids: 'infantil',
+  free: 'gratis'
+};
+
+var DEVICE_FIXED = {
+  loginType: '3', appLanguage: 'en', hardwareInfo: 'ranchu',
+  model: 'sdk_gphone64_arm64', product: 'sdk_gphone64_arm64', cpu: 'arm64-v8a',
+  B29: '', reserve1: FIXED_RESERVE1, deviceToken: '', drmId: FIXED_DRM_ID, sdkVer: 33
+};
+
+var FINGERPRINT_FIXED = {
+  board: 'goldfish_arm64', brand: 'google', cpuAbi: 'arm64-v8a', device: 'emu64a',
+  diskInfo: '8GB', display: 'sdk_gphone64_arm64',
+  fingerprint: 'google/sdk_gphone64_arm64/emu64a:14/UE1A.230829.036/11228894:user/release-keys',
+  hardware: 'ranchu', host: 'abfarm', manufacturer: 'Google', ramSize: '4GB',
+  romSize: '8GB', tags: 'release-keys', verId: ''
+};
+
+/* ------------------------------------------------------------------ crypto */
+function bufFrom(value, enc) {
+  return Buffer.from ? Buffer.from(value, enc) : new Buffer(value, enc);
+}
+function bufAlloc(size) {
+  if (Buffer.alloc) { return Buffer.alloc(size); }
+  var b = new Buffer(size);
+  b.fill(0);
+  return b;
 }
 
-function fetchKinoSeed(cb) {
-  if (!kinoBearer) return cb(new Error("sin bearer"));
-  var t = url.parse(KINO_SEED_URL);
-  t.method = "GET";
-  t.rejectUnauthorized = !1;
-  t.headers = {
-    "Authorization": "Bearer " + kinoBearer,
-    "Content-Type": "application/json",
-    "X-Plugin-Version": "3.1.1",
-    "User-Agent": "okhttp/4.12.0"
+var EMPTY_IV = bufFrom('', 'binary');
+
+function encryptBody(plain) {
+  var c = crypto.createCipheriv('des-ede3', bufFrom(KEY_HEX, 'hex'), EMPTY_IV);
+  var raw = Buffer.concat([c.update(bufFrom(plain, 'utf8')), c.final()]);
+  return bufFrom(raw.toString('base64'), 'ascii').toString('hex');
+}
+
+function decryptBlob(wire) {
+  var b64 = bufFrom(wire, 'hex').toString('ascii');
+  var d = crypto.createDecipheriv('des-ede3', bufFrom(KEY_HEX, 'hex'), EMPTY_IV);
+  return Buffer.concat([d.update(bufFrom(b64, 'base64')), d.final()]).toString('utf8');
+}
+
+function randomHex(bytes) {
+  return crypto.randomBytes(bytes).toString('hex');
+}
+
+/* ----------------------------------------------------------------- helpers */
+function text(value) {
+  if (value === null || value === undefined) { return ''; }
+  return String(value);
+}
+
+function trim(value) {
+  return text(value).replace(/^\s+|\s+$/g, '');
+}
+
+function imageOf(asset, type) {
+  var list = asset && asset.posterList;
+  if (!list || !list.length) { return ''; }
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && list[i].fileType === type && trim(list[i].fileUrl) !== '') {
+      return trim(list[i].fileUrl);
+    }
+  }
+  return '';
+}
+
+function genresOf(asset) {
+  var raw = text(asset && asset.tags);
+  if (!raw) { return []; }
+  var parts = raw.split(',');
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    var g = trim(parts[i]);
+    if (g) { out.push(g); }
+  }
+  return out;
+}
+
+/* ----------------------------------------------------------------- session */
+var session = { sn: '', userId: '', userToken: '', snToken: '', portalCode: '', ready: false, busy: false };
+var sessionWaiters = null;
+var accountLoginBusy = false;
+
+/* Account session kept between runs.  The host (Electron main) stores the
+ * snapshot encrypted and gives it back at start; this module never writes
+ * files.  The password is not part of it: only the session the portal issued,
+ * the device serial it was issued for and the name shown in "Mi cuenta". */
+var accountLabel = '';
+var accountRemembered = false;
+var accountListener = null;
+
+function notifyAccount() {
+  if (!accountListener) { return; }
+  try { accountListener(); } catch (_) { /* storing is best effort */ }
+}
+function setAccountListener(fn) { accountListener = typeof fn === 'function' ? fn : null; }
+function setAccountRemembered(on) { accountRemembered = !!on; }
+
+function clearPortalCaches() {
+  treeCache = {}; searchCache = {}; itemCache = {}; slbCache = null; audioCache = {};
+  liveResolveCache = {}; liveChannelCache = {}; liveCategoriesCache = null;
+  liveGeneration++; liveRejectedAt = {};
+}
+
+function accountSnapshot() {
+  if (!session.ready || !session.accountAuthenticated || !session.userId || !session.userToken) { return null; }
+  return {
+    v: 1, userId: session.userId, userToken: session.userToken, portalCode: session.portalCode || '',
+    sn: session.sn || '', snToken: session.snToken || '', label: accountLabel
   };
-  dnsx.prepare(t, function (err, reqOpts) {
-    if (err) return cb(err);
-    var req;
-    reqOpts.rejectUnauthorized = !1;
-    try {
-      req = https.request(reqOpts, function (res) {
-        if (200 !== res.statusCode) {
-          res.resume();
-          return cb(new Error("kino seed HTTP " + res.statusCode));
-        }
-        var chunks = [];
-        res.on("data", function (c) { chunks.push(c); });
-        res.on("error", function (e) { cb(e); });
-        res.on("end", function () {
-          var parsed;
-          try {
-            parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-          } catch (pe) {
-            return cb(pe);
-          }
-          var s = parsed && parsed.seed;
-          if (!s || !s.userId || !s.userToken) {
-            return cb(new Error("kino seed inválido"));
-          }
-          var exp = parsed.expires_at ? Math.floor(parsed.expires_at / 1000) : Math.floor(Date.now() / 1000 + 28800);
-          var item = {
-            userId: String(s.userId).trim(),
-            userToken: String(s.userToken).trim(),
-            sn: String(s.sn || "").trim().toLowerCase(),
-            customer: String(s.customer || "").trim(),
-            jwtToken: String(s.jwtToken || "").trim(),
-            exp: exp
-          };
-          cb(null, [item]);
-        });
-      });
-    } catch (e) {
-      return cb(e);
+}
+
+/* Only before any session exists: a running session is never replaced. */
+function restoreAccount(saved) {
+  if (!saved || saved.v !== 1 || typeof saved.userId !== 'string' || typeof saved.userToken !== 'string') { return false; }
+  if (!trim(saved.userId) || !trim(saved.userToken)) { return false; }
+  if (session.ready || sessionWaiters || accountLoginBusy) { return false; }
+  session.userId = trim(saved.userId); session.userToken = trim(saved.userToken);
+  session.portalCode = trim(saved.portalCode);
+  session.sn = trim(saved.sn); session.snToken = trim(saved.snToken);
+  session.ready = true; session.accountAuthenticated = true; session.requiresAccountLogin = false;
+  accountLabel = text(saved.label).slice(0, 120);
+  timing.log('cuenta: sesión restaurada del equipo (sin volver a iniciar sesión)');
+  return true;
+}
+
+function accountStatus() {
+  var authenticated = !!(session.ready && session.accountAuthenticated);
+  return {
+    authenticated: authenticated,
+    account: authenticated ? accountLabel : '',
+    expired: !!session.requiresAccountLogin,
+    remembered: authenticated && accountRemembered,
+    canRemember: accountRemembered
+  };
+}
+
+/* Local sign-out: the next request activates an anonymous device session. */
+function logoutAccount(done) {
+  if (accountLoginBusy) { return done(new Error('Hay un inicio de sesión en curso')); }
+  session.ready = false; session.accountAuthenticated = false; session.requiresAccountLogin = false;
+  session.userId = ''; session.userToken = ''; session.portalCode = ''; session.snToken = '';
+  accountLabel = '';
+  clearPortalCaches();
+  timing.log('cuenta: sesión cerrada desde Mi cuenta; se usará una sesión anónima');
+  notifyAccount();
+  done(null, { authenticated: false });
+}
+
+function loginAccount(credentials, done) {
+  if (accountLoginBusy) return done(new Error('Ya hay un inicio de sesión en curso'));
+  var bean;
+  try { bean = nfAccountProtocol.createLoginBean(credentials, FIXED_MAC); }
+  catch (error) { return done(error); }
+  var label = bean.userName;
+  accountLoginBusy = true;
+  function begin() {
+    call('v8/login', bean, { baseFields: false }, function (error, user) {
+      bean.password = ''; bean.userName = '';
+      accountLoginBusy = false;
+      if (error) return done(error);
+      if (!user || !user.userId || !user.userToken) return done(new Error('El servidor no devolvió una sesión de cuenta'));
+      session.userId = trim(user.userId); session.userToken = trim(user.userToken);
+      session.portalCode = trim(user.portalCodeList && user.portalCodeList[0] && user.portalCodeList[0].portalCode);
+      session.ready = true; session.accountAuthenticated = true; session.requiresAccountLogin = false;
+      accountLabel = label;
+      clearPortalCaches();
+      timing.log('cuenta: sesión iniciada');
+      notifyAccount();
+      done(null, { authenticated: true });
+    });
+  }
+  // An anonymous activation must settle before login can replace its session.
+  if (sessionWaiters) sessionWaiters.push(function () { begin(); });
+  else begin();
+}
+/* Portal request queue.  All requests still go out one at a time with the
+ * RATE_MS pacing that keeps the portal from answering 429, but in priority
+ * order:
+ *   play       - what the viewer is waiting for (resolve a title or channel)
+ *   normal     - catalog, detail, login, session
+ *   background - language hints for posters ("Sin español"); held while a
+ *                playback is being resolved and for PLAY_HOLD_MS afterwards.
+ * Measured before this change: a movie waited ~8 s behind nine background
+ * startPlayVOD hints before its own request was sent. */
+var queues = { play: [], normal: [], background: [] };
+var lastCallAt = 0;
+var playActive = 0;
+var playHoldUntil = 0;
+var holdTimer = null;
+var PLAY_HOLD_MS = 4000;
+
+function queuedCount() {
+  return queues.play.length + queues.normal.length + queues.background.length;
+}
+
+function backgroundHeld() {
+  return playActive > 0 || Date.now() < playHoldUntil;
+}
+
+function enqueue(fn, priority, isStale, onDrop) {
+  var name = queues[priority] ? priority : 'normal';
+  queues[name].push({ run: fn, stale: isStale, drop: onDrop });
+  drain();
+}
+
+/* Next request to send.  A superseded playback request (the viewer already
+ * asked for something else) is dropped here without using a rate slot. */
+function nextItem() {
+  var order = ['play', 'normal', 'background'];
+  for (var o = 0; o < order.length; o++) {
+    var q = queues[order[o]];
+    if (order[o] === 'background' && backgroundHeld()) { continue; }
+    while (q.length) {
+      var item = q.shift();
+      if (item.stale && item.stale()) {
+        if (item.drop) { setTimeout(item.drop, 0); }
+        continue;
+      }
+      return item;
     }
-    req.on("error", function (e) { cb(e); });
-    req.setTimeout(6e3, function () {
-      req.abort();
-      cb(new Error("timeout kino seed"));
-    });
-    req.end();
-  });
-}
-
-function refreshSeeds(e) {
-  if (((e = e || function () {}), seedInflight)) seedWaiters.push(e);
-  else {
-    var r = Date.now();
-    if (seedPool.length && seedsAt && r - seedsAt < SEED_REFRESH_COOLDOWN_MS)
-      return e(null, !1);
-    if (lastSeedFailure && r - lastSeedFailure < SEED_FAILED_COOLDOWN_MS)
-      return e(null, !1);
-    seedInflight = !0;
-    var n = function (r) {
-      ((seedInflight = !1),
-        (lastSeedFailure = r ? Date.now() : 0),
-        (lastSeedError = r ? (r.message || "error") : ""));
-      var t = seedWaiters.slice();
-      ((seedWaiters = []), e(r || null, !r));
-      for (var s = 0; s < t.length; s++)
-        try {
-          t[s](r || null, !r);
-        } catch (err) {}
-    };
-
-    var doGithubFetch = function () {
-      var fullSeedUrl =
-        SEED_URL + (SEED_URL.indexOf("?") === -1 ? "?" : "&") + "_t=" + Date.now();
-      var t = url.parse(fullSeedUrl);
-      ((t.method = "GET"),
-        (t.rejectUnauthorized = !1),
-        (t.headers = { "User-Agent": "XuperTV/webOS" }),
-        dnsx.prepare(t, function (e, r) {
-          if (e) return n(e);
-          var t;
-          r.rejectUnauthorized = !1;
-          try {
-            t = https.request(r, function (e) {
-              if (200 !== e.statusCode)
-                return (
-                  e.resume(),
-                  n(new Error("semillas HTTP " + e.statusCode))
-                );
-              var r = [];
-              (e.on("data", function (e) {
-                r.push(e);
-              }),
-                e.on("error", function (e) {
-                  n(e);
-                }),
-                e.on("end", function () {
-                  var e;
-                  try {
-                    e = JSON.parse(Buffer.concat(r).toString("utf8"));
-                  } catch (e) {
-                    return n(e);
-                  }
-                  var t = e && e.seeds ? e.seeds : e;
-                  if (!t || !t.length)
-                    return n(new Error("lista de semillas vacía"));
-                  (storeSeeds(t),
-                    console.log(
-                      "[magis] semillas actualizadas: " + seedPool.length
-                    ),
-                    n(null));
-                }));
-            });
-          } catch (e) {
-            return n(e);
-          }
-          (t.on("error", function (e) {
-            n(e);
-          }),
-            t.setTimeout(6e3, function () {
-              (t.abort(), n(new Error("timeout de semillas")));
-            }),
-            t.end());
-        }));
-    };
-
-    fetchKinoSeed(function (kErr, kSeeds) {
-      if (!kErr && kSeeds && kSeeds.length) {
-        storeSeeds(kSeeds);
-        console.log("[magis] semilla fresca obtenida vía backend oficial Kino (8h)");
-        return n(null);
-      }
-      if (kErr) {
-        console.log("[magis] kino seed no disponible (" + (kErr.message || kErr) + "), recurriendo a GitHub");
-      }
-      doGithubFetch();
-    });
   }
-}
-function pickSeed(e) {
-  var r = usableSeeds();
-  if (!r.length) {
-    /* Si todas las semillas expiraron localmente por reloj, recurrir como último recurso
-       a las no revocadas mientras se intenta descargar nuevas */
-    r = usableSeeds(!0);
-  }
-  if (!r.length && seedPool && seedPool.length) {
-    /* Si todas las semillas quedaron marcadas como muertas en disco (por ejemplo por el bug
-       de portal200001 en versiones anteriores), purgar deadSeeds para recuperar el pool */
-    console.log("[magis] purgando deadSeeds: recuperando pool completo de semillas (" + seedPool.length + ")");
-    deadSeeds = {};
-    try {
-      fs.unlinkSync(SEED_DEAD_FILE);
-    } catch (err) {}
-    r = usableSeeds(!0);
-  }
-  if (!r.length) return null;
-  for (var t = r.length - 1; t > 0; t--) {
-    var n = Math.floor(Math.random() * (t + 1)),
-      s = r[t];
-    ((r[t] = r[n]), (r[n] = s));
-  }
-  for (var a = 0; a < r.length; a++) if (!e[seedIdentity(r[a])]) return r[a];
   return null;
 }
-function adoptSeed(e) {
-  ((e = e || {}),
-    (session.userId = trim(e.userId)),
-    (session.userToken = trim(e.userToken)),
-    (session.sn = trim(e.sn).toLowerCase()),
-    (session.snToken = ""),
-    (session.ready = !0),
-    (session.seed = e),
-    (session.usesSeed = !0),
-    (session.at = Date.now()),
-    session.lastError ||
-      (session.lastError = "activación real no disponible: usando semilla"),
-    saveStoredSession());
+
+function hasRunnable() {
+  return queues.play.length > 0 || queues.normal.length > 0 ||
+    (queues.background.length > 0 && !backgroundHeld());
 }
-function rescueSeed(e, r) {
-  e = e || {};
-  var t = Date.now();
-  var n = function () {
-    var t = pickSeed(e);
-    return t
-      ? ((e[seedIdentity(t)] = !0), adoptSeed(t), r(null, t))
-      : r(new Error("sin semillas disponibles"));
-  };
-  if (!!(
-    seedPool.length &&
-    seedsAt &&
-    t - seedsAt < SEED_POOL_FRESH_MS &&
-    usableSeeds().length >= SEED_LOW_POOL
-  ))
-    return n();
-  refreshSeeds(function () {
-    n();
+
+function scheduleHoldEnd() {
+  if (holdTimer || !queues.background.length || playActive > 0) { return; }
+  var wait = playHoldUntil - Date.now();
+  if (wait <= 0) { return; }
+  holdTimer = setTimeout(function () { holdTimer = null; drain(); }, wait + 5);
+}
+
+function drain() {
+  if (session.busy) { return; }
+  if (!hasRunnable()) { scheduleHoldEnd(); return; }
+  var wait = lastCallAt + RATE_MS - Date.now();
+  if (wait > 0) {
+    session.busy = true;
+    setTimeout(function () { session.busy = false; drain(); }, wait);
+    return;
+  }
+  var item = nextItem();
+  if (!item) { scheduleHoldEnd(); return; }
+  session.busy = true;
+  lastCallAt = Date.now();
+  item.run(function () {
+    session.busy = false;
+    drain();
   });
 }
-!(function () {
-  try {
-    var e = JSON.parse(fs.readFileSync(SEED_FILE, "utf8")),
-      r = e && e.seeds ? e.seeds : e;
-    (r && r.length && (seedPool = r),
-      e && "number" == typeof e.at && (seedsAt = e.at));
-  } catch (e) {}
-  if (!seedPool || !seedPool.length)
-    try {
-      var t = path.join(__dirname, "seeds-fallback.json"),
-        n = JSON.parse(fs.readFileSync(t, "utf8")),
-        s = n && n.seeds ? n.seeds : n;
-      s &&
-        s.length &&
-        ((seedPool = s),
-        /* El fallback empaquetado es viejo por definición: NO cuenta como
-           descarga reciente, para que la primera sesión intente bajar el pool
-           publicado antes de conformarse con él. */
-        (seedsAt = 0),
-        console.log(
-          "[magis] semillas iniciales cargadas desde fallback local: " +
-            seedPool.length
-        ));
-    } catch (e) {}
-  try {
-    var a = JSON.parse(fs.readFileSync(SEED_DEAD_FILE, "utf8"));
-    a && "object" == typeof a && (deadSeeds = a);
-  } catch (e) {}
-  /* Sesión guardada del arranque anterior: sin esto cada apertura de la app
-     repetía la activación completa del dispositivo (la demora larga en
-     "Conectando" del primer título). */
-  try {
-    loadStoredSession() &&
-      console.log("[magis] sesión restaurada desde /tmp (arranque rápido)");
-  } catch (e) {}
-  /* En segundo plano, tras arrancar el servicio y dar tiempo a Luna a
-     registrarse, se descarga el pool de semillas publicadas para tenerlo listo
-     en /tmp/xuper-seeds.json antes de que el usuario abra el catálogo. */
-  setTimeout(function () {
-    try {
-      refreshSeeds(function (err, updated) {
-        if (!err && updated) {
-          console.log(
-            "[magis] pool inicial de semillas descargado: " + seedPool.length
-          );
-        }
-      });
-    } catch (err) {}
-  }, 2000);
 
-  /* Actualización periódica en segundo plano cada 3 horas (o cada 15 min
-     si quedan pocas semillas utilizables), para que el pool nunca caduque
-     si la TV se queda encendida durante horas. */
-  var seedInterval = setInterval(function () {
-    var pool = usableSeeds();
-    var need = pool.length < SEED_LOW_POOL || (Date.now() - seedsAt > 108e5);
-    if (need) {
-      refreshSeeds(function () {});
-    }
-  }, 9e5);
-  if (seedInterval && seedInterval.unref) {
-    seedInterval.unref();
-  }
-})();
-var sessionStarting = !1,
-  sessionActTries = 0,
-  sessionWaiters = [];
-function ensureSession(e) {
-  e = e || function () {};
-  var r = Date.now();
-  if (session.ready && session.userId && session.userToken) {
-    if (!session.at || r - session.at < SESSION_MAX_AGE_MS)
-      return e(null, session);
-    (console.log(
-      "[magis] sesión superó 6 horas en memoria. Renovando sesión preventiva..."
-    ),
-      (session.ready = !1));
-  }
-  if ((sessionWaiters.push(e), !sessionStarting)) {
-    ((sessionStarting = !0), (session.ready = !1));
-    var t,
-      n = {};
-    for (t in FINGERPRINT_FIXED)
-      Object.prototype.hasOwnProperty.call(FINGERPRINT_FIXED, t) &&
-        (n[t] = FINGERPRINT_FIXED[t]);
-    ((n.androidId = randomHex(8)),
-      (n.cpuId = randomHex(8)),
-      (n.serialNumber = randomHex(8)),
-      (n.etheMac = randomHex(6).replace(/(..)(?=.)/g, "$1:")),
-      (n.gatewayMac = randomHex(6).replace(/(..)(?=.)/g, "$1:")),
-      (n.wifiMac = randomHex(6).replace(/(..)(?=.)/g, "$1:")),
-      call("v3/snToken", n, { baseFields: !1, urgent: !0 }, function (e, r) {
-        if (e) return retryActivation(e, "v3/snToken");
-        var t = trim(r && r.snToken);
-        if (!t) return a(new Error("el portal no devolvió snToken"));
-        var n = r && trim(r.sn);
-        (n ||
-          (n = crypto
-            .createHash("md5")
-            .update(t + SNTOKEN_SALT)
-            .digest("hex")),
-          (session.snToken = t),
-          (session.sn = String(n).toLowerCase()),
-          call(
-            "v8/active",
-            {
-              snToken: t,
-              authVersion: "",
-              authCode: "",
-              preCode: "",
-              macAddr: FIXED_MAC,
-              reserve1: "",
-              openNum: 4,
-              channel: "default",
-              matadata: "",
-              signdata: "",
-            },
-            { baseFields: !1, urgent: !0 },
-            function (e, r) {
-              if (e) return retryActivation(e, "v8/active");
-              sessionActTries = 0;
-              session.userId = trim(r && r.userId);
-              session.userToken = trim(r && r.userToken);
-              if (!session.userToken)
-                return a(new Error("el portal no activó el dispositivo"));
-              ((session.ready = !0),
-                (session.seed = null),
-                (session.usesSeed = !1),
-                (session.at = Date.now()),
-                (session.lastError = ""),
-                saveStoredSession(),
-                s(null, session));
-            }
-          ));
-      }));
-  }
-  /* Reintento acotado de activación (v3/snToken y v8/active).
-     En redes con DNS secuestrado (Argentina, Chile, etc.) el portal puede
-     responder desde un host bloqueado mientras otro del pool sí entrega token.
-     Tras 2 intentos se pasa al rescate por semillas en lugar de reintentar
-     indefinidamente cada 400 ms. */
-  function retryActivation(e, label) {
-    session.lastError = label + ": " + ((e && e.message) || "sin respuesta");
-    if (e && e.portalCode) return a(e);
-    if (sessionActTries >= 2) {
-      console.log(
-        "[magis] " +
-          label +
-          " falló 2 veces por red (" +
-          (e && e.message) +
-          "). Pasando a rescate por semillas..."
-      );
-      return a(e);
-    }
-    sessionActTries++;
-    console.log(
-      "[magis] " +
-        label +
-        " no respondió por red (" +
-        (e && e.message) +
-        "). Reintentando (" +
-        sessionActTries +
-        "/2) por otro host..."
-    );
-    if (HOSTS.length > 1) HOSTS.push(HOSTS.shift());
-    try {
-      dnsx.clearCache();
-    } catch (ce) {}
-    setTimeout(function () {
-      ((sessionStarting = !1), ensureSession(function () {}));
-    }, 400);
-  }
-  function s(e, r) {
-    sessionStarting = !1;
-    var t = sessionWaiters.slice();
-    sessionWaiters = [];
-    for (var n = 0; n < t.length; n++)
-      try {
-        t[n](e, r);
-      } catch (e) {}
-  }
-  function a(e) {
-    var r = {};
-    e && (session.lastError = e.message || session.lastError);
-    (session.usesSeed && session.seed && (r[seedIdentity(session.seed)] = !0),
-      rescueSeed(r, function (r, t) {
-        if (!t)
-          return (
-            console.log("[magis] sin semilla utilizable: " + (e && e.message)),
-            (sessionActTries = 0),
-            s(e)
-          );
-        (console.log(
-          "[magis] sesión por semilla " +
-            seedIdentity(t).slice(0, 16) +
-            " (bloqueo regional)"
-        ),
-          s(null, session));
-      }));
-  }
+/* A playback request starts: background hints wait, and an older playback of
+ * the same kind that is still queued is superseded ("latest wins"). */
+var playGeneration = { vod: 0, live: 0 };
+function beginPlayback(kind) {
+  playGeneration[kind] = (playGeneration[kind] || 0) + 1;
+  playActive++;
+  var ticket = { kind: kind, gen: playGeneration[kind], ended: false };
+  ticket.opts = { priority: 'play', play: ticket };
+  return ticket;
 }
-function itemFromAsset(e, r, t) {
-  if (!e || "" === trim(e.contentId)) return null;
-  var n = trim(e.programType) || "movie",
-    s =
-      "teleplay" === n ||
-      "series" === n ||
-      (e.volumnCount && parseInt(e.volumnCount, 10) > 1);
-  return {
-    id: trim(e.contentId),
-    title: text(e.name || e.title),
-    category: r || "",
-    kind: t || (s ? "serie" : "película"),
-    score:
-      void 0 === e.score || null === e.score || "" === e.score
-        ? "—"
-        : text(e.score),
-    year: trim(e.releaseTime || e.releaseDate)
-      ? trim(e.releaseTime || e.releaseDate).slice(0, 4)
-      : "—",
-    duration: text(e.duration),
-    genres: genresOf(e),
-    director: text(e.director),
-    actors: text(e.actorDisplay || e.actors),
-    synopsis: text(e.description || e.synopsis),
-    poster: imageOf(e, "icon") || imageOf(e, "poster"),
-    landscape: imageOf(e, "poster") || imageOf(e, "stage"),
-    backdrop: imageOf(e, "stage") || imageOf(e, "poster"),
-    type: s ? "teleplay" : n,
-    alias: text(e.alias),
-    country: trim(e.originalCountry || e.country),
-    releaseDate: trim(e.releaseTime || e.releaseDate),
-    tagline: trim(e.viewPoint || e.tagline),
-    volumeCount:
-      void 0 === e.volumnCount || null === e.volumnCount
-        ? parseInt(e.volumeCount, 10) || 0
-        : parseInt(e.volumnCount, 10) || 0,
-    updateCount:
-      void 0 === e.updateCount || null === e.updateCount
-        ? 0
-        : parseInt(e.updateCount, 10) || 0,
-    moreAudio: void 0 !== e.moreAudio ? e.moreAudio : 0,
-    moreSubtitle: void 0 !== e.moreSubtitle ? e.moreSubtitle : 0,
-    row: "",
-    streamUrl: "",
-    portal: !0,
+function endPlayback(ticket) {
+  if (!ticket || ticket.ended) { return; }
+  ticket.ended = true;
+  playActive = Math.max(0, playActive - 1);
+  playHoldUntil = Math.max(playHoldUntil, Date.now() + PLAY_HOLD_MS);
+  drain();
+}
+function ticketStale(ticket) {
+  return !!ticket && ticket.gen !== playGeneration[ticket.kind];
+}
+function supersededError() {
+  var err = new Error('Reproducción reemplazada por otra más reciente');
+  err.superseded = true;
+  return err;
+}
+
+function deviceDict() {
+  var d = {};
+  for (var k in DEVICE_FIXED) {
+    if (Object.prototype.hasOwnProperty.call(DEVICE_FIXED, k)) { d[k] = DEVICE_FIXED[k]; }
+  }
+  d.apkVersion = APK_VERSION;
+  d.sysVersion = SPKG_VER;
+  d.appId = APP_ID;
+  d.sn = session.sn;
+  return d;
+}
+
+function post(path, body, done) {
+  var origDone = done;
+  var settled = false;
+  done = function (err, result) {
+    if (settled) { return; }
+    settled = true;
+    clearTimeout(deadline);
+    origDone(err, result, { server: attempt + 1 });
   };
-}
-var treeCache = {},
-  itemCache = {},
-  searchCache = {},
-  slbCache = null;
-function pruneCache(cache, maxEntries, ttlMs) {
-  if (!cache) return;
-  var now = Date.now();
-  var keys = Object.keys(cache);
-  var valid = [];
-  var i, k, entry, atVal;
-  for (i = 0; i < keys.length; i++) {
-    k = keys[i];
-    entry = cache[k];
-    atVal = (entry && typeof entry === "object" && entry.at) ? entry.at : (entry && entry._at ? entry._at : 0);
-    if (ttlMs && atVal && (now - atVal > ttlMs)) {
-      delete cache[k];
-    } else {
-      valid.push({ key: k, at: atVal });
+  var deadline = setTimeout(function () {
+    done(new Error(path + ': el portal no respondió dentro de 25 segundos'));
+  }, 25000);
+  var payload;
+  try {
+    payload = encryptBody(JSON.stringify(body));
+  } catch (encErr) {
+    return done(new Error(path + ': error cifrando cuerpo: ' + encErr.message));
+  }
+  var host = HOSTS[0];
+  var attempt = 0;
+
+  function nextHost(err) {
+    if (settled) { return; }
+    attempt++;
+    if (attempt < HOSTS.length) {
+      host = HOSTS[attempt];
+      setup();
+      return;
     }
+    done(err);
   }
-  if (maxEntries && valid.length > maxEntries) {
-    valid.sort(function (a, b) {
-      return a.at - b.at;
-    });
-    var toDelete = valid.length - maxEntries;
-    for (i = 0; i < toDelete; i++) {
-      delete cache[valid[i].key];
-    }
-  }
-}
-function remember(e) {
-  if (e && e.id) {
-    if (!e._at) e._at = Date.now();
-    itemCache[e.id] = e;
-    pruneCache(itemCache, 300, 0);
-  }
-}
-function itemsFromTree(e, r) {
-  var t = e && e.recommendList,
-    n = [],
-    s = ROOT_CATEGORY[r] || "";
-  if (!t || !t.length) return n;
-  for (var a = 0; a < t.length; a++) {
-    var o = t[a],
-      i = o && o.assetList;
-    if (i && i.length)
-      for (var l = 0; l < i.length; l++) {
-        var u = itemFromAsset(i[l], s, null);
-        u &&
-          ((u.row = text(o.name)),
-          "free" === r &&
-            /free\.kids/i.test(u.row) &&
-            -1 === u.category.indexOf("infantil") &&
-            (u.category += ",infantil"),
-          n.push(u),
-          remember(u));
+
+  function setup() {
+    if (settled) { return; }
+    /* The portal hostname is resolved over DoH so an ISP that poisons its DNS
+       cannot stop the catalogue.  TLS SNI and the HTTP Host header keep the
+       original name. */
+    var baseOptions = {
+      hostname: host,
+      servername: host,
+      rejectUnauthorized: true,
+      path: '/api/portalCore/' + path,
+      method: 'POST',
+      headers: {
+        apk: APP_ID,
+        apkVer: APK_VER_HEADER,
+        spkgVer: SPKG_VER,
+        'User-Agent': USER_AGENT,
+        'Content-Type': CONTENT_TYPE,
+        'Content-Length': Buffer.byteLength(payload)
       }
-  }
-  return n;
-}
-function home(e, r, t) {
-  if ("function" == typeof e) {
-    t = e;
-    e = "movies";
-    r = 1;
-  } else if ("function" == typeof r) {
-    t = r;
-    r = 1;
-  }
-  e = ROOT_CODES[e] ? e : "movies";
-  (r = parseInt(r, 10) || 1) < 1 && (r = 1);
-  t = "function" == typeof t ? t : function () {};
-  var n = e + ":" + r,
-    s = treeCache[n];
-  if (s && Date.now() - s.at < TREE_TTL)
-    return t(null, { root: e, pageNum: r, items: s.items, cached: !0 });
-  var tryFallback = function (errOrig) {
-    if (moviezone) {
-      return moviezone.home(e, r, function (mzErr, mzData) {
-        if (!mzErr && mzData && mzData.items && mzData.items.length) {
-          console.log("[magis] usando respaldo MovieZone para " + e);
-          return t(null, mzData);
+    };
+
+    dnsx.prepare(baseOptions, function (prepErr, options) {
+      if (settled) { return; }
+      if (prepErr) { return nextHost(prepErr); }
+
+      var req = https.request(options, function (res) {
+        var chunks = [];
+        if (res.statusCode === 429) {
+          res.resume();
+          return done(rateLimitError(path));
         }
-        t(errOrig);
-      });
-    }
-    t(errOrig);
-  };
-  ensureSession(function (s) {
-    if (s) return tryFallback(s);
-    call(
-      "getNextColumns",
-      { columnCode: ROOT_CODES[e], pageNum: r, pageSize: 60, version: "" },
-      function (s, a) {
-        if (s) return tryFallback(s);
-        var o = itemsFromTree(a, e);
-        if ((!o || !o.length) && moviezone) {
-          return moviezone.home(e, r, function (mzErr, mzData) {
-            if (!mzErr && mzData && mzData.items && mzData.items.length) {
-              console.log("[magis] portal sin títulos, usando respaldo MovieZone para " + e);
-              return t(null, mzData);
+        res.on('data', function (c) { chunks.push(c); });
+        res.on('end', function () {
+          var raw = Buffer.concat(chunks).toString('utf8');
+          var answer;
+          try {
+            answer = JSON.parse(raw);
+          } catch (e) {
+            return done(new Error(path + ': respuesta no JSON (' + res.statusCode + ')'));
+          }
+          var code = answer.returnCode === undefined || answer.returnCode === null ? '' : String(answer.returnCode);
+          if (code !== '' && code !== '0') {
+            var portalMsg = text(answer.errorMessage);
+            var err = portalError(path, code, portalMsg);
+            return done(err);
+          }
+          if (typeof answer.data === 'string' && answer.data !== '') {
+            var plain;
+            try {
+              plain = decryptBlob(answer.data);
+            } catch (e2) {
+              return done(new Error(path + ': no se pudo descifrar la respuesta (' + e2.message + ')'));
             }
-            enrichCatalog(e, o, function (enriched) {
-              ((treeCache[n] = { at: Date.now(), items: enriched }),
-                pruneCache(treeCache, 12, TREE_TTL),
-                t(null, { root: e, pageNum: r, items: enriched, cached: !1 }));
-            });
-          });
+            try {
+              return done(null, JSON.parse(plain));
+            } catch (e3) {
+              return done(new Error(path + ': respuesta descifrada no JSON'));
+            }
+          }
+          done(null, answer.data !== undefined && answer.data !== null ? answer.data : answer);
+        });
+      });
+
+      req.setTimeout(REQUEST_TIMEOUT, function () {
+        req.abort();
+      });
+      req.on('timeout', function () {
+        req.abort();
+      });
+      req.on('error', function (e) { nextHost(e); });
+      req.write(payload);
+      req.end();
+    });
+  }
+
+  setup();
+}
+
+/* The portal refuses some countries by IP (portal100024, "所在区域为黑名单").
+   Show it in plain Spanish and stop retrying the activation for a while. */
+var REGION_BLOCK_TEXT = 'El servicio no está disponible en tu región (bloqueo por país). ' +
+  'Prueba con una VPN de Latinoamérica, por ejemplo Perú o México.';
+var REGION_BLOCK_RETRY_MS = 5 * 60 * 1000;
+var regionBlockedUntil = 0;
+function isRegionBlock(code, message) {
+  return code === 'portal100024' || /黑名单|区域/.test(message || '');
+}
+function regionBlockError(detail) {
+  var err = new Error(REGION_BLOCK_TEXT);
+  err.regionBlocked = true;
+  err.portalDetail = detail;
+  return err;
+}
+
+function portalError(path, code, message) {
+  var detail = path + ' -> ' + code + ' ' + message;
+  var err;
+  if (code === 'portal200001') {
+    err = new Error('El servidor ha dejado de aceptar la versión de aplicación enviada por Desktop (' +
+      code + ', ' + path + '). No se pudo iniciar la sesión del dispositivo.');
+    err.versionRejected = true;
+  } else {
+    err = isRegionBlock(code, message) ? regionBlockError(detail) : new Error(detail);
+  }
+  err.portalCode = code;
+  err.portalDetail = detail;
+  err.portalRoute = path;
+  return err;
+}
+
+function rateLimitError(path) {
+  var err = new Error('El servidor limita temporalmente las solicitudes (HTTP 429, ' +
+    path + '). Esta respuesta no permite verificar la cuenta. Espera antes de volver a intentar.');
+  err.httpStatus = 429;
+  err.portalRoute = path;
+  return err;
+}
+
+function call(path, bean, opts, done) {
+  if (typeof opts === 'function') { done = opts; opts = {}; }
+  opts = opts || {};
+  var tQueued = Date.now();
+  var queuedBehind = queuedCount() + (session.busy ? 1 : 0);
+  var ticket = opts.play || null;
+  var staleCheck = ticket ? function () { return ticketStale(ticket); } : null;
+  var onDrop = function () {
+    timing.log('portal ' + path + ' | descartada sin enviar: el usuario ya pidió otra reproducción');
+    done(supersededError());
+  };
+  enqueue(function (release) {
+    var tStart = Date.now();
+    var body = {};
+    var k;
+    if (opts.baseFields !== false) {
+      body.portalCode = session.portalCode || PORTAL_CODE;
+      body.userId = session.userId;
+      body.userToken = session.userToken;
+    }
+    var dev = deviceDict();
+    for (k in dev) {
+      if (Object.prototype.hasOwnProperty.call(dev, k)) { body[k] = dev[k]; }
+    }
+    for (k in bean) {
+      if (Object.prototype.hasOwnProperty.call(bean, k)) { body[k] = bean[k]; }
+    }
+    post(path, body, function (err, data, meta) {
+      release();
+      timing.log('portal ' + path + ' | cola=' + (tStart - tQueued) + 'ms (detrás de ' + queuedBehind +
+        ') | red=' + (Date.now() - tStart) + 'ms | servidor=#' + ((meta && meta.server) || '?') +
+        ' → ' + (err ? 'ERROR: ' + timing.safeError(err) : 'ok'));
+      // Si el portal rechaza con aaa100028 (no iniciado sesión / token caducado), renovamos la sesión automáticamente
+      if (opts.baseFields !== false && err && err.portalCode === 'aaa100028' && !opts._sessionRetried) {
+        if (session.accountAuthenticated || session.requiresAccountLogin) {
+          session.ready = false; session.accountAuthenticated = false; session.requiresAccountLogin = true;
+          session.userId = ''; session.userToken = ''; slbCache = null;
+          liveResolveCache = {};
+          accountLabel = '';
+          timing.log('cuenta: el servidor rechazó la sesión de cuenta (' + path + ', aaa100028); hay que volver a iniciar sesión');
+          notifyAccount();   // the stored copy is no longer valid either
+          return done(new Error('Tu sesión de cuenta venció. Inicia sesión en Ajustes → Mi cuenta.'));
         }
-        enrichCatalog(e, o, function (enriched) {
-          ((treeCache[n] = { at: Date.now(), items: enriched }),
-            pruneCache(treeCache, 12, TREE_TTL),
-            t(null, { root: e, pageNum: r, items: enriched, cached: !1 }));
+        console.log('[magis] sesión no iniciada (' + (err.portalCode || err.message) + '). Renovando sesión limpia...');
+        session.ready = false;
+        session.userId = '';
+        session.userToken = '';
+        session.snToken = '';
+        return ensureSession(function (errSess) {
+          if (errSess) { return done(err); }
+          opts._sessionRetried = true;
+          call(path, bean, opts, done);
         });
       }
-    );
+      done(err, data);
+    });
+  }, opts.priority, staleCheck, onDrop);
+}
+
+function ensureSession(done) {
+  if (session.requiresAccountLogin) return done(new Error('Inicia sesión en Ajustes → Mi cuenta.'));
+  if (session.ready && session.userId && session.userToken) { return done(null, session); }
+  if (regionBlockedUntil > Date.now()) { return done(regionBlockError('bloqueo de región recordado')); }
+  if (sessionWaiters) { sessionWaiters.push(done); return; }
+  sessionWaiters = [done];
+  session.ready = false;
+  var tSession = Date.now();
+  timing.log('sesión: no había sesión lista, iniciando activación/renovación');
+  var finished = false;
+  var timer = setTimeout(function () {
+    finish(new Error('La activación del dispositivo no respondió dentro de 25 segundos'));
+  }, 25000);
+  function finish(err) {
+    if (finished) { return; }
+    finished = true;
+    clearTimeout(timer);
+    timing.log('sesión: terminada en ' + (Date.now() - tSession) + 'ms → ' + (err ? 'ERROR: ' + timing.safeError(err) : 'ok'));
+    var waiting = sessionWaiters;
+    sessionWaiters = null;
+    if (err && err.regionBlocked) {
+      regionBlockedUntil = Date.now() + REGION_BLOCK_RETRY_MS;
+      console.log('[magis] ' + (err.portalDetail || err.message));
+    }
+    if (err) {
+      session.ready = false;
+      session.userId = '';
+      session.userToken = '';
+      session.portalCode = '';
+      session.accountAuthenticated = false;
+      session.snToken = '';
+    }
+    for (var i = 0; i < waiting.length; i++) { waiting[i](err, err ? undefined : session); }
+  }
+  var fp = {};
+  var k;
+  for (k in FINGERPRINT_FIXED) {
+    if (Object.prototype.hasOwnProperty.call(FINGERPRINT_FIXED, k)) { fp[k] = FINGERPRINT_FIXED[k]; }
+  }
+  fp.androidId = randomHex(8);
+  fp.cpuId = randomHex(8);
+  fp.serialNumber = randomHex(8);
+  fp.etheMac = randomHex(6).replace(/(..)(?=.)/g, '$1:');
+  fp.gatewayMac = randomHex(6).replace(/(..)(?=.)/g, '$1:');
+  fp.wifiMac = randomHex(6).replace(/(..)(?=.)/g, '$1:');
+
+  call('v3/snToken', fp, { baseFields: false }, function (err, mint) {
+    if (finished) { return; }
+    if (err) { return finish(err); }
+    var snToken = trim(mint && mint.snToken);
+    if (!snToken) { return finish(new Error('el portal no devolvió snToken')); }
+    var sn = mint && trim(mint.sn);
+    if (!sn) {
+      sn = crypto.createHash('md5').update(snToken + SNTOKEN_SALT).digest('hex');
+    }
+    session.snToken = snToken;
+    session.sn = String(sn).toLowerCase();
+
+    call('v8/active', {
+      snToken: snToken, authVersion: '', authCode: '', preCode: '', macAddr: FIXED_MAC,
+      reserve1: '', openNum: 4, channel: 'default', matadata: '', signdata: ''
+    }, { baseFields: false }, function (err2, active) {
+      if (finished) { return; }
+      if (err2) { return finish(err2); }
+      session.userId = trim(active && active.userId);
+      session.userToken = trim(active && active.userToken);
+      // NF selects the first portal assigned by the server after activation.
+      // Catalog routes may tolerate an obsolete code; startPlayVOD does not.
+      var assignedPortals = active && active.portalCodeList;
+      session.portalCode = assignedPortals && assignedPortals.length
+        ? trim(assignedPortals[0] && assignedPortals[0].portalCode) : '';
+      if (!session.userId || !session.userToken) { return finish(new Error('el portal no activó el dispositivo')); }
+      session.ready = true;
+      session.accountAuthenticated = false;
+      slbCache = null;
+      finish(null);
+    });
   });
 }
-var ROOT_SEEDS = {
-  movies: [
-    { q: "2026", row: "Novedades 2026" },
-    { q: "2025", row: "Novedades 2025" },
-    { q: "disney", row: "Disney Movie" },
-    { q: "marvel", row: "Colección de Marvel" }
-  ],
-  series: [
-    { q: "disney", row: "Disney Series" },
-    { q: "netflix", row: "Netflix Series" },
-    { q: "hbo", row: "Series HBO" }
-  ],
-  kids: [
-    { q: "disney", row: "Disney Movie" },
-    { q: "animacion", row: "Película de Animación" }
-  ],
-  anime: [
-    { q: "anime", row: "Anime Asiático" },
-    { q: "naruto", row: "Serie de Anime" }
-  ],
-  featured: [
-    { q: "2026", row: "Novedades 2026" },
-    { q: "2025", row: "Novedades 2025" }
-  ]
-};
-function enrichCatalog(root, baseItems, callback) {
-  var seeds = ROOT_SEEDS[root];
-  if (!seeds || !seeds.length) {
-    return callback(baseItems || []);
-  }
-  var seen = {},
-    out = baseItems ? baseItems.slice() : [],
-    targetCategory = ROOT_CATEGORY[root] || "",
-    MAX_ITEMS = 90;
 
-  for (var i = 0; i < out.length; i++) {
-    if (out[i] && out[i].id) {
-      seen[out[i].id] = !0;
+/* ------------------------------------------------------------ normalizers */
+function itemFromAsset(asset, category, kind) {
+  if (!asset || trim(asset.contentId) === '') { return null; }
+  var type = trim(asset.programType) || 'movie';
+  var isSeries = type === 'teleplay' || type === 'series' || (asset.volumnCount && parseInt(asset.volumnCount, 10) > 1);
+  return {
+    id: trim(asset.contentId),
+    title: text(asset.name || asset.title),
+    category: category || '',
+    kind: kind || (isSeries ? 'serie' : 'película'),
+    score: asset.score === undefined || asset.score === null || asset.score === '' ? '—' : text(asset.score),
+    year: trim(asset.releaseTime || asset.releaseDate) ? trim(asset.releaseTime || asset.releaseDate).slice(0, 4) : '—',
+    duration: text(asset.duration),
+    genres: genresOf(asset),
+    director: text(asset.director),
+    actors: text(asset.actorDisplay || asset.actors),
+    synopsis: text(asset.description || asset.synopsis),
+    poster: imageOf(asset, 'icon') || imageOf(asset, 'poster'),
+    landscape: imageOf(asset, 'poster') || imageOf(asset, 'stage'),
+    backdrop: imageOf(asset, 'stage') || imageOf(asset, 'poster'),
+    type: isSeries ? 'teleplay' : type,
+    alias: text(asset.alias),
+    country: trim(asset.originalCountry || asset.country),
+    releaseDate: trim(asset.releaseTime || asset.releaseDate),
+    tagline: trim(asset.viewPoint || asset.tagline),
+    volumeCount: asset.volumnCount === undefined || asset.volumnCount === null ? (parseInt(asset.volumeCount, 10) || 0) : parseInt(asset.volumnCount, 10) || 0,
+    updateCount: asset.updateCount === undefined || asset.updateCount === null ? 0 : parseInt(asset.updateCount, 10) || 0,
+    moreAudio: asset.moreAudio !== undefined ? asset.moreAudio : 0,
+    moreSubtitle: asset.moreSubtitle !== undefined ? asset.moreSubtitle : 0,
+    row: '',
+    shelveTime: trim(asset.shelveTime),
+    streamUrl: '',
+    portal: true
+  };
+}
+
+/* ------------------------------------------------------------------- cache */
+var treeCache = {};    // rootKey -> { at, rows }
+var itemCache = {};    // contentId -> item (full, with synopsis)
+var searchCache = {};  // q -> { at, items }
+var slbCache = null;
+
+function remember(item) {
+  if (item && item.id) { itemCache[item.id] = item; }
+}
+
+function itemsFromTree(tree, rootKey) {
+  var rows = tree && tree.recommendList;
+  var out = [];
+  var category = ROOT_CATEGORY[rootKey] || '';
+  if (!rows || !rows.length) { return out; }
+  for (var r = 0; r < rows.length; r++) {
+    var row = rows[r];
+    var assets = row && row.assetList;
+    if (!assets || !assets.length) { continue; }
+    for (var a = 0; a < assets.length; a++) {
+      var item = itemFromAsset(assets[a], category, null);
+      if (!item) { continue; }
+      item.row = text(row.name);
+      if (rootKey === 'free' && /free\.kids/i.test(item.row) && item.category.indexOf('infantil') === -1) {
+        item.category += ',infantil';
+      }
+      out.push(item);
+      remember(item);
     }
   }
+  return out;
+}
 
-  if (out.length >= MAX_ITEMS) {
-    return callback(out);
+/* -------------------------------------------------------------- public API */
+function home(rootKey, done) {
+  rootKey = ROOT_CODES[rootKey] ? rootKey : 'movies';
+  var cached = treeCache[rootKey];
+  if (cached && Date.now() - cached.at < TREE_TTL) {
+    return done(null, { root: rootKey, items: cached.items, cached: true });
   }
+  ensureSession(function (err) {
+    if (err) { return done(err); }
+    call('getNextColumns', {
+      columnCode: ROOT_CODES[rootKey], pageNum: 1, pageSize: 60, version: ''
+    }, function (err2, tree) {
+      if (err2) { return done(err2); }
+      var items = itemsFromTree(tree, rootKey);
+      treeCache[rootKey] = { at: Date.now(), items: items };
+      done(null, { root: rootKey, items: items, cached: false });
+    });
+  });
+}
 
-  var idx = 0;
-  var nextSeed = function () {
-    if (idx >= seeds.length || out.length >= MAX_ITEMS) {
-      return callback(out);
-    }
-    var seed = seeds[idx++];
-    search(seed.q, 1, function (err, res) {
-      if (!err && res && res.items && res.items.length) {
-        for (var k = 0; k < res.items.length; k++) {
-          if (out.length >= MAX_ITEMS) break;
-          var itm = res.items[k];
-          if (itm && itm.id && !seen[itm.id]) {
-            if ("movies" === root && "teleplay" === itm.type) continue;
-            if ("series" === root && "movie" === itm.type) continue;
-            if (
-              targetCategory &&
-              (!itm.category || -1 === itm.category.indexOf(targetCategory))
-            ) {
-              itm.category = targetCategory;
-            }
-            if (!itm.row) {
-              itm.row = seed.row;
-            }
-            seen[itm.id] = !0;
-            out.push(itm);
+/* search(value, [{ pageNum, pageSize }], done). The portal pages its results
+   and reports the real total (often well over the first 20). */
+function search(value, opts, done) {
+  if (typeof opts === 'function') { done = opts; opts = {}; }
+  opts = opts || {};
+  var pageNum = Math.max(1, parseInt(opts.pageNum, 10) || 1);
+  var pageSize = Math.max(1, Math.min(100, parseInt(opts.pageSize, 10) || 20));
+  var q = trim(value);
+  if (!q) { return done(null, { items: [], total: 0 }); }
+  var key = q.toLowerCase() + '|' + pageNum + '|' + pageSize;
+  var cached = searchCache[key];
+  if (cached && Date.now() - cached.at < SEARCH_TTL) {
+    return done(null, { items: cached.items, total: cached.total, pageNum: pageNum, pageSize: pageSize, cached: true });
+  }
+  ensureSession(function (err) {
+    if (err) { return done(err); }
+    call('v3/searchByName', {
+      value: q, type: '0', columnId: '', filter: '', pageNum: pageNum, pageSize: pageSize
+    }, function (err2, answer) {
+      if (err2) { return done(err2); }
+      var groups = answer && answer.searchItemList;
+      var out = [];
+      var seen = {};
+      if (groups && groups.length) {
+        for (var g = 0; g < groups.length; g++) {
+          var list = groups[g] && groups[g].itemList;
+          if (!list || !list.length) { continue; }
+          for (var i = 0; i < list.length; i++) {
+            var item = itemFromAsset(list[i], '', null);
+            if (!item || seen[item.id]) { continue; }
+            seen[item.id] = true;
+            out.push(item);
+            remember(item);
           }
         }
       }
-      /* Se cede el bucle de eventos entre semillas: el proxy de TV en vivo
-         corre en este mismo proceso Node, y el televisor de 1 GB necesita
-         respirar para seguir enviando los segmentos sin cortes. */
-      setTimeout(nextSeed, 30);
+      var total = (answer && parseInt(answer.totalSize, 10)) || out.length;
+      searchCache[key] = { at: Date.now(), items: out, total: total };
+      done(null, { items: out, total: total, pageNum: pageNum, pageSize: pageSize, cached: false });
     });
-  };
-  nextSeed();
+  });
 }
-function column(e, r, t) {
-  "function" == typeof r && ((t = r), (r = 1));
-  var n = trim(e);
-  if (!n) return t(new Error("columnCode requerido"));
-  ((r = Math.max(1, parseInt(r, 10) || 1)),
-    ensureSession(function (e) {
-      if (e) return t(e);
-      call(
-        "getNextColumns",
-        { columnCode: n, pageNum: r, pageSize: 60, version: "" },
-        function (e, s) {
-          if (e) return t(e);
-          t(null, { root: n, pageNum: r, items: itemsFromTree(s, "") });
+
+function detail(contentId, done, opts) {
+  var id = trim(contentId);
+  if (!id) { return done(new Error('falta contentId')); }
+  opts = opts || {};
+  ensureSession(function (err) {
+    if (err) { return done(err); }
+    call('v4/getItemData', {
+      contentId: id, type: '0', sortType: '0', language: 'en', macAddr: FIXED_MAC
+    }, function (err2, answer) {
+      var cached = itemCache[id] || null;
+      if (err2) {
+        /* Movies answer portal100006 ("episode does not exist"): the catalog
+           record already carries director/cast/synopsis/tags. */
+        if (err2.portalCode === 'portal100006' && cached) {
+          return done(null, { item: cached, episodes: [], seasons: [] });
         }
-      );
-    }));
-}
-function search(e, r, t) {
-  if ("function" == typeof r) {
-    t = r;
-    r = 1;
-  }
-  t = "function" == typeof t ? t : function () {};
-  var n = trim(e);
-  if (!n) return t(null, { items: [] });
-  var page = Math.max(1, parseInt(r, 10) || 1),
-    cacheKey = n.toLowerCase() + ":p" + page,
-    s = searchCache[cacheKey];
-  if (s && Date.now() - s.at < SEARCH_TTL)
-    return t(null, { items: s.items, cached: !0 });
-  var tryFallback = function (errOrig) {
-    if (moviezone) {
-      return moviezone.search(n, page, function (mzErr, mzData) {
-        if (!mzErr && mzData && mzData.items && mzData.items.length) {
-          console.log("[magis] usando búsqueda MovieZone para " + n);
-          return t(null, mzData);
-        }
-        t(errOrig);
-      });
-    }
-    t(errOrig);
-  };
-  ensureSession(function (e) {
-    if (e) return tryFallback(e);
-    call(
-      "v3/searchByName",
-      {
-        value: n,
-        type: "1",
-        columnId: "",
-        filter: "",
-        pageNum: page,
-        pageSize: 50,
-      },
-      function (e, rResp) {
-        if (e) return tryFallback(e);
-        var s = rResp && rResp.searchItemList,
-          a = [],
-          o = {};
-        if (s && s.length)
-          for (var i = 0; i < s.length; i++) {
-            var l = s[i] && s[i].itemList;
-            if (l && l.length)
-              for (var u = 0; u < l.length; u++) {
-                var d = itemFromAsset(l[u], "", null);
-                d && !o[d.id] && ((o[d.id] = !0), a.push(d), remember(d));
-              }
-          }
-        if ((!a || !a.length) && moviezone) {
-          return moviezone.search(n, page, function (mzErr, mzData) {
-            if (!mzErr && mzData && mzData.items && mzData.items.length) {
-              console.log("[magis] portal sin resultados, usando búsqueda MovieZone para " + n);
-              return t(null, mzData);
-            }
-            searchCache[cacheKey] = { at: Date.now(), items: a };
-            pruneCache(searchCache, 16, SEARCH_TTL);
-            t(null, { items: a, total: rResp && rResp.totalSize, cached: !1 });
+        /* Opened from History right after start: the record is not in memory
+           yet. Look the title up by name to recover its catalog data; a movie
+           without it still opens (it plays with startPlayVOD). */
+        if (err2.portalCode === 'portal100006') {
+          var minimal = { item: { id: id, title: trim(opts.title), portal: true }, episodes: [], seasons: [] };
+          var name = trim(opts.title);
+          if (!name) { return done(null, minimal); }
+          return search(name, { pageSize: 50 }, function () {
+            var found = itemCache[id];
+            done(null, found ? { item: found, episodes: [], seasons: [] } : minimal);
           });
         }
-        ((searchCache[cacheKey] = { at: Date.now(), items: a }),
-          pruneCache(searchCache, 16, SEARCH_TTL),
-          t(null, { items: a, total: rResp && rResp.totalSize, cached: !1 }));
+        return done(err2);
       }
-    );
-  });
-}
-function detail(e, r, t) {
-  var n = trim(e);
-  if (!n) return r(new Error("falta contentId"));
-  if (moviezone && moviezone.isMovieZoneId(n)) {
-    return moviezone.detail(n, r);
-  }
-  ensureSession(function (e) {
-    if (e) return r(e);
-    var cached = itemCache[n] || null;
-    var primaryType = cached && (cached.kind === "serie" || cached.type === "teleplay" || (cached.episodes && cached.episodes.length)) ? "0" : "1";
-    var tryCall = function (callType, isRetry) {
-      call(
-        "v4/getItemData",
-        {
-          contentId: n,
-          type: callType,
-          sortType: "0",
-          language: "en",
-          macAddr: FIXED_MAC,
-        },
-        function (err, s) {
-          if (err && !isRetry) {
-            var altType = callType === "1" ? "0" : "1";
-            return tryCall(altType, !0);
-          }
-          var a = itemCache[n] || cached || null;
-          if (err)
-            return t || err.portalCode || /portal\d+/i.test(err.message || "")
-              ? err.portalCode || /portal/i.test(err.message)
-                ? r(null, {
-                    item: a || {
-                      id: n,
-                      title: "",
-                      kind: "película",
-                      episodes: [],
-                      seasons: [],
-                      portal: !0,
-                    },
-                    episodes: [],
-                    seasons: [],
-                  })
-                : r(err)
-              : (console.log(
-                  "[magis] reintentando detalle tras error temporal: " +
-                    err.message
-                ),
-                setTimeout(function () {
-                  detail(n, r, !0);
-                }, 900));
-          var o = s && s.assetData;
-          if (!o)
-            return a
-              ? r(null, { item: a, episodes: [], seasons: [] })
-              : r(new Error("el portal no devolvió datos del título"));
-          var i = itemFromAsset(o, a ? a.category : "", null);
-          (a && ((i.row = a.row), (i.category = a.category)), remember(i));
-          var l = [],
-            u = o.simpleProgramList;
-          if (u && u.length)
-            for (var d = 0; d < u.length; d++) {
-              var c = u[d];
-              c &&
-                l.push({
-                  id: trim(c.contentId),
-                  title: text(c.name),
-                  name: text(c.name),
-                  number:
-                    void 0 === c.seriesNumber || null === c.seriesNumber
-                      ? d + 1
-                      : c.seriesNumber,
-                  duration: text(c.duration),
-                  quality: text(c.quality),
-                  picture: text(
-                    c.picture ||
-                      c.pic ||
-                      c.image ||
-                      c.cover ||
-                      c.posterUrl ||
-                      c.poster
-                  ),
-                  description: text(
-                    c.description ||
-                      c.desc ||
-                      c.synopsis ||
-                      c.shortDescription ||
-                      c.introduce
-                  ),
-                });
-            }
-          var f = [],
-            m = o.sameSeasonSeriesList;
-          if (m && m.length)
-            for (var p = 0; p < m.length; p++)
-              m[p] &&
-                trim(m[p].contentId) &&
-                f.push({ id: trim(m[p].contentId), number: m[p].seasonNumber });
-          r(null, { item: i, episodes: l, seasons: f });
+      var data = answer && answer.assetData;
+      if (!data) {
+        return cached ? done(null, { item: cached, episodes: [], seasons: [] })
+                      : done(new Error('el portal no devolvió datos del título'));
+      }
+      var item = itemFromAsset(data, cached ? cached.category : '', null);
+      if (cached) {
+        /* keep the row/alias context learned from the tree */
+        item.row = cached.row;
+        item.category = cached.category;
+      }
+      remember(item);
+
+      var episodes = [];
+      var list = data.simpleProgramList;
+      if (list && list.length) {
+        for (var i = 0; i < list.length; i++) {
+          var e = list[i];
+          if (!e) { continue; }
+          episodes.push({
+            id: trim(e.contentId),
+            title: text(e.name),
+            name: text(e.name),
+            number: e.seriesNumber === undefined || e.seriesNumber === null ? i + 1 : e.seriesNumber,
+            duration: text(e.duration),
+            quality: text(e.quality),
+            /* Optional artwork/synopsis used by the episode browser when the
+               portal sends them; the list falls back to number+title. */
+            picture: text(e.picture || e.pic || e.image || e.cover || e.posterUrl || e.poster),
+            description: text(e.description || e.desc || e.synopsis || e.shortDescription || e.introduce)
+          });
         }
-      );
-    };
-    tryCall(primaryType, !1);
+      }
+      var seasons = [];
+      var sl = data.sameSeasonSeriesList;
+      if (sl && sl.length) {
+        for (var s = 0; s < sl.length; s++) {
+          if (sl[s] && trim(sl[s].contentId)) {
+            seasons.push({ id: trim(sl[s].contentId), number: sl[s].seasonNumber });
+          }
+        }
+      }
+      done(null, { item: item, episodes: episodes, seasons: seasons });
+    });
   });
 }
+
+/* ------------------------------------------------------------------- play */
 function slbBean() {
   return {
-    hasPay: "0",
-    userIdentity: "1",
-    type: "merge",
-    appVer: APK_VERSION,
-    lang: "es",
-    encMediaSupported: 1,
-    liveCodeList: ["masnew_live"],
-    appParams: "",
-    reserve1: FIXED_RESERVE1,
-    pipFlag: "0",
+    hasPay: '0', userIdentity: '1', type: 'merge', appVer: APK_VERSION, lang: 'es',
+    encMediaSupported: 1, liveCodeList: ['masnew_live'], appParams: '',
+    reserve1: FIXED_RESERVE1, pipFlag: '0'
   };
 }
-function isCfl(e) {
-  for (
-    var r = e.slice(e.lastIndexOf("?") + 1).split("&"), t = 0;
-    t < r.length;
-    t++
-  )
-    if ("sign_type=cfl" === trim(r[t])) return !0;
-  return !1;
+
+function isCfl(url) {
+  var q = url.slice(url.lastIndexOf('?') + 1).split('&');
+  for (var i = 0; i < q.length; i++) {
+    if (trim(q[i]) === 'sign_type=cfl') { return true; }
+  }
+  return false;
 }
-function withScheme(e) {
-  var r = trim(e).replace(/\/+$/, "");
-  return (
-    (r = r.replace(/^http:\/\//i, "https://")),
-    /^https:\/\//.test(r) ? r : "https://" + r
-  );
+
+function withScheme(addr) {
+  var clean = trim(addr).replace(/\/+$/, '');
+  clean = clean.replace(/^http:\/\//i, 'https://');
+  return /^https:\/\//.test(clean) ? clean : 'https://' + clean;
 }
-function vodCdns(e) {
-  var r = [],
-    t = e && e.cdn_list;
-  if (!t || !t.length) return r;
-  for (var n = 0; n < t.length; n++) {
-    var s = t[n];
-    if (s && "vod" === trim(s.tag))
-      for (var a = s.url_list || [], o = 0; o < a.length; o++) {
-        var i = a[o],
-          l = trim(i && i.url);
-        if (
-          (isCfl(l) || "cfl" === trim(i && i.sign_type)) &&
-          "free" === trim(i && i.tag)
-        ) {
-          var u = [withScheme(s.main_addr)],
-            d = trim(s.spared_addr);
-          (d && -1 === u.indexOf(withScheme(d)) && u.push(withScheme(d)),
-            r.push({ bases: u, auth: l }));
+
+function vodCdns(slb) {
+  var out = [];
+  var list = slb && slb.cdn_list;
+  if (!list || !list.length) { return out; }
+  for (var i = 0; i < list.length; i++) {
+    var cdn = list[i];
+    if (!cdn || trim(cdn.tag) !== 'vod') { continue; }
+    var urls = cdn.url_list || [];
+    for (var u = 0; u < urls.length; u++) {
+      var entry = urls[u];
+      var url = trim(entry && entry.url);
+      if ((isCfl(url) || trim(entry && entry.sign_type) === 'cfl') && trim(entry && entry.tag) === 'free') {
+        var bases = [withScheme(cdn.main_addr)];
+        var spare = trim(cdn.spared_addr);
+        if (spare && bases.indexOf(withScheme(spare)) === -1) { bases.push(withScheme(spare)); }
+        out.push({ bases: bases, auth: url });
+        break;
+      }
+    }
+  }
+  // Secondary fallback: if no CacheFly CDN found, accept any free VOD CDN
+  if (!out.length) {
+    for (var j = 0; j < list.length; j++) {
+      var cdn2 = list[j];
+      if (!cdn2 || trim(cdn2.tag) !== 'vod') { continue; }
+      var urls2 = cdn2.url_list || [];
+      for (var u2 = 0; u2 < urls2.length; u2++) {
+        var entry2 = urls2[u2];
+        var url2 = trim(entry2 && entry2.url);
+        if (url2 && (trim(entry2 && entry2.tag) === 'free' || url2.indexOf('tag=free') !== -1)) {
+          var bases2 = [withScheme(cdn2.main_addr)];
+          var spare2 = trim(cdn2.spared_addr);
+          if (spare2 && bases2.indexOf(withScheme(spare2)) === -1) { bases2.push(withScheme(spare2)); }
+          out.push({ bases: bases2, auth: url2 });
           break;
         }
       }
+    }
   }
-  if (!r.length)
-    for (var c = 0; c < t.length; c++) {
-      var f = t[c];
-      if (f && "vod" === trim(f.tag))
-        for (var m = f.url_list || [], p = 0; p < m.length; p++) {
-          var v = m[p],
-            h = trim(v && v.url);
-          if (
-            h &&
-            ("free" === trim(v && v.tag) || -1 !== h.indexOf("tag=free"))
-          ) {
-            var g = [withScheme(f.main_addr)],
-              S = trim(f.spared_addr);
-            (S && -1 === g.indexOf(withScheme(S)) && g.push(withScheme(S)),
-              r.push({ bases: g, auth: h }));
-            break;
-          }
-        }
-    }
-  return r;
+  return out;
 }
-function getSlb(e) {
-  if (slbCache && Date.now() < slbCache.at + SLB_TTL)
-    return e(null, slbCache.slb);
-  firstCall(
-    [
-      { path: "v15/getSlbInfo", bean: slbBean() },
-      { path: "v14/getSlbInfo", bean: slbBean() },
-    ],
-    function (r, t) {
-      return r
-        ? e(r)
-        : vodCdns(t).length
-          ? ((slbCache = { at: Date.now(), slb: t }), void e(null, t))
-          : e(new Error("el portal no expuso CDN de vod libre"));
-    }
-  );
+
+function getSlb(done, opts) {
+  if (slbCache && Date.now() < slbCache.at + SLB_TTL) { return done(null, slbCache.slb); }
+  firstCall([
+    { path: 'v15/getSlbInfo', bean: slbBean(), opts: opts },
+    { path: 'v14/getSlbInfo', bean: slbBean(), opts: opts }
+  ], function (err, slb) {
+    if (err) { return done(err); }
+    if (!vodCdns(slb).length) { return done(new Error('el portal no expuso CDN de vod libre')); }
+    slbCache = { at: Date.now(), slb: slb };
+    done(null, slb);
+  });
 }
-function fieldNumber(e) {
-  var r = text(e).match(/(\d+(?:\.\d+)?)/);
-  return r ? parseFloat(r[1]) : 0;
+
+function vodSlbCdns(slb) {
+  var list = (slb && slb.cdn_list) || [];
+  return list.filter(function (cdn) {
+    return cdn && cdn.tag === 'vod' && String(cdn.cdn_type) === '1' && trim(cdn.main_addr) &&
+      (cdn.url_list || []).some(function (entry) { return entry && entry.tag === 'free' && trim(entry.url); });
+  });
 }
-function trackHeight(e) {
-  var r = fieldNumber(e && (e.videoHeight || e.height || e.pixelHeight));
-  if (r) return r;
-  var t = text(
-      e && (e.resolution || e.videoResolution || e.quality)
-    ).toLowerCase(),
-    n = t.match(/\d{3,4}\s*[x×]\s*(\d{3,4})/);
-  return n
-    ? parseInt(n[1], 10)
-    : /\b(4k|uhd|2160)\b/.test(t)
-      ? 2160
-      : /\b1440\b/.test(t)
-        ? 1440
-        : /\b1080\b|\bfhd\b/.test(t)
-          ? 1080
-          : /\b720\b|\bhd\b/.test(t)
-            ? 720
-            : /\b480\b|\bsd\b/.test(t)
-              ? 480
-              : 0;
+
+function lookupVodSlb(slb, tracks, selected, done) {
+  var cdns = vodSlbCdns(slb);
+  var index = 0;
+  function next(lastError) {
+    if (index >= cdns.length) return done(lastError || new Error('SLB no devolvió servidores de vídeo'));
+    var cdn = cdns[index++];
+    var auth = cdn.url_list.filter(function (entry) { return entry && entry.tag === 'free' && trim(entry.url); })[0].url;
+    var batch = [selected].concat(tracks.filter(function (track) { return track !== selected; })).slice(0, 8);
+    var entries = batch.map(function (track) {
+      return { auth: auth, license: trim((track.licenseList && track.licenseList[0] && track.licenseList[0].license) || ''), media_code: trim(track.contentId) };
+    }).filter(function (entry) { return entry.license && entry.media_code; });
+    rangerSlb.lookup({ address: cdn.main_addr, codec: rangerCodec, communicationKey: RANGER_COMMUNICATION_KEY,
+      entries: entries, app: APP_ID, version: APK_VERSION, userAgent: UA_CDN }, function (error, result) {
+      if (error) {
+        if (error.httpStatus === 429) return done(error);
+        return next(error);
+      }
+      var info = ((result && result.play_infos) || []).filter(function (item) { return item && item.media_code === trim(selected.contentId); })[0];
+      var servers = ((info && info.servers) || []).filter(function (server) {
+        return server && /^https?:\/\//i.test(trim(server.media_url));
+      });
+      if (!servers.length) return next(new Error('SLB no autorizó la pista seleccionada'));
+      done(null, { url: servers[0].media_url, backupUrls: servers.slice(1).map(function (server) { return server.media_url; }), format: info.media_format });
+    });
+  }
+  next(null);
 }
-function trackBitrateKbps(e) {
-  var r =
-      e &&
-      (e.videoBitrate ||
-        e.videoBitRate ||
-        e.bitrate ||
-        e.bitRate ||
-        e.rate ||
-        ""),
-    t = fieldNumber(r),
-    n = text(r).toLowerCase();
-  return /mbps|m\b/.test(n) ? 1e3 * t : t > 1e4 ? t / 1e3 : t;
+
+/* webOS 4 has hardware decode limits that are much lower than Android IjkPlayer.
+ * The portal may return several files for the same episode but does not promise
+ * that the first one is playable smoothly on a 2019 LG. Prefer an ordinary
+ * H.264/MP4 rendition and reject high-frame-rate, UHD and very high bitrate
+ * variants when a compatible alternative is present. */
+function fieldNumber(value) {
+  var match = text(value).match(/(\d+(?:\.\d+)?)/);
+  return match ? parseFloat(match[1]) : 0;
 }
-function trackFrameRate(e) {
-  return fieldNumber(e && (e.frameRate || e.fps || e.videoFps));
+
+function trackHeight(track) {
+  var direct = fieldNumber(track && (track.videoHeight || track.height || track.pixelHeight));
+  if (direct) { return direct; }
+  var label = text(track && (track.resolution || track.videoResolution || track.quality)).toLowerCase();
+  var byDimensions = label.match(/\d{3,4}\s*[x×]\s*(\d{3,4})/);
+  if (byDimensions) { return parseInt(byDimensions[1], 10); }
+  /* Portal labels look like "720p"; \b720\b never matched them. */
+  var byLines = label.match(/(\d{3,4})\s*[pi]\b/);
+  if (byLines) { return parseInt(byLines[1], 10); }
+  if (/\b(4k|uhd|2160)\b/.test(label)) { return 2160; }
+  if (/\b1440\b/.test(label)) { return 1440; }
+  if (/\b1080\b|\bfhd\b/.test(label)) { return 1080; }
+  if (/\b720\b|\bhd\b/.test(label)) { return 720; }
+  if (/\b480\b|\bsd\b/.test(label)) { return 480; }
+  return 0;
 }
-function trackSummary(e) {
+
+function trackBitrateKbps(track) {
+  var raw = track && (track.videoBitrate || track.videoBitRate || track.bitrate || track.bitRate || track.rate || '');
+  var value = fieldNumber(raw);
+  var label = text(raw).toLowerCase();
+  if (/mbps|m\b/.test(label)) { return value * 1000; }
+  /* Portal values without a suffix are normally bits per second. */
+  return value > 10000 ? value / 1000 : value;
+}
+
+function trackFrameRate(track) {
+  return fieldNumber(track && (track.frameRate || track.fps || track.videoFps));
+}
+
+function trackSummary(track) {
   return {
-    codec: trim(e && e.encodeFormat).toUpperCase(),
-    format: trim(e && e.videoFormat).toLowerCase(),
-    quality: trim(e && e.quality),
-    height: trackHeight(e),
-    bitrateKbps: trackBitrateKbps(e),
-    frameRate: trackFrameRate(e),
+    codec: trim(track && track.encodeFormat).toUpperCase(),
+    format: trim(track && track.videoFormat).toLowerCase(),
+    quality: trim(track && track.quality),
+    height: trackHeight(track),
+    bitrateKbps: trackBitrateKbps(track),
+    frameRate: trackFrameRate(track)
   };
 }
-function durationSeconds(e) {
-  var r = trim(e);
-  if (!r) return 0;
-  if (/^\d{1,2}:\d{2}:\d{2}$/.test(r)) {
-    var t = r.split(":");
-    return (
-      3600 * parseInt(t[0], 10) + 60 * parseInt(t[1], 10) + parseInt(t[2], 10)
-    );
+
+var durationSeconds = require('./media-duration').seconds;
+
+function mediaScore(track) {
+  var rawEnc = trim(track && track.encodeFormat).toLowerCase().replace(/[^a-z0-9]/g, '');
+  var fmt = trim(track && track.videoFormat).toLowerCase();
+  var isH264 = (rawEnc.indexOf('h264') !== -1 || rawEnc.indexOf('avc') !== -1);
+  var isHevc = (rawEnc.indexOf('h265') !== -1 || rawEnc.indexOf('hevc') !== -1);
+  var isMp4 = (fmt === 'mp4');
+  var summary = trackSummary(track);
+
+  var score = 0;
+  if (isH264) {
+    score += 0;
+  } else if (isHevc) {
+    score += 80;
+  } else {
+    score += 160;
   }
-  var n = fieldNumber(r);
-  return n > 1e5 ? n / 1e3 : n;
+  if (/av1|vp9|10bit|hdr/.test(rawEnc)) { score += 500; }
+  /* On webOS 4 the HTML5 MPEG-TS demuxer can keep the media clock moving
+     while presenting uneven frames (even with a full network buffer).  The
+     portal normally exposes the same VOD rendition as MP4, whose timestamps
+     are handled by the native player reliably.  Make MP4 a true preference;
+     TS remains the fallback only when no MP4 track is supplied. */
+  if (!isMp4) { score += 2000; }
+  /* Paso B (temporary experiment, only with XUPER_PREFER_TS=1): prefer the
+     TS/HEVC rendition, which has no large MP4 index to download first. */
+  if (process.env.XUPER_PREFER_TS === '1' && fmt === 'ts') { score -= 5000; }
+  if (summary.height > 1080) { score += 500 + summary.height; }
+  if (summary.frameRate > 30) { score += 300 + summary.frameRate; }
+  if (summary.bitrateKbps > 9000) { score += 250; }
+  else if (summary.bitrateKbps > 6500) { score += 80; }
+  return score;
 }
-function mediaScore(e) {
-  var r = trim(e && e.encodeFormat)
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, ""),
-    t = trim(e && e.videoFormat).toLowerCase(),
-    n = -1 !== r.indexOf("h264") || -1 !== r.indexOf("avc"),
-    s = -1 !== r.indexOf("h265") || -1 !== r.indexOf("hevc"),
-    a = "mp4" === t,
-    o = trackSummary(e),
-    i = 0;
-  return (
-    (i += n ? 0 : s ? 80 : 160),
-    /av1|vp9|10bit|hdr/.test(r) && (i += 500),
-    a || (i += 2e3),
-    o.frameRate > 30 && (i += 300 + o.frameRate),
-    o.bitrateKbps > 9e3 ? (i += 250) : o.bitrateKbps > 6500 && (i += 80),
-    i
-  );
-}
-/* Preferencias de reproducción enviadas por la app (webOS 3.x no decodifica
-   HEVC/4K en muchos modelos): techo de calidad por altura y castigo a códecs
-   que el panel no soporta. Sin preferencias se mantiene el orden anterior. */
-var xQualityPref = "auto",
-  xHevcOk = !0,
-  xUhdOk = !1;
-function xTier(e) {
-  var t = "2160" === xQualityPref || ("auto" === xQualityPref && xUhdOk);
-  return t
-    ? e >= 2e3
-      ? 1
-      : e >= 1e3
-        ? 2
-        : e >= 700
-          ? 3
-          : 4
-    : "720" === xQualityPref
-      ? e >= 700 && e < 2e3
-        ? e < 1e3
-          ? 1
-          : 3
-        : e < 700
-          ? 2
-          : 4
-      : e >= 1e3 && e < 2e3
-        ? 1
-        : e >= 700 && e < 1e3
-          ? 2
-          : e < 700
-            ? 3
-            : 4;
-}
-function audioTrackPenalty(e) {
-  var a = trim((e && (e.audioInfo || e.audio || e.language)) || "").toLowerCase();
-  if (!a) return 0;
-  if (/latino|latam|419|\b(?:mx|co|ar|cl|pe|ve|ec|uy|py|bo|do|pr)\b|am[eé]rica latina/.test(a))
-    return 0;
-  if (/^(?:es|spa|esp)\b|español|spanish/.test(a)) {
-    if (/españa|espana|castellano|\bes\b/.test(a)) return 400;
-    return 50;
-  }
-  if (/^(?:en|eng|ing)\b|english|ingl[eé]s/.test(a)) return 250;
-  if (/^(?:pt|por|bra)\b|portugu[eé]s|brasil|brazil/.test(a)) return 1500;
-  return 300;
-}
-function xQScore(e) {
-  var t = trackHeight(e),
-    r = mediaScore(e) + 1e3 * xTier(t) + audioTrackPenalty(e),
-    n = trim(e && e.encodeFormat)
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-  return xHevcOk || !/h265|hevc|av1|vp9|10bit|hdr/.test(n) || (r += 4e3), r;
-}
-function rankTracks(e) {
-  return e.slice().sort(function (e, r) {
-    return xQScore(e) - xQScore(r);
-  });
-}
-function collectTracks(e) {
-  for (var r = [], t = (e && e.totalMovieList) || [], n = 0; n < t.length; n++)
-    for (var s = (t[n] && t[n].movieList) || [], a = 0; a < s.length; a++)
-      s[a] && trim(s[a].contentId) && r.push(s[a]);
-  return (
-    r.sort(function (e, r) {
-      return (
-        mediaScore(e) +
-        audioTrackPenalty(e) -
-        (mediaScore(r) + audioTrackPenalty(r))
-      );
-    }),
-    r
-  );
-}
-function subtitleList(e) {
-  for (
-    var r = [], t = (e && e.subtitleList) || [], n = 0;
-    n < t.length && r.length < 30;
-    n++
-  ) {
-    var s = t[n] && t[n].file && t[n].file[0];
-    s &&
-      trim(s.url) &&
-      r.push({
-        lang: trim(t[n].language),
-        url: trim(s.url),
-        format: trim(s.fileType) || "srt",
-      });
-  }
-  return r;
-}
-var PLAY_TTL = 6e4,
-  playCache = {},
-  playWaiters = {};
-function playRetryable(e) {
-  var m = String((e && e.message) || e || "");
-  return /no respondi[oó]|timeout|cerrada|ECONN|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|socket|no JSON|descifrar/i.test(
-    m
-  );
-}
-function loadPlay(e, r, t) {
-  var n = trim(e);
-  if (!n) return t(new Error("falta contentId"));
-  var s = n + ":" + trim(r);
-  if (playCache[s] && Date.now() < playCache[s].at + PLAY_TTL)
-    return t(null, playCache[s].data);
-  function a(e, r) {
-    var t = playWaiters[s] || [];
-    delete playWaiters[s];
-    for (var n = 0; n < t.length; n++)
-      try {
-        t[n](e, r);
-      } catch (e) {}
-  }
-  if (playWaiters[s]) return void playWaiters[s].push(t);
-  playWaiters[s] = [t];
-  /* Un fallo de red del portal (host filtrado, timeout, conexión cerrada a
-     mitad) no debe dejar al espectador con "No se pudo resolver el título":
-     se reintenta hasta dos veces; el host que falló ya quedó al final de la
-     lista, así que el siguiente intento sale por otro host. */
-  var tries = 0,
-    attempt = function () {
-      tries++;
-      ensureSession(function (e) {
-        if (e) return a(e);
-        call(
-          "v10/startPlayVOD",
-          {
-            contentId: n,
-            seriesContentId: trim(r),
-            startTime: 0,
-            type: "1",
-            columnId: 0,
-            authType: "",
-          },
-          { urgent: !0 },
-          function (e, r) {
-            if (e) {
-              if (tries < 3 && playRetryable(e))
-                return void setTimeout(attempt, 600 * tries);
-              return a(e);
-            }
-            var t = r && r.episodeList && r.episodeList[0],
-              o = t ? collectTracks(t) : [];
-            if (!t || !o.length) {
-              if (tries < 2) return void setTimeout(attempt, 600);
-              return a(new Error("el portal no devolvió pistas de vídeo"));
-            }
-            var i = { play: r, episode: t, tracks: o };
-            ((playCache[s] = { at: Date.now(), data: i }),
-              pruneCache(playCache, 12, PLAY_TTL),
-              a(null, i));
-          }
-        );
-      });
-    };
-  attempt();
-}
-function mediaInfo(e, r, t) {
-  if (moviezone && (moviezone.isMovieZoneId(e) || moviezone.isMovieZoneId(r))) {
-    return t(null, {
-      name: "MovieZone",
-      audio: "Español Latino",
-      subtitles: [],
-      tracks: [
-        {
-          index: 0,
-          quality: "HD",
-          videoCodec: "h264",
-          audioCodec: "aac",
-          audio: "Español Latino",
-        },
-      ],
-      selected: {
-        index: 0,
-        quality: "HD",
-        videoCodec: "h264",
-        audioCodec: "aac",
-        audio: "Español Latino",
-      },
-      duration: 0,
-    });
-  }
-  loadPlay(e, r, function (e, r) {
-    if (e) return t(e);
-    var n = r.tracks[0];
-    t(null, {
-      name: text(r.play && r.play.name),
-      audio: trim(n.audioInfo),
-      subtitles: subtitleList(r.episode),
-      tracks: r.tracks.map(trackSummary),
-      selected: trackSummary(n),
-      duration: durationSeconds(
-        n.duration || r.episode.duration || (r.play && r.play.duration)
-      ),
-    });
-  });
-}
-function resolve(e, r, t, n) {
-  if ("function" == typeof t) {
-    n = t;
-    t = {};
-  }
-  t = t || {};
-  if (moviezone && (moviezone.isMovieZoneId(e) || moviezone.isMovieZoneId(r))) {
-    return moviezone.resolve(e, r, t, n);
-  }
-  xQualityPref =
-    "720" === trim(t.quality).toLowerCase() ||
-    "save" === trim(t.quality).toLowerCase()
-      ? "720"
-      : "1080" === trim(t.quality).toLowerCase()
-        ? "1080"
-        : "2160" === trim(t.quality).toLowerCase()
-          ? "2160"
-          : "auto";
-  xHevcOk = !(
-    !1 === t.hevc ||
-    "false" === String(t.hevc) ||
-    "0" === String(t.hevc)
-  );
-  xUhdOk = !(
-    !t.uhd ||
-    "false" === String(t.uhd) ||
-    "0" === String(t.uhd)
-  );
-  loadPlay(e, r, function (e, r) {
-      if (e) return n(e);
-      var s = r.play,
-        a = r.episode,
-        o = rankTracks(r.tracks),
-        i = parseInt(t.trackIndex, 10);
-      (i >= 0 && i < o.length) || (i = 0);
-      for (var l = o[i], u = [], d = 0; d < o.length; d++)
-        u.push(trackSummary(o[d]));
-      var c = trim(
-        (l.licenseList && l.licenseList[0] && l.licenseList[0].license) || ""
-      );
-      if (!c)
-        return n(new Error("el portal no devolvió licencia de reproducción"));
-      getSlb(function (e, r) {
-        if (e) return n(e);
-        var t = vodCdns(r);
-        if (!t.length)
-          return n(new Error("el portal no expuso CDN de vod libre"));
-        var o = t[0],
-          d = "ts" === trim(l.videoFormat).toLowerCase() ? "ts" : "mp4",
-          f = "/vod/" + trim(l.contentId) + "_media." + d;
-        function m(e) {
-          return {
-            "Content-Auth": e,
-            "Content-License": c,
-            "User-Agent": UA_CDN,
-            App: APP_ID,
-            "App-Version": APK_VERSION,
-          };
-        }
-        for (var p = o.bases[0] + f, v = [], h = 0; h < t.length; h++)
-          for (var g = 0; g < t[h].bases.length; g++)
-            (0 === h && 0 === g) ||
-              v.push({ url: t[h].bases[g] + f, headers: m(t[h].auth) });
-        var S = "ts" === d ? "video/mp2t" : "video/mp4",
-          E = trim(l.encodeFormat).toUpperCase();
-        n(null, {
-          url: p,
-          mime: S,
-          codec: E,
-          quality: trim(l.quality),
-          duration: durationSeconds(
-            l.duration || a.duration || (s && s.duration)
-          ),
-          selectedTrack: trackSummary(l),
-          availableTracks: u,
-          trackIndex: i,
-          audio: trim(l.audioInfo),
-          headers: m(o.auth),
-          backupUrls: v,
-          subtitles: subtitleList(a),
-          name: text(s && s.name),
-        });
-      });
-    });
-}
-for (
-  var LIVE_K = [
-      3614090360, 3905402710, 606105819, 3250441966, 4118548399, 1200080426,
-      2821735955, 4249261313, 1770035416, 2336552879, 4294925233, 2304563134,
-      1804603682, 4254626195, 2792965006, 1236535329, 4129170786, 3225465664,
-      643717713, 3921069994, 3593408605, 38016083, 3634488961, 3889429448,
-      568446438, 3275163606, 4107603335, 1163531501, 2850285829, 4243563512,
-      1735328473, 2368359562, 4294588738, 2272392833, 1839030562, 4259657740,
-      2763975236, 1272893353, 4139469664, 3200236656, 681279174, 3936430074,
-      3564056709, 76029189, 3654602809, 3871185381, 530742520, 3299628645,
-      4096336452, 1126891415, 2878612391, 4237533241, 1700485571, 2399980690,
-      4293706877, 2240044497, 1873313359, 4264355552, 2734768916, 1309151649,
-      4149444226, 3174756917, 765973179, 3951481745,
-    ],
-    LIVE_S = [
-      7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20,
-      5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4,
-      11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6,
-      10, 15, 21,
-    ],
-    LIVE_ROUND1 = [10, 11, 12, 13, 14, 15, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5],
-    LIVE_G = [],
-    iG = 0;
-  iG < 64;
-  iG++
-)
-  LIVE_G.push(
-    iG < 16
-      ? LIVE_ROUND1[iG]
-      : iG < 32
-        ? (5 * iG + 1) % 16
-        : iG < 48
-          ? (3 * iG + 5) % 16
-          : (7 * iG) % 16
-  );
-var LIVE_SALT = bufFrom([
-  115, 97, 108, 116, 51, 51, 51, 51, 61, 52, 152, 13, 10, 21, 50, 201, 195, 130,
-  23, 8, 192,
-]);
-function rotl(e, r) {
-  return ((e << r) | (e >>> (32 - r))) >>> 0;
-}
-function liveCompress(e, r, t) {
-  for (var n = new Array(16), s = 0; s < 16; s++) {
-    var a = t + 4 * s;
-    n[s] = (r[a] | (r[a + 1] << 8) | (r[a + 2] << 16) | (r[a + 3] << 24)) >>> 0;
-  }
-  for (var o = e[0], i = e[1], l = e[2], u = e[3], d = 0; d < 64; d++) {
-    var c =
-      ((d < 16
-        ? (i & l) | (~i & u)
-        : d < 32
-          ? (u & i) | (~u & l)
-          : d < 48
-            ? i ^ l ^ u
-            : l ^ (i | ~u)) +
-        o +
-        LIVE_K[d] +
-        n[LIVE_G[d]]) >>>
-      0;
-    ((o = u), (u = l), (l = i), (i = (i + rotl(c, LIVE_S[d])) >>> 0));
-  }
-  ((e[0] = (e[0] + o) >>> 0),
-    (e[1] = (e[1] + i) >>> 0),
-    (e[2] = (e[2] + l) >>> 0),
-    (e[3] = (e[3] + u) >>> 0));
-}
-function liveDigestHex(e) {
-  var r = [1732584193, 4023233417, 2562383102, 271733878],
-    t = e.length,
-    n = (56 - ((t + 1) % 64) + 64) % 64,
-    s = bufAlloc(t + 1 + n + 8);
-  (e.copy(s, 0), (s[t] = 128));
-  for (
-    var a = (t % 536870912) * 8, o = Math.floor(t / 536870912), i = 0;
-    i < 4;
-    i++
-  )
-    ((s[t + 1 + n + i] = (a >>> (8 * i)) & 255),
-      (s[t + 5 + n + i] = (o >>> (8 * i)) & 255));
-  for (var l = 0; l < s.length; l += 64) liveCompress(r, s, l);
-  for (var u = "", d = 0; d < 4; d++)
-    for (var c = 0; c < 4; c++) {
-      var f = ((r[d] >>> (8 * c)) & 255).toString(16);
-      (f.length < 2 && (f = "0" + f), (u += f));
+
+function collectTracks(episode) {
+  var tracks = [];
+  var totals = (episode && episode.totalMovieList) || [];
+  for (var t = 0; t < totals.length; t++) {
+    var movies = (totals[t] && totals[t].movieList) || [];
+    for (var m = 0; m < movies.length; m++) {
+      if (movies[m] && trim(movies[m].contentId)) { tracks.push(movies[m]); }
     }
-  return u;
+  }
+  tracks.sort(function (a, b) { return mediaScore(a) - mediaScore(b); });
+  return tracks;
 }
-function signO3(e, r) {
-  var t = bufFrom(
-    "token=" + e + "&sign2_method=sign_o3&instance=0&start_moment=" + r,
-    "utf8"
-  );
-  return liveDigestHex(Buffer.concat([t, LIVE_SALT]));
+
+function subtitleList(episode) {
+  var out = [];
+  var subs = (episode && episode.subtitleList) || [];
+  for (var s = 0; s < subs.length && out.length < 30; s++) {
+    var file = subs[s] && subs[s].file && subs[s].file[0];
+    if (!file || !trim(file.url)) { continue; }
+    out.push({
+      lang: trim(subs[s].language),
+      url: trim(file.url),
+      format: trim(file.fileType) || 'srt'
+    });
+  }
+  return out;
 }
-function bareHost(e) {
-  var r = "string" == typeof e ? e : "";
-  (0 === r.indexOf("https://") && (r = r.slice(8)),
-    0 === r.indexOf("http://") && (r = r.slice(7)));
-  var t = r.indexOf("/");
-  return t >= 0 ? r.slice(0, t) : r;
-}
-function getLiveChannels(e, r, t, n) {
-  ("function" == typeof e
-    ? ((n = e), (e = null), (r = 1), (t = 20))
-    : "function" == typeof r
-      ? ((n = r), (r = 1), (t = 20))
-      : "function" == typeof t && ((n = t), (t = 20)),
-    (r = Math.max(1, parseInt(r, 10) || 1)),
-    (t = Math.max(1, Math.min(250, parseInt(t, 10) || 20))),
-    ensureSession(function (s) {
-      if (s) return n(s);
-      var a = [],
-        o = {};
-      call(
-        "v6/getLiveData",
-        {
-          columnId: e || 76182,
-          dataVersion: "",
-          pageSize: t,
-          pageNum: r,
-          expireTimeStr: "",
-        },
-        function (e, r) {
-          if (e) return n(e);
-          for (var s = (r && r.channelList) || [], i = 0; i < s.length; i++) {
-            var l = s[i];
-            if (l && l.channelCode && !o[l.channelCode]) {
-              o[l.channelCode] = !0;
-              var u = text(l.posterUrl);
-              !u &&
-                l.posterList &&
-                l.posterList.length &&
-                (u = text(l.posterList[0].fileUrl));
-              var d = {
-                channelCode: l.channelCode,
-                index: l.channelNumber || a.length + 1,
-                name: text(l.name || l.alias || "Canal " + (a.length + 1)),
-                logo: u,
-                uhd: "3" === l.quality,
-                fav: l.isFav || !1,
-                now: "En vivo",
-                next: "",
-                time: "",
-                liveAddressList: l.liveAddressList || [],
-              };
-              (a.push(d),
-                (liveChannelCache[l.channelCode] = {
-                  at: Date.now(),
-                  channel: d,
-                }));
-            }
-            pruneCache(liveChannelCache, 600, 0);
-          }
-          n(null, a, s.length >= t);
-        }
-      );
-    }));
-}
-var liveChannelCache = {},
-  liveCategoriesCache = null;
-function getLiveCategories(e) {
-  if (liveCategoriesCache && liveCategoriesCache.length)
-    return e(null, liveCategoriesCache);
-  ensureSession(function (r) {
-    if (r) return e(r);
-    call(
-      "getNextColumns",
-      { columnCode: "masnew_live", pageNum: 1, pageSize: 200, version: "" },
-      function (r, t) {
-        if (r) return e(r);
-        for (
-          var n = (t && t.recommendList) || [], s = [], a = 0;
-          a < n.length;
-          a++
-        ) {
-          var o = n[a];
-          o &&
-            o.columnId &&
-            s.push({
-              id: o.columnId,
-              name: text(
-                o.name || o.title || o.alias || "Categoría " + (a + 1)
-              ),
-              code: o.code || "",
-            });
-        }
-        ((liveCategoriesCache = s), e(null, s));
-      }
-    );
+
+/* Shared startPlayVOD step: both the playback resolver and the media-info
+ * call need the same episode/track list. */
+function loadPlay(contentId, seriesId, done, opts) {
+  var id = trim(contentId);
+  if (!id) { return done(new Error('falta contentId')); }
+  ensureSession(function (err) {
+    if (err) { return done(err); }
+    call('v10/startPlayVOD', {
+      contentId: id,
+      seriesContentId: trim(seriesId),
+      startTime: 0, type: '1', columnId: 0, authType: ''
+    }, opts || {}, function (err2, play) {
+      if (err2) { return done(err2); }
+      var episode = play && play.episodeList && play.episodeList[0];
+      if (!episode) { return done(new Error('el portal no devolvió pistas de vídeo')); }
+      var tracks = collectTracks(episode);
+      if (!tracks.length) { return done(new Error('el portal no devolvió pistas de vídeo')); }
+      done(null, { play: play, episode: episode, tracks: tracks });
+    });
   });
 }
-function parseM3u(e) {
-  for (
-    var r = (e || "").split(/\r?\n/), t = [], n = null, s = 0;
-    s < r.length;
-    s++
-  ) {
-    var a = r[s].trim();
-    if (0 === a.indexOf("#EXTINF:")) {
-      var o = a.indexOf(","),
-        i = a.slice(8, o > 0 ? o : void 0),
-        l = o > 0 ? a.slice(o + 1).trim() : "",
-        u = /tvg-logo=["']([^"']+)["']/i.exec(i),
-        d = /group-title=["']([^"']+)["']/i.exec(i),
-        c = /tvg-name=["']([^"']+)["']/i.exec(i);
-      (!l && c && (l = c[1]),
-        l || (l = "Canal " + (t.length + 1)),
-        (n = {
-          name: l,
-          logo: u ? u[1] : "",
-          group: d ? d[1] : "Addon",
-          isAddon: !0,
-          now: "En vivo",
-          fav: !1,
-        }));
-    } else
-      0 === a.indexOf("#EXTGRP:") && n && "Addon" === n.group
-        ? (n.group = a.slice(8).trim() || "Addon")
-        : a &&
-          0 !== a.indexOf("#") &&
-          n &&
-          ((n.url = a),
-          (n.streamUrl = a),
-          (n.channelCode = "m3u_" + (t.length + 1)),
-          (n.index = t.length + 1),
-          t.push(n),
-          (n = null));
-  }
-  return t;
-}
-var m3uCache = {},
-  M3U_CACHE_TTL = 36e5;
-function fetchM3u(e, r) {
-  if (!e) return r(new Error("URL de addon requerida"));
-  var cached = m3uCache[e];
-  if (cached && Date.now() - cached.at < M3U_CACHE_TTL) {
-    return r(null, cached.data);
-  }
-  var t = 0 === e.indexOf("https://") ? https : http,
-    n = url.parse(e);
-  ((n.rejectUnauthorized = !1),
-    (n.method = "GET"),
-    (n.headers = {
-      "User-Agent":
-        "Mozilla/5.0 (SmartHub; SMART-TV; U; Linux/SmartTV) AppleWebKit/538.1+ (KHTML, like Gecko) Safari/538.1+",
-    }),
-    dnsx.prepare(n, function (n, s) {
-      if (n) return r(n);
-      var a = t.get(s, function (t) {
-        if (t.statusCode >= 300 && t.statusCode < 400 && t.headers.location)
-          return (t.resume(), fetchM3u(url.resolve(e, t.headers.location), r));
-        if (200 !== t.statusCode)
-          return r(new Error("HTTP " + t.statusCode + " al descargar addon"));
-        var n = [];
-        (t.on("data", function (e) {
-          n.push(e);
-        }),
-          t.on("end", function () {
-            var parsed = parseM3u(Buffer.concat(n).toString("utf8"));
-            m3uCache[e] = { at: Date.now(), data: parsed };
-            pruneCache(m3uCache, 3, M3U_CACHE_TTL);
-            r(null, parsed);
-          }));
-      });
-      (a.on("error", function (e) {
-        r(e);
-      }),
-        a.setTimeout(2e4, function () {
-          (a.abort(),
-            r(new Error("Tiempo de espera agotado al descargar addon")));
-        }));
-    }));
-}
-var liveResolveCache = {},
-  LIVE_RESOLVE_CACHE_MS = 12e4;
-function firstCall(e, r) {
-  var t = 0;
-  !(function n(s) {
-    if (t >= e.length) return r(s || new Error("el portal no respondió"));
-    var a = e[t++];
-    call(a.path, a.bean, { urgent: !0 }, function (e, t) {
-      if (e) return n(e);
-      r(null, t);
+
+/* Language list and subtitle files for the audio/subtitle dialog.  It
+ * deliberately exposes no playable URL, license or request headers, so the
+ * page can call it from the detail screen before playback starts. */
+function mediaInfo(contentId, seriesId, done) {
+  loadPlay(contentId, seriesId, function (err, info) {
+    if (err) { return done(err); }
+    var track = info.tracks[0];
+    done(null, {
+      name: text(info.play && info.play.name),
+      audio: trim(track.audioInfo),
+      subtitles: subtitleList(info.episode),
+      tracks: info.tracks.map(trackSummary),
+      selected: trackSummary(track),
+      duration: durationSeconds(track.duration || info.episode.duration || (info.play && info.play.duration))
     });
-  })(null);
+  });
 }
-function liveCdnsOf(e) {
-  var r = (e && e.cdn_list) || [],
-    t = [],
-    n = {};
-  function s(e, r) {
-    var s = bareHost(e);
-    s && !n[s] && ((n[s] = !0), t.push({ cflHost: s, authBase: r }));
+
+/* Audio and subtitle languages of a title without starting playback:
+ * { audio: "por,spa,eng", subs: "es,en" }.  Series answer in getItemData
+ * (audioInfo / subsInfo); movies (portal100006 there) only expose them in
+ * startPlayVOD, so a title known to be a movie goes there directly (one call
+ * instead of two).  Cached for the session. */
+var audioCache = {};
+function langList(values) {
+  var out = [];
+  for (var i = 0; i < values.length; i++) {
+    var code = trim(values[i]).toLowerCase();
+    if (code && out.indexOf(code) === -1) { out.push(code); }
   }
-  for (var a = 0; a < r.length; a++) {
-    var o = r[a];
-    if (o && "live" === o.tag)
-      for (var i = o.url_list || [], l = 0; l < i.length; l++) {
-        var u = i[l],
-          d = (u && u.url) || "";
-        ("cfl" !== u.sign_type && -1 === d.indexOf("sign_type=cfl")) ||
-          (s(o.main_addr, d), o.spared_addr && s(o.spared_addr, d));
-      }
-  }
-  for (var c = 0; c < r.length; c++) {
-    var f = r[c];
-    if (f && "live" === f.tag)
-      for (var m = f.url_list || [], p = 0; p < m.length; p++) {
-        var v = m[p],
-          h = (v && v.url) || "";
-        h &&
-          -1 !== h.indexOf("token=") &&
-          (s(f.main_addr, h), f.spared_addr && s(f.spared_addr, h));
-      }
-  }
-  return t;
+  return out.join(',');
 }
-function resolveLive(e, r, force) {
-  var t = liveResolveCache[e];
-  if (!force && t && Date.now() - t.at < LIVE_RESOLVE_CACHE_MS)
-    return setTimeout(function () {
-      r(null, t.stream);
-    }, 0);
-  ensureSession(function (t) {
-    if (t) return r(t);
-    !(function r(t, n) {
-      firstCall(
-        [
-          { path: "v4/startPlayLive", bean: { channelCode: e, type: "1" } },
-          {
-            path: "v4/startPlayLive",
-            bean: { channelCode: e, columnId: "76182", type: "1" },
-          },
-          {
-            path: "v4/startPlayLive",
-            bean: { channelCode: e, columnId: 0, type: "1" },
-          },
-        ],
-        function (e, s) {
-          if (e)
-            return n
-              ? t(e)
-              : (resetSessionAfterLiveFailure(),
-                ensureSession(function (n) {
-                  if (n) return t(e);
-                  r(t, !0);
-                }));
-          for (
-            var a = (s && s.liveAddressList) || [], o = null, i = 0;
-            i < a.length;
-            i++
-          )
-            if (a[i] && a[i].playCode && a[i].license) {
-              o = a[i];
-              break;
-            }
-          if ((!o && a[0] && (o = a[0]), !o || !o.license))
-            return t(new Error("el portal no devolvió licencia para el canal"));
-          t(null, o);
-        }
-      );
-    })(function (t, n) {
-      if (t) return r(t);
-      var s = n.playCode || e,
-        a = n.license,
-        o = slbBean();
-      o.liveCodeList = ["masnew_live"];
-      var i = ["v15/getSlbInfo", "v14/getSlbInfo"],
-        l = 0;
-      !(function t(u) {
-        if (l >= i.length)
-          return r(new Error("el portal no expuso CDN de vivo"));
-        call(i[l++], o, { urgent: !0 }, function (o, i) {
-          if (o) return t(o);
-          var l = liveCdnsOf(i);
-          if (!l.length) return t(new Error("CDN de vivo vacía"));
-          !(function (t) {
-            for (
-              var o = t[0],
-                i = "http://" + o.cflHost + "/live/" + s + ".m3u8",
-                l = o.authBase.match(/token=([0-9a-fA-F]{32})/),
-                u = l ? l[1] : "",
-                d = Math.floor(Date.now()),
-                c = signO3(u, d),
-                f =
-                  o.authBase +
-                  "&sign2_method=sign_o3&instance=0&start_moment=" +
-                  d +
-                  "&sign2=" +
-                  c,
-                m = [],
-                p = 1;
-              p < t.length;
-              p++
-            )
-              m.push("http://" + t[p].cflHost + "/live/" + s + ".m3u8");
-            var v = {
-              url: i,
-              backupUrls: m,
-              mime: "application/x-mpegurl",
-              headers: {
-                "Content-Auth": f,
-                "Content-License": a,
-                "User-Agent": "Ranger/4.9.4-17294ac0",
-                App: "com.android.msandroid",
-                "App-Version": "49902",
-                "X-Buffer": "0",
-              },
-              name: text(
-                (n && n.name) ||
-                  (liveChannelCache[e] &&
-                    liveChannelCache[e].channel &&
-                    liveChannelCache[e].channel.name) ||
-                  e
-              ),
-            };
-            ((liveResolveCache[e] = { at: Date.now(), stream: v }),
-              pruneCache(liveResolveCache, 40, LIVE_RESOLVE_CACHE_MS),
-              r(null, v));
-          })(l);
+function audioInfo(contentId, opts, done) {
+  if (typeof opts === 'function') { done = opts; opts = {}; }
+  opts = opts || {};
+  var id = trim(contentId);
+  if (!id) { return done(new Error('falta contentId')); }
+  if (audioCache[id] !== undefined) { return done(null, audioCache[id]); }
+  /* Poster language hints ("Sin español"): never ahead of a playback. */
+  var background = { priority: 'background' };
+  function fromPlay(onFail) {
+    loadPlay(id, '', function (err3, info) {
+      if (err3) { return onFail ? onFail() : done(err3); }
+      var langs = { audio: trim(info.tracks[0] && info.tracks[0].audioInfo),
+        subs: langList(subtitleList(info.episode).map(function (s) { return s.lang; })) };
+      audioCache[id] = langs;
+      done(null, langs);
+    }, background);
+  }
+  ensureSession(function (err) {
+    if (err) { return done(err); }
+    if (opts.movie) { return fromPlay(fromItemData); }
+    fromItemData();
+  });
+  function fromItemData() {
+    call('v4/getItemData', {
+      contentId: id, type: '0', sortType: '0', language: 'en', macAddr: FIXED_MAC
+    }, background, function (err2, answer) {
+      var asset = !err2 && answer && answer.assetData;
+      var fromItem = asset && trim(asset.audioInfo);
+      if (fromItem) {
+        var langs = { audio: fromItem, subs: langList(String(asset.subsInfo || '').split(',')) };
+        audioCache[id] = langs;
+        return done(null, langs);
+      }
+      /* A wrong "movie" hint lands here after startPlayVOD already failed. */
+      if (opts.movie) { return done(err2 || new Error('sin datos de idioma')); }
+      fromPlay();
+    });
+  }
+}
+
+function resolve(contentId, seriesId, options, done) {
+  if (typeof options === 'function') { done = options; options = {}; }
+  options = options || {};
+  var tr = timing.trace('película/serie', 'contenido=' + trim(contentId));
+  var ticket = beginPlayback('vod');
+  var resolveDone = done;
+  done = function (err, stream) {
+    endPlayback(ticket);
+    tr.end(err ? (err.superseded ? 'descartada (el usuario pidió otra reproducción)' : 'ERROR: ' + timing.safeError(err)) : 'ok');
+    resolveDone(err, stream);
+  };
+  loadPlay(contentId, seriesId, function (err, info) {
+    tr.mark('sesión+startPlayVOD');
+    if (err) { return done(err); }
+    var play = info.play;
+    var episode = info.episode;
+    var tracks = info.tracks;
+    var index = parseInt(options.trackIndex, 10);
+    if (!(index >= 0 && index < tracks.length)) { index = 0; }
+    /* Quality chosen by the viewer (lines, e.g. 720). Without an exact match
+       use the closest lower one; 0 keeps the automatic choice. */
+    var preferHeight = parseInt(options.preferHeight, 10) || 0;
+    if (preferHeight > 0 && !(parseInt(options.trackIndex, 10) > 0)) {
+      var best = -1, bestHeight = 0;
+      for (var q = 0; q < tracks.length; q++) {
+        var h = trackHeight(tracks[q]);
+        if (h === preferHeight) { best = q; break; }
+        if (h && h < preferHeight && h > bestHeight) { best = q; bestHeight = h; }
+      }
+      if (best >= 0) { index = best; }
+    }
+    var track = tracks[index];
+    /* Playback diagnostics deliberately contain only rendition metadata.
+       They let us distinguish a TS-only title from a bad selector without
+       exposing a playable URL, license, or request headers to the page. */
+    var availableTracks = [];
+    for (var a = 0; a < tracks.length; a++) {
+      availableTracks.push(trackSummary(tracks[a]));
+    }
+    var license = trim((track.licenseList && track.licenseList[0] && track.licenseList[0].license) || '');
+    var picked = trackSummary(track);
+    tr.mark('pista', 'elegida #' + index + ' de ' + tracks.length + ': ' + (picked.format || '?') + ' ' + (picked.codec || '?') + ' ' +
+      (picked.quality || '?') + ' | disponibles: ' + availableTracks.map(function (t) { return (t.format || '?') + '/' + (t.codec || '?') + '/' + (t.quality || '?'); }).join(', '));
+    if (!license) { return done(new Error('el portal no devolvió licencia de reproducción')); }
+
+    var slbWasCached = !!(slbCache && Date.now() < slbCache.at + SLB_TTL);
+    if (ticketStale(ticket)) { return done(supersededError()); }
+    getSlb(function (err3, slb) {
+      tr.mark('slbPortal', slbWasCached ? 'caché' : 'consulta nueva');
+      if (err3) { return done(err3); }
+      if (vodSlbCdns(slb).length) {
+        return lookupVodSlb(slb, tracks, track, function (slbError, media) {
+          /* SLB media_format is not always the plain word "ts"; the portal's
+             track format decides when SLB does not clearly say mp4.  Treating
+             a TS as MP4 sent it to Chromium's native player (error 4). */
+          var slbFormat = trim(media && media.format).toLowerCase();
+          var trackFormat = trim(track.videoFormat).toLowerCase();
+          var isTs = slbFormat === 'ts' || /mpeg-?ts|mp2t|m2ts/.test(slbFormat) ||
+            (slbFormat.indexOf('mp4') === -1 && trackFormat === 'ts');
+          tr.mark('slbV11', 'formato SLB "' + (slbFormat || 'vacío') + '", pista "' + (trackFormat || '?') + '" → ' + (isTs ? 'TS' : 'MP4'));
+          if (slbError) return done(slbError);
+          done(null, {
+            url: media.url, backupUrls: media.backupUrls,
+            mime: isTs ? 'video/mp2t' : 'video/mp4',
+            codec: trim(track.encodeFormat).toUpperCase(), quality: trim(track.quality),
+            duration: durationSeconds(track.duration || episode.duration || (play && play.duration)),
+            selectedTrack: trackSummary(track), availableTracks: availableTracks, trackIndex: index,
+            audio: trim(track.audioInfo), subtitles: subtitleList(episode), name: text(play && play.name),
+            headers: { 'User-Agent': UA_CDN, App: APP_ID, 'App-Version': APK_VERSION }
+          });
         });
-      })();
+      }
+      var cdns = vodCdns(slb);
+      if (!cdns.length) { return done(new Error('el portal no expuso CDN de vod libre')); }
+      var cdn = cdns[0];
+      var ext = trim(track.videoFormat).toLowerCase() === 'ts' ? 'ts' : 'mp4';
+      var url = cdn.bases[0] + '/vod/' + trim(track.contentId) + '_media.' + ext;
+
+      var mime = ext === 'ts' ? 'video/mp2t' : 'video/mp4';
+      var codec = trim(track.encodeFormat).toUpperCase();
+      done(null, {
+        url: url,
+        mime: mime,
+        codec: codec,
+        quality: trim(track.quality),
+        duration: durationSeconds(track.duration || episode.duration || (play && play.duration)),
+        selectedTrack: trackSummary(track),
+        availableTracks: availableTracks,
+        trackIndex: index,
+        audio: trim(track.audioInfo),
+        headers: {
+          'Content-Auth': cdn.auth,
+          'Content-License': license,
+          'User-Agent': UA_CDN,
+          App: APP_ID,
+          'App-Version': APK_VERSION
+        },
+        subtitles: subtitleList(episode),
+        name: text(play && play.name)
+      });
+    }, ticket.opts);
+  }, ticket.opts);
+}
+
+/* ------------------------------------------------------------------- live */
+var LIVE_K = [
+  0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee,
+  0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+  0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
+  0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+  0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa,
+  0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+  0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+  0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+  0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
+  0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+  0x289b7ec6, 0xeaa127fa, 0xd46f3085, 0x04881d05,
+  0xd9d4d039, 0xe6bd99e5, 0x1fa27cf8, 0xc4ac5665,
+  0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039,
+  0x655b59c3, 0x8f0ccc92, 0xffecc47d, 0x85845dd1,
+  0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
+  0xf7537e82, 0xbd3af235, 0x2da7d2bb, 0xeb86d391
+];
+var LIVE_S = [
+  7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+  5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+  4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+  6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+];
+var LIVE_ROUND1 = [10, 11, 12, 13, 14, 15, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5];
+var LIVE_G = [];
+for (var iG = 0; iG < 64; iG++) {
+  LIVE_G.push(iG < 16 ? LIVE_ROUND1[iG] : iG < 32 ? (5 * iG + 1) % 16 : iG < 48 ? (3 * iG + 5) % 16 : (7 * iG) % 16);
+}
+var LIVE_SALT = bufFrom([
+  0x73, 0x61, 0x6c, 0x74, 0x33, 0x33, 0x33, 0x33, 0x3d, 0x34,
+  0x98, 0x0d, 0x0a, 0x15, 0x32, 0xc9, 0xc3, 0x82, 0x17, 0x08, 0xc0
+]);
+
+function rotl(x, n) { return ((x << n) | (x >>> (32 - n))) >>> 0; }
+
+function liveCompress(st, block, off) {
+  var m = new Array(16);
+  for (var j = 0; j < 16; j++) {
+    var p = off + j * 4;
+    m[j] = (block[p] | (block[p + 1] << 8) | (block[p + 2] << 16) | (block[p + 3] << 24)) >>> 0;
+  }
+  var a = st[0], b = st[1], c = st[2], d = st[3];
+  for (var i = 0; i < 64; i++) {
+    var f;
+    if (i < 16) f = (b & c) | (~b & d);
+    else if (i < 32) f = (d & b) | (~d & c);
+    else if (i < 48) f = b ^ c ^ d;
+    else f = c ^ (b | ~d);
+    var sum = (f + a + LIVE_K[i] + m[LIVE_G[i]]) >>> 0;
+    a = d; d = c; c = b;
+    b = (b + rotl(sum, LIVE_S[i])) >>> 0;
+  }
+  st[0] = (st[0] + a) >>> 0;
+  st[1] = (st[1] + b) >>> 0;
+  st[2] = (st[2] + c) >>> 0;
+  st[3] = (st[3] + d) >>> 0;
+}
+
+function liveDigestHex(bytes) {
+  var st = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+  var len = bytes.length;
+  var padLen = ((56 - ((len + 1) % 64)) + 64) % 64;
+  var total = bufAlloc(len + 1 + padLen + 8);
+  bytes.copy(total, 0);
+  total[len] = 0x80;
+  var low = (len % 0x20000000) * 8;
+  var high = Math.floor(len / 0x20000000);
+  for (var i = 0; i < 4; i++) {
+    total[len + 1 + padLen + i] = (low >>> (8 * i)) & 0xff;
+    total[len + 5 + padLen + i] = (high >>> (8 * i)) & 0xff;
+  }
+  for (var off = 0; off < total.length; off += 64) {
+    liveCompress(st, total, off);
+  }
+  var out = '';
+  for (var w = 0; w < 4; w++) {
+    for (var j = 0; j < 4; j++) {
+      var byteVal = (st[w] >>> (8 * j)) & 0xff;
+      var hex = byteVal.toString(16);
+      if (hex.length < 2) hex = '0' + hex;
+      out += hex;
+    }
+  }
+  return out;
+}
+
+function signO3(token, startMomentMs) {
+  var head = bufFrom('token=' + token + '&sign2_method=sign_o3&instance=0&start_moment=' + startMomentMs, 'utf8');
+  var msg = Buffer.concat([head, LIVE_SALT]);
+  return liveDigestHex(msg);
+}
+
+function bareHost(mainAddr) {
+  var s = typeof mainAddr === 'string' ? mainAddr : '';
+  if (s.indexOf('https://') === 0) s = s.slice(8);
+  if (s.indexOf('http://') === 0) s = s.slice(7);
+  var slash = s.indexOf('/');
+  return slash >= 0 ? s.slice(0, slash) : s;
+}
+
+/* opts (optional, before done): { priority: 'background' } for the startup
+ * scan of every category, so it never delays what the viewer asked for. */
+function getLiveChannels(columnId, pageNum, pageSize, opts, done) {
+  if (typeof opts === 'function') { done = opts; opts = null; }
+  if (typeof columnId === 'function') {
+    done = columnId;
+    columnId = null;
+    pageNum = 1;
+    pageSize = 20;
+  } else if (typeof pageNum === 'function') {
+    done = pageNum;
+    pageNum = 1;
+    pageSize = 20;
+  } else if (typeof pageSize === 'function') {
+    done = pageSize;
+    pageSize = 20;
+  }
+  pageNum = Math.max(1, parseInt(pageNum, 10) || 1);
+  pageSize = Math.max(1, Math.min(50, parseInt(pageSize, 10) || 20));
+  ensureSession(function (err) {
+    if (err) { return done(err); }
+    /* Return one portal page at a time.  The client paints page one first,
+       then asks for the remaining pages in the background.  This avoids a
+       blank TV screen while a large category (for example Deportes) loads. */
+    fetchLivePage(columnId || LIVE_DEFAULT_COLUMN, pageNum, pageSize, function (err2, page) {
+      if (err2) { return done(err2); }
+      done(null, page.channels, page.hasMore);
+    }, opts && opts.priority === 'background' ? { priority: 'background' } : undefined);
+  });
+}
+
+/* --------------------------------------------- licencias de canales en vivo
+ * Cada canal de v6/getLiveData trae su licencia de reproducción.  Esa licencia
+ * pertenece a la sesión que la pidió y caduca, así que se renueva volviendo a
+ * pedir la MISMA página de catálogo de la que salió el canal.  v4/startPlayLive
+ * no sirve para renovarla: en las pruebas respondió portal100004 ("canal
+ * inexistente") a todos los canales. */
+var liveChannelCache = {};
+/* Categoría y página donde se vio cada canal.  No contiene licencias ni datos
+ * de la cuenta, por eso sobrevive al inicio de sesión (las licencias no). */
+var liveChannelOrigin = {};
+/* Sube cada vez que cambia la sesión: una respuesta pedida con la sesión
+ * anterior no debe guardar licencias para la nueva. */
+var liveGeneration = 0;
+var livePageInflight = {};
+var LIVE_DEFAULT_COLUMN = 76182;
+var LIVE_SEARCH_PAGE_SIZE = 50;   // máximo que acepta getLiveChannels
+var LIVE_SEARCH_MAX_PAGES = 5;    // canal de origen desconocido: hasta 250 canales
+var LIVE_REJECT_COOLDOWN_MS = 60000;
+var liveRejectedAt = {};
+
+/* Pide una página de canales (una sola petición aunque la pidan varios a la
+ * vez) y actualiza licencias y origen de cada canal. */
+function fetchLivePage(columnId, pageNum, pageSize, done, opts) {
+  columnId = columnId || LIVE_DEFAULT_COLUMN;
+  // A request in the background queue is not shared with an urgent one.
+  var key = columnId + '|' + pageNum + '|' + pageSize + (opts && opts.priority === 'background' ? '|bg' : '');
+  if (livePageInflight[key]) { livePageInflight[key].push(done); return; }
+  livePageInflight[key] = [done];
+  var generation = liveGeneration;
+  function finish(err, page) {
+    var waiting = livePageInflight[key] || [];
+    delete livePageInflight[key];
+    for (var w = 0; w < waiting.length; w++) { waiting[w](err, page); }
+  }
+  call('v6/getLiveData', {
+    userToken: session.userToken,
+    userId: session.userId,
+    portalCode: session.portalCode || PORTAL_CODE,
+    columnId: columnId,
+    dataVersion: '',
+    pageSize: pageSize,
+    pageNum: pageNum,
+    expireTimeStr: ''
+  }, opts || {}, function (err2, res) {
+    if (err2) { return finish(err2); }
+    var list = (res && res.channelList) || [];
+    var out = [];
+    var seen = {};
+    var current = generation === liveGeneration;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!c || !c.channelCode || seen[c.channelCode]) continue;
+      seen[c.channelCode] = true;
+      var poster = text(c.posterUrl);
+      if (!poster && c.posterList && c.posterList.length) {
+        poster = text(c.posterList[0].fileUrl);
+      }
+      var chItem = {
+        channelCode: c.channelCode,
+        index: c.channelNumber || out.length + 1,
+        name: text(c.name || c.alias || ('Canal ' + (out.length + 1))),
+        logo: poster,
+        uhd: c.quality === '3',
+        fav: c.isFav || false,
+        now: 'En vivo',
+        next: '',
+        time: '',
+        liveAddressList: c.liveAddressList || []
+      };
+      out.push(chItem);
+      liveChannelOrigin[c.channelCode] = { columnId: columnId, pageNum: pageNum, pageSize: pageSize };
+      if (current) { liveChannelCache[c.channelCode] = { at: Date.now(), channel: chItem }; }
+    }
+    finish(null, { channels: out, hasMore: list.length >= pageSize, stale: !current });
+  });
+}
+
+function authorizedAddress(channel) {
+  var list = (channel && channel.liveAddressList) || [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && list[i].playCode && list[i].license) { return list[i]; }
+  }
+  return null;
+}
+
+/* Licencia del catálogo si es reciente; null si falta o caducó. */
+function catalogLicense(channelCode) {
+  var cached = liveChannelCache[channelCode];
+  if (!cached || cached.rejected || Date.now() - cached.at >= LIVE_RESOLVE_CACHE_MS) { return null; }
+  var address = authorizedAddress(cached.channel);
+  return address ? { address: address, ageMs: Date.now() - cached.at } : null;
+}
+
+/* Vuelve a pedir la página de la que salió el canal (y, si se movió, la
+ * anterior y la siguiente).  Sin origen conocido busca en la categoría
+ * general, con un límite de páginas.  done(err, address, nota); address null
+ * = el canal ya no aparece en el catálogo. */
+function renewLiveLicense(channelCode, done, restarted) {
+  var origin = liveChannelOrigin[channelCode];
+  var columnId, pageSize, pages, note, stopOnShort;
+  if (origin) {
+    columnId = origin.columnId; pageSize = origin.pageSize;
+    pages = [origin.pageNum];
+    if (origin.pageNum > 1) { pages.push(origin.pageNum - 1); }
+    pages.push(origin.pageNum + 1);
+    note = 'categoría ' + columnId + ' página ' + origin.pageNum;
+    stopOnShort = false;
+  } else {
+    columnId = LIVE_DEFAULT_COLUMN; pageSize = LIVE_SEARCH_PAGE_SIZE;
+    pages = [];
+    for (var p = 1; p <= LIVE_SEARCH_MAX_PAGES; p++) { pages.push(p); }
+    note = 'búsqueda en la categoría general (origen desconocido)';
+    stopOnShort = true;
+  }
+  var index = 0;
+  function next() {
+    if (index >= pages.length) { return done(null, null, note + ': canal no encontrado'); }
+    var pageNum = pages[index++];
+    // Playback priority, but no "latest wins" check: other callers may share this page.
+    fetchLivePage(columnId, pageNum, pageSize, function (err, page) {
+      if (err) { return done(err, null, note); }
+      if (page.stale) {
+        // La sesión cambió durante la petición: se repite una vez con la nueva.
+        if (!restarted) { return renewLiveLicense(channelCode, done, true); }
+        return done(null, null, note + ': la sesión cambió');
+      }
+      // Only a license delivered by THIS request counts (not an older cached one).
+      var found = null;
+      for (var f = 0; f < page.channels.length; f++) {
+        if (page.channels[f].channelCode === channelCode) { found = page.channels[f]; break; }
+      }
+      var address = authorizedAddress(found);
+      if (address) {
+        return done(null, address, note + (pageNum !== pages[0] ? ' (encontrado en la página ' + pageNum + ')' : ''));
+      }
+      if (stopOnShort && !page.hasMore) { return done(null, null, note + ': canal no encontrado'); }
+      next();
+    }, { priority: 'play' });
+  }
+  next();
+}
+
+/* Error definitivo: el servidor no ofrece el canal.  La interfaz no debe
+ * reintentarlo en bucle (cada reintento suma peticiones y acerca el 429). */
+function liveUnavailableError(cause) {
+  var err = new Error('Canal no disponible: el servidor ya no ofrece este canal. Recarga la lista de canales o prueba otro.');
+  err.finalLiveError = true;
+  if (cause && cause.portalCode) { err.portalCode = cause.portalCode; }
+  return err;
+}
+
+/* El CDN rechazó (401/403) la licencia de un canal: la próxima vez se renueva
+ * en lugar de reutilizarla.  Como mucho una vez por minuto y canal, para que
+ * un rechazo persistente no se convierta en un bucle de renovaciones. */
+function invalidateLive(channelCode, status) {
+  if (!channelCode) { return false; }
+  var last = liveRejectedAt[channelCode] || 0;
+  if (last && Date.now() - last < LIVE_REJECT_COOLDOWN_MS) {
+    timing.log('vivo canal=' + channelCode + ' | CDN rechazó otra vez (HTTP ' + status + '); no se renueva de nuevo hasta pasado 1 min');
+    return false;
+  }
+  liveRejectedAt[channelCode] = Date.now();
+  delete liveResolveCache[channelCode];
+  if (liveChannelCache[channelCode]) { liveChannelCache[channelCode].rejected = true; }
+  timing.log('vivo canal=' + channelCode + ' | CDN rechazó la licencia (HTTP ' + status + '); se renovará en el próximo intento');
+  return true;
+}
+var liveCategoriesCache = null;
+function getLiveCategories(done) {
+  if (liveCategoriesCache && liveCategoriesCache.length) {
+    return done(null, liveCategoriesCache);
+  }
+  ensureSession(function (err) {
+    if (err) { return done(err); }
+    call('getNextColumns', { columnCode: 'masnew_live', pageNum: 1, pageSize: 50, version: '' }, function (err2, res) {
+      if (err2) { return done(err2); }
+      var list = (res && res.recommendList) || [];
+      var out = [];
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (!c || !c.columnId) continue;
+        out.push({
+          id: c.columnId,
+          name: text(c.name || c.title || c.alias || 'Categoría ' + (i + 1)),
+          code: c.code || ''
+        });
+      }
+      liveCategoriesCache = out;
+      done(null, out);
     });
   });
 }
+
+function parseM3u(content) {
+  var lines = (content || '').split(/\r?\n/);
+  var channels = [];
+  var cur = null;
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (line.indexOf('#EXTINF:') === 0) {
+      var commaIdx = line.indexOf(',');
+      var meta = line.slice(8, commaIdx > 0 ? commaIdx : undefined);
+      var title = commaIdx > 0 ? line.slice(commaIdx + 1).trim() : 'Canal';
+      var logoMatch = /tvg-logo="([^"]+)"/i.exec(meta);
+      var groupMatch = /group-title="([^"]+)"/i.exec(meta);
+      cur = {
+        name: title,
+        logo: logoMatch ? logoMatch[1] : '',
+        group: groupMatch ? groupMatch[1] : 'Addon',
+        isAddon: true,
+        now: 'En vivo',
+        fav: false
+      };
+    } else if (line && line.indexOf('#') !== 0 && cur) {
+      cur.url = line;
+      cur.streamUrl = line;
+      cur.channelCode = 'm3u_' + (channels.length + 1);
+      cur.index = channels.length + 1;
+      channels.push(cur);
+      cur = null;
+    }
+  }
+  return channels;
+}
+
+function fetchM3u(urlStr, done) {
+  if (!urlStr) { return done(new Error('URL de addon requerida')); }
+  var isHttps = urlStr.indexOf('https://') === 0;
+  var mod = isHttps ? https : http;
+  var opts = url.parse(urlStr);
+  opts.rejectUnauthorized = true;
+  opts.method = 'GET';
+  opts.headers = {
+    'User-Agent': 'Mozilla/5.0 (SmartHub; SMART-TV; U; Linux/SmartTV) AppleWebKit/538.1+ (KHTML, like Gecko) Safari/538.1+'
+  };
+  dnsx.prepare(opts, function (prepErr, prepped) {
+    if (prepErr) { return done(prepErr); }
+    var req = mod.get(prepped, function (res) {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        return fetchM3u(url.resolve(urlStr, res.headers.location), done);
+      }
+      if (res.statusCode !== 200) {
+        return done(new Error('HTTP ' + res.statusCode + ' al descargar addon'));
+      }
+      var chunks = [];
+      res.on('data', function (c) { chunks.push(c); });
+      res.on('end', function () {
+        var raw = Buffer.concat(chunks).toString('utf8');
+        var chs = parseM3u(raw);
+        done(null, chs);
+      });
+    });
+    req.on('error', function (err) { done(err); });
+    req.setTimeout(20000, function () { req.abort(); done(new Error('Tiempo de espera agotado al descargar addon')); });
+  });
+}
+
+/* Live authorizations are short-lived but valid long enough to make channel
+   surfing responsive.  Reusing one for two minutes avoids two portal round
+   trips every time the viewer returns to a channel. */
+var liveResolveCache = {};
+var LIVE_RESOLVE_CACHE_MS = 120000;
+
+/* Tries each attempt in order and stops at the first one that returns data.
+   Portal builds differ per account: some require the live column id and the
+   v15 SLB endpoint, older ones only answer columnId 0 / v14.  Calling the
+   wrong form returns error 1, so live TV must never depend on a single guess. */
+function firstCall(attempts, done) {
+  var i = 0;
+  function next(lastErr) {
+    if (i >= attempts.length) {
+      return done(lastErr || new Error('el portal no respondió'));
+    }
+    var attempt = attempts[i++];
+    call(attempt.path, attempt.bean, attempt.opts || {}, function (err, data) {
+      if (err) { if (err.httpStatus === 429 || err.superseded) return done(err); return next(err); }
+      done(null, data);
+    });
+  }
+  next(null);
+}
+
+function liveCdnsOf(slb) {
+  var cdns = (slb && slb.cdn_list) || [];
+  var list = [];
+  var seen = {};
+  function addEntry(host, auth) {
+    var bh = bareHost(host);
+    if (bh && !seen[bh]) {
+      seen[bh] = true;
+      list.push({ cflHost: bh, authBase: auth });
+    }
+  }
+  // 1st pass: prioritize cfl / CacheFly CDNs
+  for (var c = 0; c < cdns.length; c++) {
+    var cdn = cdns[c];
+    if (!cdn || cdn.tag !== 'live' || String(cdn.cdn_type) === '1') continue;
+    var urls = cdn.url_list || [];
+    for (var u = 0; u < urls.length; u++) {
+      var entry = urls[u];
+      var urlStr = (entry && entry.url) || '';
+      if (entry.sign_type === 'cfl' || urlStr.indexOf('sign_type=cfl') !== -1) {
+        addEntry(cdn.main_addr, urlStr);
+        if (cdn.spared_addr) addEntry(cdn.spared_addr, urlStr);
+      }
+    }
+  }
+  // 2nd pass: fallback to any live CDN if cfl wasn't present or list is short
+  for (var c2 = 0; c2 < cdns.length; c2++) {
+    var cdn2 = cdns[c2];
+    if (!cdn2 || cdn2.tag !== 'live' || String(cdn2.cdn_type) === '1') continue;
+    var urls2 = cdn2.url_list || [];
+    for (var u2 = 0; u2 < urls2.length; u2++) {
+      var entry2 = urls2[u2];
+      var urlStr2 = (entry2 && entry2.url) || '';
+      if (urlStr2 && urlStr2.indexOf('token=') !== -1) {
+        addEntry(cdn2.main_addr, urlStr2);
+        if (cdn2.spared_addr) addEntry(cdn2.spared_addr, urlStr2);
+      }
+    }
+  }
+  return list;
+}
+
+/* Normalmente el resolutor contesta en 0,3-1,5 s; si tarda más de 2,5 s se
+   pide otra vez por una conexión nueva (antes había esperas de 11-16 s). */
+var LIVE_SLB_HEDGE_MS = 2500;
+function lookupLiveSlb(cdns, playCode, license, done, tr) {
+  var index = 0;
+  function next(lastError) {
+    if (index >= cdns.length) return done(lastError || new Error('SLB no devolvió señal para el canal'));
+    var cdn = cdns[index++];
+    var auth = (cdn.url_list || []).filter(function (entry) { return entry && trim(entry.url); });
+    auth.sort(function (a, b) { return (a.tag === 'free' ? 0 : 1) - (b.tag === 'free' ? 0 : 1); });
+    if (!auth.length) return next(lastError);
+    rangerSlb.lookup({ address: cdn.main_addr, route: '/slb/v9/live', codec: rangerCodec,
+      communicationKey: RANGER_COMMUNICATION_KEY, auth: auth[0].url,
+      app: APP_ID, version: APK_VERSION, userAgent: UA_CDN, hedgeMs: LIVE_SLB_HEDGE_MS,
+      onHedge: function () { if (tr) tr.mark('slbLento', 'sin respuesta en ' + LIVE_SLB_HEDGE_MS + 'ms: segunda petición'); } }, function (error, result) {
+      if (error) { if (error.httpStatus === 429) return done(error); return next(error); }
+      var servers = ((result && result.servers) || []).filter(function (server) { return server && /^https?:\/\//i.test(trim(server.media_url)); });
+      if (!servers.length) return next(new Error('SLB no autorizó el canal seleccionado'));
+      // V9 returns an authorization base. Ranger sends its path/query in
+      // Content-Auth, signs its token and requests the channel without query.
+      var base = url.parse(servers[0].media_url);
+      var token = /(?:[?&])token=([^&]+)/.exec(base.search || '');
+      if (!token) return next(new Error('SLB no devolvió autorización de vivo'));
+      var moment = Date.now();
+      var contentAuth = (base.pathname || '/live/') + (base.search || '') +
+        '&sign2_method=sign_o3&instance=0&start_moment=' + moment + '&sign2=' + signO3(token[1], moment);
+      base.pathname = (base.pathname || '/live/').replace(/\/?$/, '/') + encodeURIComponent(playCode) + '.m3u8';
+      base.search = null; base.query = null; base.hash = null;
+      done(null, { url: url.format(base), backupUrls: [],
+        mime: 'application/x-mpegurl', headers: { 'User-Agent': UA_CDN, App: APP_ID, 'App-Version': APK_VERSION,
+          'Content-Auth': contentAuth, 'Content-License': license, 'X-Buffer': '0' } });
+    });
+  }
+  next(null);
+}
+
+function resolveLive(channelCode, done) {
+  var tr = timing.trace('vivo', 'canal=' + channelCode);
+  var ticket = beginPlayback('live');
+  var liveDone = done;
+  done = function (err, stream) {
+    endPlayback(ticket);
+    tr.end(err ? (err.superseded ? 'descartada (el usuario cambió de canal)' : 'ERROR: ' + timing.safeError(err)) : 'ok');
+    liveDone(err, stream);
+  };
+  var cached = liveResolveCache[channelCode];
+  if (session.ready && cached && (Date.now() - cached.at) < LIVE_RESOLVE_CACHE_MS) {
+    tr.mark('caché', 'autorización de hace ' + Math.round((Date.now() - cached.at) / 1000) + 's');
+    return setTimeout(function () { done(null, cached.stream); }, 0);
+  }
+  ensureSession(function (err) {
+    tr.mark('sesión');
+    if (err) { return done(err); }
+
+    function getStreamAddr(cb) {
+      var fresh = catalogLicense(channelCode);
+      if (fresh) {
+        tr.mark('licencia', 'del catálogo, edad ' + Math.round(fresh.ageMs / 1000) + 's');
+        return cb(null, fresh.address);
+      }
+      var before = liveChannelCache[channelCode];
+      var why = before ? 'caducada (' + Math.round((Date.now() - before.at) / 1000) + 's)' : 'sin licencia guardada';
+      renewLiveLicense(channelCode, function (errR, address, note) {
+        if (errR) {
+          tr.mark('licencia', 'renovación FALLÓ (' + note + ', antes ' + why + ')');
+          return cb(errR);
+        }
+        if (address) {
+          tr.mark('licencia', 'renovada: ' + note + ', antes ' + why);
+          return cb(null, address);
+        }
+        /* El canal no aparece en el catálogo actual.  Último recurso: un único
+           startPlayLive (antes eran tres variantes que fallaban siempre). */
+        call('v4/startPlayLive', { channelCode: channelCode, type: '1' }, ticket.opts, function (err2, play) {
+          tr.mark('licencia', note + '; startPlayLive como último recurso' + (err2 ? ' FALLÓ' : ''));
+          if (err2) {
+            if (err2.httpStatus === 429) { return cb(err2); }
+            return cb(err2.portalCode === 'portal100004' ? liveUnavailableError(err2) : err2);
+          }
+          var addr = authorizedAddress(play);
+          if (!addr) { return cb(liveUnavailableError()); }
+          cb(null, addr);
+        });
+      });
+    }
+
+    getStreamAddr(function (err2, addr) {
+      if (err2) { return done(err2); }
+      var playCode = addr.playCode || channelCode;
+      var license = addr.license;
+
+      var bean = slbBean();
+      bean.liveCodeList = ['masnew_live'];
+      var slbPaths = ['v15/getSlbInfo', 'v14/getSlbInfo'];
+      var slbIndex = 0;
+
+      function trySlb(lastSlbErr) {
+        if (slbIndex >= slbPaths.length) {
+          return done(new Error('el portal no expuso CDN de vivo'));
+        }
+        var slbPath = slbPaths[slbIndex++];
+        call(slbPath, bean, ticket.opts, function (err3, slb) {
+          tr.mark('slbPortal', slbPath + (err3 ? ' FALLÓ' : ''));
+          if (err3) { if (err3.httpStatus === 429 || err3.superseded) return done(err3); return trySlb(err3); }
+          var resolvers = ((slb && slb.cdn_list) || []).filter(function (cdn) {
+            return cdn && cdn.tag === 'live' && String(cdn.cdn_type) === '1' && trim(cdn.main_addr);
+          });
+          if (resolvers.length) return lookupLiveSlb(resolvers, playCode, license, function (error, stream) {
+            tr.mark('slbV9', resolvers.length + ' resolutor(es)' + (error ? ' FALLÓ' : ''));
+            if (error) {
+              // Some portal configurations advertise a resolver without its live route.
+              // Only use a separate legacy CDN explicitly supplied by the portal.
+              var legacy = liveCdnsOf(slb);
+              if (error.httpStatus === 404 && legacy.length) return useCdns(legacy);
+              return done(error);
+            }
+            stream.name = text(addr.name || (liveChannelCache[channelCode] && liveChannelCache[channelCode].channel.name) || channelCode);
+            // Live URLs can expire quickly; obtain a fresh resolution when changing channels.
+            done(null, stream);
+          }, tr);
+          var liveCdns = liveCdnsOf(slb);
+          if (!liveCdns.length) { return trySlb(new Error('CDN de vivo vacía')); }
+          useCdns(liveCdns);
+        });
+      }
+
+      function useCdns(liveCdns) {
+        tr.mark('caminoAntiguo', 'URL de CDN construida a mano');
+        var chosen = liveCdns[0];
+        var liveUrl = 'http://' + chosen.cflHost + '/live/' + playCode + '.m3u8';
+        var tokenMatch = chosen.authBase.match(/token=([0-9a-fA-F]{32})/);
+        var token = tokenMatch ? tokenMatch[1] : '';
+        var moment = Math.floor(Date.now());
+        var sign2 = signO3(token, moment);
+        var authHeader = chosen.authBase + '&sign2_method=sign_o3&instance=0&start_moment=' + moment + '&sign2=' + sign2;
+        var backupUrls = [];
+        for (var b = 1; b < liveCdns.length; b++) {
+          backupUrls.push('http://' + liveCdns[b].cflHost + '/live/' + playCode + '.m3u8');
+        }
+        var stream = {
+          url: liveUrl,
+          backupUrls: backupUrls,
+          mime: 'application/x-mpegurl',
+          headers: {
+            'Content-Auth': authHeader,
+            'Content-License': license,
+            'User-Agent': UA_CDN,
+            'App': APP_ID,
+            'App-Version': APK_VERSION,
+            'X-Buffer': '0'
+          },
+          name: text((addr && addr.name) || (liveChannelCache[channelCode] && liveChannelCache[channelCode].channel && liveChannelCache[channelCode].channel.name) || channelCode)
+        };
+        liveResolveCache[channelCode] = { at: Date.now(), stream: stream };
+        done(null, stream);
+      }
+
+      trySlb(null);
+    });
+  });
+}
+
 module.exports = {
+  loginAccount: loginAccount,
+  logoutAccount: logoutAccount,
+  accountStatus: accountStatus,
+  accountSnapshot: accountSnapshot,
+  restoreAccount: restoreAccount,
+  setAccountListener: setAccountListener,
+  setAccountRemembered: setAccountRemembered,
+  rangerCodec: rangerCodec,
   home: home,
   search: search,
   detail: detail,
   mediaInfo: mediaInfo,
+  audioInfo: audioInfo,
   resolve: resolve,
   getLiveChannels: getLiveChannels,
   getLiveCategories: getLiveCategories,
   resolveLive: resolveLive,
+  invalidateLive: invalidateLive,
   fetchM3u: fetchM3u,
   parseM3u: parseM3u,
   call: call,
   post: post,
   ensureSession: ensureSession,
-  setManualSession: setManualSession,
-  setKinoBearer: setKinoBearer,
   session: session,
-  seedStatus: function () {
-    var e,
-      r = 0;
-    for (e in deadSeeds)
-      Object.prototype.hasOwnProperty.call(deadSeeds, e) &&
-        Date.now() - deadSeeds[e] < DEAD_SEED_MS &&
-        r++;
-    return {
-      pool: usableSeeds().length,
-      total: seedPool.length,
-      freshAt: seedsAt,
-      usingSeed: !!session.usesSeed,
-      dead: r,
-      url: SEED_URL,
-      lastError: lastSeedError,
-    };
-  },
   constants: {
     APP_ID: APP_ID,
     APK_VERSION: APK_VERSION,
     UA_CDN: UA_CDN,
     FIXED_MAC: FIXED_MAC,
     ROOT_CODES: ROOT_CODES,
-    HOSTS: HOSTS,
-  },
+    HOSTS: HOSTS
+  }
 };

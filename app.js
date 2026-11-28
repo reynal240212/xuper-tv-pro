@@ -1831,8 +1831,28 @@
     }
   }
 
+  function getConfiguredApiBase() {
+    try {
+      const qApi = new URLSearchParams(window.location.search).get("api");
+      if (qApi && /^https?:\/\//i.test(qApi)) {
+        const clean = qApi.replace(/\/+$/, "");
+        localStorage.setItem("xuper_api_base", clean);
+        return clean;
+      }
+      if (window.XUPER_API_BASE && /^https?:\/\//i.test(window.XUPER_API_BASE)) {
+        return String(window.XUPER_API_BASE).replace(/\/+$/, "");
+      }
+      const saved = localStorage.getItem("xuper_api_base");
+      if (saved && /^https?:\/\//i.test(saved)) return saved.replace(/\/+$/, "");
+    } catch (e) {}
+    return "";
+  }
+
   async function callLocalXuperService(method, payload) {
-    const endpoints = ["/api/service", "http://127.0.0.1:8080/api/service", "http://localhost:8080/api/service"];
+    const customBase = getConfiguredApiBase();
+    const endpoints = [];
+    if (customBase) endpoints.push(`${customBase}/api/service`);
+    endpoints.push("/api/service", "http://127.0.0.1:8080/api/service", "http://localhost:8080/api/service");
     let lastError = null;
 
     for (const url of endpoints) {
