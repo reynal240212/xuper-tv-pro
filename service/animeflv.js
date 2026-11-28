@@ -61,33 +61,69 @@ function parseDirectoryCards(html) {
   return items;
 }
 
+var ANIME_GENRE_SLUGS = [
+  { slug: "accion", label: "Acción" },
+  { slug: "aventura", label: "Aventura" },
+  { slug: "comedia", label: "Comedia" },
+  { slug: "drama", label: "Drama" },
+  { slug: "fantasia", label: "Fantasía" },
+  { slug: "romance", label: "Romance" },
+  { slug: "shonen", label: "Shonen" },
+  { slug: "seinen", label: "Seinen" },
+  { slug: "deportes", label: "Deportes" },
+  { slug: "sobrenatural", label: "Sobrenatural" },
+  { slug: "ciencia-ficcion", label: "Ciencia Ficción" },
+  { slug: "terror", label: "Terror" }
+];
+
 async function getCatalog(pages) {
   var count = Math.max(1, Math.min(6, Number(pages) || 4));
   if (catalogCache.items && Date.now() - catalogCache.at < 15 * 60 * 1000) {
     return catalogCache.items;
   }
-  var urls = [];
+  var dirUrls = [];
   for (var p = 1; p <= count; p++) {
-    urls.push(p === 1 ? "https://animeflv.or.at/anime/" : "https://animeflv.or.at/anime/page/" + p + "/");
+    dirUrls.push(p === 1 ? "https://animeflv.or.at/anime/" : "https://animeflv.or.at/anime/page/" + p + "/");
   }
-  var htmls = await Promise.all(
-    urls.map(function (u) {
-      return fetchText(u).catch(function () {
-        return "";
-      });
-    })
-  );
-  var all = [];
-  var seen = new Set();
-  htmls.forEach(function (h) {
-    if (!h) return;
-    parseDirectoryCards(h).forEach(function (it) {
-      if (!seen.has(it.slug)) {
-        seen.add(it.slug);
-        all.push(it);
-      }
-    });
+  var genreFetches = ANIME_GENRE_SLUGS.map(function (g) {
+    return fetchText("https://animeflv.or.at/genre/" + g.slug + "/")
+      .then(function (h) { return { label: g.label, html: h }; })
+      .catch(function () { return { label: g.label, html: "" }; });
   });
+  var dirFetches = dirUrls.map(function (u) {
+    return fetchText(u).catch(function () { return ""; });
+  });
+
+  var results = await Promise.all([Promise.all(dirFetches), Promise.all(genreFetches)]);
+  var dirHtmls = results[0];
+  var genreResults = results[1];
+
+  var bySlug = new Map();
+  var upsert = function (it, genreLabel) {
+    var existing = bySlug.get(it.slug);
+    if (!existing) {
+      it.genres = genreLabel ? [genreLabel] : ["Anime"];
+      bySlug.set(it.slug, it);
+    } else if (genreLabel && existing.genres.indexOf(genreLabel) === -1) {
+      if (existing.genres.length === 1 && existing.genres[0] === "Anime") {
+        existing.genres = [genreLabel];
+      } else {
+        existing.genres.push(genreLabel);
+      }
+    }
+  };
+
+  dirHtmls.forEach(function (h) {
+    if (!h) return;
+    parseDirectoryCards(h).forEach(function (it) { upsert(it, null); });
+  });
+
+  genreResults.forEach(function (gr) {
+    if (!gr.html) return;
+    parseDirectoryCards(gr.html).forEach(function (it) { upsert(it, gr.label); });
+  });
+
+  var all = Array.from(bySlug.values());
   if (all.length > 0) {
     catalogCache = { items: all, at: Date.now() };
   }
