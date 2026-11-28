@@ -2618,3 +2618,160 @@ body[data-section="sports"] {
     left: 0;
   }
 }
+
+
+/* ==========================================================================
+   RESPONSIVE REAL PARA CELULAR Y TABLET (CLASES EXACTAS .xuper-*)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .xuper-sidebar {
+    width: 170px;
+    min-width: 170px;
+  }
+  .bento-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  .xuper-card.card-hero,
+  .xuper-card.card-wide,
+  .xuper-card.card-poster {
+    grid-column: span 1 !important;
+  }
+  .live-tv-panel {
+    grid-template-columns: 1fr !important;
+    overflow-y: auto !important;
+  }
+}
+
+@media (max-width: 640px) {
+  html, body {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  .xuper-shell {
+    height: auto !important;
+    min-height: 100vh !important;
+    padding: 8px 10px 76px !important;
+  }
+  .xuper-topbar {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    gap: 8px !important;
+    padding: 10px !important;
+  }
+  .topbar-brand,
+  .brand-block {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .topbar-search,
+  .search-box-wrap {
+    order: 3;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .topbar-actions {
+    gap: 6px !important;
+  }
+  .xuper-main {
+    flex-direction: column !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  .xuper-sidebar {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    height: 62px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 4px 8px !important;
+    gap: 4px !important;
+    z-index: 95 !important;
+    background: rgba(8, 15, 40, 0.97) !important;
+    backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(141, 160, 188, 0.25) !important;
+    border-right: none !important;
+  }
+  .side-item {
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    padding: 6px 10px !important;
+    gap: 2px !important;
+    min-width: 64px !important;
+  }
+  .side-label {
+    font-size: 0.68rem !important;
+    white-space: nowrap;
+  }
+  .side-count {
+    display: none !important;
+  }
+  .xuper-content {
+    overflow: visible !important;
+    height: auto !important;
+    padding: 8px 0 12px !important;
+  }
+  .section-meta-bar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+  }
+  .organizer-controls {
+    width: 100%;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .sort-pills {
+    display: none !important;
+  }
+  .bento-grid,
+  .bento-grid.is-uniform {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .xuper-card,
+  .xuper-card.card-hero,
+  .xuper-card.card-wide,
+  .xuper-card.card-poster {
+    grid-column: span 1 !important;
+    min-height: 220px !important;
+  }
+  #home-hero {
+    min-height: 190px !important;
+    padding: 14px !important;
+  }
+  .home-hero-title {
+    font-size: 1.25rem !important;
+  }
+  .live-preview-stage {
+    min-height: 210px !important;
+  }
+  .live-tv-right {
+    max-height: 360px !important;
+  }
+  .player-osd {
+    padding: 12px !important;
+  }
+  .osd-controls {
+    gap: 6px !important;
+  }
+  .player-icon-btn {
+    min-width: 36px !important;
+    height: 36px !important;
+    padding: 0 8px !important;
+  }
+  .osd-help {
+    display: none !important;
+  }
+}
