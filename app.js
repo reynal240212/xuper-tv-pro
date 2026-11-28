@@ -887,7 +887,8 @@
         });
     }
 
-    await loadLiveCategoryChannels(state.activeLiveCatId || 76182);
+    const isRemoteHttps = location.protocol === "https:" && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
+    await loadLiveCategoryChannels(state.activeLiveCatId || (isRemoteHttps ? "m3u_tdt" : 76182));
   }
 
   function renderLiveCategoriesBar() {
