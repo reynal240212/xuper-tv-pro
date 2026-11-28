@@ -315,34 +315,41 @@
     </div>
   </div>
 
-  <!-- MODAL DE FICHA DE DETALLE (PELÍCULAS Y SERIES) -->
+  <!-- MODAL DE FICHA DE DETALLE ESTILO NETFLIX (PELÍCULAS Y SERIES) -->
   <div id="detail-modal" class="modal-overlay hidden" aria-hidden="true">
-    <div class="detail-box">
-      <div class="detail-hero">
-        <img id="detail-poster" class="detail-poster" src="" alt="" />
-        <div class="detail-info">
+    <div class="detail-box detail-nf-box">
+      <div class="detail-nf-hero">
+        <img id="detail-poster" class="detail-poster detail-nf-backdrop" src="" alt="" />
+        <div class="detail-nf-scrim"></div>
+        <button type="button" class="detail-nf-close focusable" data-zone="detail" data-index="2" data-action="close-detail-modal" title="Cerrar" aria-label="Cerrar">
+          <svg class="ui-svg" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+        <div class="detail-nf-hero-content">
+          <h2 id="detail-title" class="detail-nf-title">Título</h2>
+          <div class="detail-actions detail-nf-actions">
+            <button type="button" id="btn-detail-play" class="player-btn detail-nf-play focusable" data-zone="detail" data-index="0" data-action="play-detail-item">
+              ▶ Reproducir
+            </button>
+            <button type="button" id="btn-detail-fav" class="detail-nf-circle-btn focusable" data-zone="detail" data-index="1" data-action="fav-detail-item" title="Agregar a Favoritos" aria-label="Favorito">
+              +
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-nf-body">
+        <div class="detail-nf-left">
           <div class="detail-badges">
             <span id="detail-kind-badge" class="chip-vod">PELÍCULA</span>
             <span id="detail-score-badge" class="chip-score">8.0</span>
-            <span id="detail-duration-badge" class="chip-type">02:00:00</span>
+            <span id="detail-duration-badge" class="chip-type">FULL HD</span>
           </div>
-          <h2 id="detail-title">Título</h2>
-          <p id="detail-genres" class="detail-genres-text">Acción • Aventura</p>
-          <p id="detail-cast" class="detail-meta-line"><strong>Reparto:</strong> -</p>
-          <p id="detail-director" class="detail-meta-line"><strong>Director:</strong> -</p>
           <p id="detail-synopsis" class="detail-synopsis-text">Sinopsis...</p>
-
-          <div class="detail-actions">
-            <button type="button" id="btn-detail-play" class="player-btn player-btn-orange focusable" data-zone="detail" data-index="0" data-action="play-detail-item">
-              Reproducir Ahora
-            </button>
-            <button type="button" id="btn-detail-fav" class="player-btn focusable" data-zone="detail" data-index="1" data-action="fav-detail-item">
-              Favorito
-            </button>
-            <button type="button" class="player-btn player-btn-danger focusable" data-zone="detail" data-index="2" data-action="close-detail-modal">
-              Volver
-            </button>
-          </div>
+        </div>
+        <div class="detail-nf-right">
+          <p id="detail-cast" class="detail-meta-line"><strong>Elenco:</strong> -</p>
+          <p id="detail-director" class="detail-meta-line"><strong>Director:</strong> -</p>
+          <p id="detail-genres" class="detail-genres-text">Acción • Aventura</p>
         </div>
       </div>
 
@@ -350,6 +357,12 @@
       <div id="detail-episodes-section" class="detail-episodes-section hidden">
         <div class="detail-seasons-bar" id="detail-seasons-bar"></div>
         <div class="detail-episodes-grid" id="detail-episodes-grid"></div>
+      </div>
+
+      <!-- Títulos Similares / Colección -->
+      <div id="detail-related-section" class="detail-related-section hidden">
+        <h3 class="detail-related-heading">Más títulos similares</h3>
+        <div id="detail-related-grid" class="detail-related-grid"></div>
       </div>
     </div>
   </div>

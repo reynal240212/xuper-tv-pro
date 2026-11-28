@@ -3111,3 +3111,250 @@ body[data-section="sports"] {
     min-height: 198px !important;
   }
 }
+
+
+/* ==========================================================================
+   MODAL DE DETALLE ESTILO NETFLIX (CON COLORES XUPER TV PRO)
+   ========================================================================== */
+.detail-nf-box {
+  width: min(880px, 95vw) !important;
+  max-height: 92vh !important;
+  padding: 0 !important;
+  overflow-y: auto !important;
+  background: #0e1736 !important;
+  border: 1px solid rgba(141, 160, 188, 0.22) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85) !important;
+}
+
+.detail-nf-hero {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  overflow: hidden;
+  background: #080f28;
+}
+
+.detail-nf-backdrop {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 22% !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
+
+.detail-nf-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(14, 23, 54, 0.92) 0%, rgba(14, 23, 54, 0.4) 55%, transparent 100%),
+    linear-gradient(0deg, #0e1736 0%, rgba(14, 23, 54, 0.5) 38%, transparent 75%);
+}
+
+.detail-nf-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 4;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(8, 15, 40, 0.85);
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detail-nf-close:hover {
+  background: var(--xuper-orange);
+}
+
+.detail-nf-hero-content {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 24px;
+  z-index: 3;
+}
+
+.detail-nf-title {
+  font-size: 2.2rem !important;
+  font-weight: 900 !important;
+  color: #ffffff !important;
+  margin: 0 0 14px 0 !important;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+}
+
+.detail-nf-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.detail-nf-play {
+  background: #ffffff !important;
+  color: #080f28 !important;
+  font-weight: 900 !important;
+  padding: 10px 24px !important;
+  border-radius: 8px !important;
+  border: none !important;
+}
+
+.detail-nf-play:hover {
+  background: var(--cuevana-gold) !important;
+  color: #080f28 !important;
+}
+
+.detail-nf-circle-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(8, 15, 40, 0.65);
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detail-nf-circle-btn.is-fav {
+  border-color: var(--cuevana-gold);
+  color: var(--cuevana-gold);
+}
+
+.detail-nf-body {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 24px;
+  padding: 18px 28px 22px;
+}
+
+.detail-nf-left .detail-badges {
+  margin-bottom: 12px;
+}
+
+.detail-nf-right p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  line-height: 1.45;
+}
+
+.detail-nf-right strong {
+  color: var(--text-white);
+}
+
+.detail-episodes-section,
+.detail-related-section {
+  padding: 6px 28px 24px;
+}
+
+.detail-related-heading {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text-white);
+  margin-bottom: 14px;
+}
+
+.detail-related-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.detail-related-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: #141a32;
+  border: 1px solid rgba(141, 160, 188, 0.14);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.detail-related-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--xuper-orange);
+}
+
+.detail-related-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-size: cover;
+  background-position: center;
+  background-color: #080f28;
+}
+
+.detail-related-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(8, 15, 40, 0.86);
+  color: var(--cuevana-gold);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.detail-related-meta {
+  padding: 10px 12px;
+}
+
+.detail-related-meta strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--text-white);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail-related-meta p {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .detail-nf-hero {
+    height: 230px;
+  }
+  .detail-nf-hero-content {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+  }
+  .detail-nf-title {
+    font-size: 1.4rem !important;
+  }
+  .detail-nf-body {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .detail-episodes-section,
+  .detail-related-section {
+    padding: 6px 16px 18px;
+  }
+  .detail-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}

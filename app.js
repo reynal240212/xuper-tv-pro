@@ -1978,19 +1978,22 @@
     state.detailGlobalIndex = globalIndex;
     state.detailSeasons = [];
 
-    dom.detailPoster.src = item.poster || item.backdrop || "";
+    dom.detailPoster.src = item.backdrop || item.poster || "";
     dom.detailKindBadge.textContent = (item.kind || "PELÍCULA").toUpperCase();
     dom.detailScoreBadge.textContent = `${item.score || "8.0"}`;
     dom.detailDurationBadge.textContent = item.duration || (item.isSeries ? "SERIE HD" : "FULL HD");
     dom.detailTitle.textContent = item.name;
-    dom.detailGenres.textContent = Array.isArray(item.genres) ? item.genres.join(" • ") : item.group || "Estreno";
-    dom.detailCast.innerHTML = `<strong>Reparto:</strong> ${escapeHtml(item.actors || "No especificado")}`;
+    dom.detailGenres.innerHTML = `<strong>Géneros:</strong> ${escapeHtml(Array.isArray(item.genres) ? item.genres.join(", ") : item.group || "Estreno")}`;
+    dom.detailCast.innerHTML = `<strong>Elenco:</strong> ${escapeHtml(item.actors || "No especificado")}`;
     dom.detailDirector.innerHTML = `<strong>Director:</strong> ${escapeHtml(item.director || "No especificado")}`;
     dom.detailSynopsis.textContent = item.synopsis || "Sin descripción disponible.";
 
     const isFav = state.favorites.includes(item.id);
-    dom.btnDetailFav.textContent = isFav ? "En Favoritos" : "Favorito";
-    dom.btnDetailPlay.textContent = item.isSeries ? "▶ Reproducir Episodio 1" : "▶ Reproducir Película";
+    dom.btnDetailFav.textContent = isFav ? "✓" : "+";
+    dom.btnDetailFav.classList.toggle("is-fav", isFav);
+    dom.btnDetailPlay.textContent = item.isSeries ? "▶ Reproducir Ep. 1" : "▶ Reproducir";
+
+    renderDetailRelatedTitles(item);
 
     dom.detailEpisodesSection.classList.add("hidden");
     dom.detailSeasonsBar.innerHTML = "";
@@ -2051,6 +2054,53 @@
         dom.detailEpisodesGrid.innerHTML = `<span style="color:#9ca3af;">Inicia el servidor local para listar todos los episodios.</span>`;
       }
     }
+  }
+
+  function renderDetailRelatedTitles(item) {
+    const sec = document.getElementById("detail-related-section");
+    const grid = document.getElementById("detail-related-grid");
+    if (!sec || !grid) return;
+    grid.innerHTML = "";
+
+    const itemGenres = new Set(Array.isArray(item.genres) ? item.genres : []);
+    const candidates = state.allChannels
+      .filter((c) => c && c.id !== item.id && c.isVod && (c.poster || c.backdrop))
+      .map((c) => {
+        const gs = Array.isArray(c.genres) ? c.genres : [];
+        let overlap = gs.filter((g) => itemGenres.has(g)).length;
+        if (c.section === item.section) overlap += 1;
+        return { ch: c, score: overlap };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6);
+
+    if (candidates.length === 0) {
+      sec.classList.add("hidden");
+      return;
+    }
+
+    candidates.forEach(({ ch }) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "detail-related-card";
+      const thumb = ch.backdrop || ch.poster || "";
+      card.innerHTML = `
+        <div class="detail-related-thumb" style="background-image:url('${escapeHtml(thumb)}')">
+          <span class="detail-related-badge">${escapeHtml(ch.year || (ch.isSeries ? "SERIE" : "HD"))}</span>
+        </div>
+        <div class="detail-related-meta">
+          <strong>${escapeHtml(ch.name)}</strong>
+          <p>${escapeHtml((ch.synopsis || ch.group || "").slice(0, 88))}</p>
+        </div>
+      `;
+      card.addEventListener("click", () => {
+        const gIdx = state.filteredChannels.indexOf(ch);
+        openDetailModal(ch, gIdx >= 0 ? gIdx : state.detailGlobalIndex);
+      });
+      grid.appendChild(card);
+    });
+    sec.classList.remove("hidden");
   }
 
   async function renderDetailSeasons(seasonIdx) {
@@ -2733,7 +2783,8 @@
       if (state.detailItem) {
         toggleChannelFavorite(state.detailItem.id);
         const isFav = state.favorites.includes(state.detailItem.id);
-        dom.btnDetailFav.textContent = isFav ? "En Favoritos" : "Favorito";
+        dom.btnDetailFav.textContent = isFav ? "✓" : "+";
+        dom.btnDetailFav.classList.toggle("is-fav", isFav);
         renderCurrentBentoPage();
       }
     } else if (action === "close-detail-modal") {
