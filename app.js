@@ -1984,7 +1984,16 @@
       try {
         vid.pause();
         vid.removeAttribute("src");
-        vid.load();
+        vid.ontimeupdate = () => {
+        if (seq !== detailPreviewSeq) return;
+        if (vid.currentTime >= 45) {
+          stopDetailHeroPreview();
+        }
+      };
+      vid.onended = () => {
+        if (seq === detailPreviewSeq) stopDetailHeroPreview();
+      };
+      vid.load();
       } catch (e) {}
       vid.classList.add("hidden");
     }
@@ -2050,6 +2059,15 @@
             setDetailPreviewMuteIcon(vid.muted);
           };
         }
+      };
+      vid.ontimeupdate = () => {
+        if (seq !== detailPreviewSeq) return;
+        if (vid.currentTime >= 45) {
+          stopDetailHeroPreview();
+        }
+      };
+      vid.onended = () => {
+        if (seq === detailPreviewSeq) stopDetailHeroPreview();
       };
       vid.load();
       const p = vid.play();
