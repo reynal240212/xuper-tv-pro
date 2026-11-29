@@ -3473,21 +3473,38 @@ body[data-section="sports"] {
 @media (min-width: 641px) {
   .xuper-sidebar {
     background: transparent !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
-    padding: 0 4px !important;
-    height: 44px !important;
-    gap: 4px !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 0 12px !important;
+    height: 48px !important;
+    gap: 8px !important;
   }
 
   .xuper-sidebar .side-item {
     border: none !important;
     border-bottom: 2px solid transparent !important;
     border-radius: 0 !important;
-    padding: 8px 14px !important;
+    padding: 8px 12px !important;
+    width: auto !important;
+    min-width: auto !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
     background: transparent !important;
     color: #a1a1aa !important;
     font-weight: 600 !important;
     box-shadow: none !important;
+  }
+
+  .xuper-sidebar .side-label {
+    white-space: nowrap !important;
+  }
+
+  .xuper-sidebar .side-icon {
+    width: 16px !important;
+    height: 16px !important;
+    flex-shrink: 0 !important;
   }
 
   .xuper-sidebar .side-item:hover {
