@@ -25,6 +25,7 @@ var https = require('https');
 var http = require('http');
 var url = require('url');
 var dnsx = require('./dnsx');
+var upstream = require('./upstream');
 var rangerCodec = require('./ranger-protocol').create(liveDigestHex);
 var rangerSlb = require('./ranger-slb');
 var nfAccountProtocol = require('./nf-protocol');
@@ -431,6 +432,9 @@ function post(path, body, done) {
     dnsx.prepare(baseOptions, function (prepErr, options) {
       if (settled) { return; }
       if (prepErr) { return nextHost(prepErr); }
+      if (upstream && upstream.enabled && upstream.enabled()) {
+        options.agent = upstream.agentFor(true, options.hostname || options.host, options.port || 443);
+      }
 
       var req = https.request(options, function (res) {
         var chunks = [];
