@@ -30,11 +30,17 @@ var magis = loadModule("./magis"),
   sportsAgenda = loadModule("./sports-agenda"),
   liveLogRing = [];
 try {
-  var savedProxy = JSON.parse(fs.readFileSync("/tmp/xuper-proxy.json", "utf8"));
-  savedProxy &&
-    savedProxy.url &&
-    upstream &&
-    upstream.configure(savedProxy.url);
+  var envProxy = String(process.env.XUPER_UPSTREAM_PROXY || "").trim();
+  if (envProxy && upstream) {
+    upstream.configure(envProxy);
+    console.log("[xuper-service] upstream proxy from env: " + envProxy.replace(/\/\/[^@]+@/, "//***@"));
+  } else {
+    var savedProxy = JSON.parse(fs.readFileSync("/tmp/xuper-proxy.json", "utf8"));
+    savedProxy &&
+      savedProxy.url &&
+      upstream &&
+      upstream.configure(savedProxy.url);
+  }
 } catch (e) {}
 try {
   var httpsMod = require("https"),
