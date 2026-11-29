@@ -1336,3 +1336,160 @@
   background: #007aff;
   border-color: #007aff;
 }
+
+
+/* ── Full Netflix Layout with Xuper TV Pro Colors (#09090b + #007aff + #edb709) ─ */
+.xuper-shell {
+  background: #09090b !important;
+}
+
+.xuper-topbar {
+  background: linear-gradient(180deg, rgba(9, 9, 11, 0.94) 0%, rgba(9, 9, 11, 0.72) 100%) !important;
+  border-bottom: none !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.25s ease;
+}
+
+.xuper-sidebar {
+  background: linear-gradient(180deg, rgba(9, 9, 11, 0.72) 0%, rgba(9, 9, 11, 0.35) 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.25s ease;
+}
+
+.xuper-shell.is-scrolled .xuper-topbar,
+.xuper-shell.is-scrolled .xuper-sidebar {
+  background: rgba(9, 9, 11, 0.96) !important;
+}
+
+/* En Destacados (Home), ocultar barra de título y filtros para que el Hero Billboard luzca limpio estilo Netflix */
+body[data-section="featured"] .content-header {
+  display: none !important;
+}
+
+body[data-section="featured"] #filter-bar {
+  display: none !important;
+}
+
+@media (min-width: 641px) {
+  .home-hero {
+    margin: -18px -28px 0 -28px !important;
+    border-radius: 0 !important;
+    border: none !important;
+    height: 500px !important;
+    min-height: 500px !important;
+  }
+
+  .home-hero-scrim {
+    background:
+      linear-gradient(90deg, rgba(9, 9, 11, 0.94) 0%, rgba(9, 9, 11, 0.62) 44%, rgba(9, 9, 11, 0.15) 100%),
+      linear-gradient(0deg, #09090b 0%, rgba(9, 9, 11, 0.72) 24%, transparent 62%) !important;
+  }
+
+  .home-hero-content {
+    left: 44px !important;
+    bottom: 84px !important;
+    max-width: 560px !important;
+  }
+
+  .home-hero-title {
+    font-size: clamp(2rem, 3.4vw, 3.1rem) !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.02em;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+  }
+
+  .home-hero-synopsis {
+    font-size: 1rem !important;
+    color: rgba(244, 244, 245, 0.88) !important;
+    line-height: 1.45 !important;
+  }
+
+  .home-hero-play {
+    background: #ffffff !important;
+    color: #09090b !important;
+    border-radius: 6px !important;
+    padding: 11px 24px !important;
+    font-weight: 800 !important;
+  }
+
+  .home-hero-play:hover {
+    background: rgba(255, 255, 255, 0.84) !important;
+  }
+
+  .home-hero-info {
+    background: rgba(109, 109, 110, 0.55) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 6px !important;
+    padding: 11px 22px !important;
+    font-weight: 700 !important;
+    backdrop-filter: blur(8px);
+  }
+
+  .home-hero-info:hover {
+    background: rgba(109, 109, 110, 0.35) !important;
+  }
+
+  /* Montar suavemente la primera fila sobre el degradado del Hero Billboard */
+  body[data-section="featured"] #home-hero:not(.hidden) + #netflix-rows {
+    margin-top: -54px !important;
+    position: relative;
+    z-index: 5;
+  }
+
+  /* Flechas laterales translúcidas estilo Netflix al pasar el mouse sobre la fila */
+  .netflix-row {
+    position: relative;
+  }
+
+  .netflix-row-arrows {
+    position: static !important;
+  }
+
+  .netflix-scroll-btn {
+    position: absolute !important;
+    top: 42px;
+    bottom: 14px;
+    width: 44px !important;
+    height: auto !important;
+    border-radius: 8px !important;
+    background: rgba(9, 9, 11, 0.68) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+    font-size: 1.15rem !important;
+    z-index: 12;
+    opacity: 0;
+    transition: opacity 0.2s ease, background 0.2s ease;
+  }
+
+  .netflix-scroll-btn[data-dir="-1"] {
+    left: 0;
+  }
+
+  .netflix-scroll-btn[data-dir="1"] {
+    right: 0;
+  }
+
+  .netflix-row:hover .netflix-scroll-btn,
+  .netflix-scroll-btn:focus {
+    opacity: 1;
+  }
+
+  .netflix-scroll-btn:hover {
+    background: rgba(0, 122, 255, 0.85) !important;
+  }
+
+  .netflix-card {
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s ease !important;
+  }
+
+  .netflix-card:hover,
+  .netflix-card:focus {
+    transform: scale(1.07) !important;
+    z-index: 10 !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.88), 0 0 0 2px #007aff !important;
+  }
+}

@@ -491,6 +491,13 @@
       .replace(/'/g, "&#039;");
   }
 
+  if (dom.contentScroll) {
+    dom.contentScroll.addEventListener("scroll", () => {
+      const shell = document.getElementById("app-container");
+      if (shell) shell.classList.toggle("is-scrolled", dom.contentScroll.scrollTop > 20);
+    }, { passive: true });
+  }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initApp);
   } else {
