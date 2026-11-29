@@ -1955,7 +1955,7 @@
     endpoints.push(
       "/api/service",
       "http://192.168.101.5:8080/api/service",
-      "https://reviewed-philadelphia-accent-applied.trycloudflare.com/api/service",
+      "https://furthermore-exhibit-corporation-grades.trycloudflare.com/api/service",
       "http://127.0.0.1:8080/api/service",
       "http://localhost:8080/api/service"
     );
