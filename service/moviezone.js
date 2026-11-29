@@ -31,6 +31,27 @@ var setCache = function (key, val) {
 };
 
 var fetchText = function (targetUrl, headers, cb) {
+  if (typeof fetch === "function") {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var tmr = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    var fHeaders = Object.assign({
+      "User-Agent": USER_AGENT,
+      "Accept": "text/html,application/json,*/*",
+      "Accept-Language": "es-ES,es;q=0.9,en;q=0.8"
+    }, headers || {});
+    fetch(targetUrl, { headers: fHeaders, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) {
+        return r.text().then(function (body) {
+          if (tmr) clearTimeout(tmr);
+          cb(null, r.status, body);
+        });
+      })
+      .catch(function (err) {
+        if (tmr) clearTimeout(tmr);
+        cb(err);
+      });
+    return;
+  }
   var parsed = url.parse(targetUrl);
   var isHttps = "https:" === parsed.protocol;
   var mod = isHttps ? https : http;
@@ -127,7 +148,7 @@ var fetchJson = function (targetUrl, headers, cb) {
 
 var unpackDeanEdwards = function (html) {
   if (!html) return null;
-  var m = html.match(/eval\(function\(p,a,c,k,e,d\)[\s\S]+?\.split\('\|'\)\)\)/);
+  var m = html.match(/eval\(function\(p,a,c,k,e,d\)[\s\S]+?\.split\(['"]\|['"]\)[\s\S]{0,20}?\)\)/);
   if (!m) return null;
   try {
     var fnBody = m[0].replace(/^eval/, "return ");
