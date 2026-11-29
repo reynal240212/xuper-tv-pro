@@ -1496,3 +1496,186 @@ body[data-section="featured"] #filter-bar {
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.88), 0 0 0 2px #007aff !important;
   }
 }
+
+
+/* ── Mobile Netflix Polish (<= 640px) ─────────────────────────────────────── */
+@media (max-width: 640px) {
+  body,
+  .xuper-shell,
+  .xuper-body,
+  .xuper-content {
+    background: #09090b !important;
+    background-image: none !important;
+  }
+
+  .xuper-topbar {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    background: #09090b !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+
+  .topbar-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .search-box-wrap {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .topbar-search {
+    width: 100% !important;
+    height: 36px !important;
+    font-size: 0.84rem !important;
+    padding-left: 32px !important;
+  }
+
+  .pill-btn,
+  .icon-circle-btn {
+    height: 36px !important;
+    padding: 0 10px !important;
+    white-space: nowrap !important;
+    font-size: 0.78rem !important;
+    flex-shrink: 0 !important;
+  }
+
+  .topbar-clock {
+    display: none !important;
+  }
+
+  .xuper-content {
+    padding: 10px 12px 84px 12px !important;
+  }
+
+  .section-meta-bar {
+    margin-bottom: 8px !important;
+  }
+
+  #filter-bar {
+    position: relative !important;
+    z-index: 6 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 8px !important;
+    padding: 4px 0 10px 0 !important;
+    margin: 0 0 8px 0 !important;
+    scrollbar-width: none;
+  }
+
+  #filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cat-dd-trigger {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    padding: 6px 12px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .home-hero {
+    position: relative !important;
+    z-index: 1 !important;
+    margin: 0 0 16px 0 !important;
+    width: 100% !important;
+    height: 370px !important;
+    min-height: 370px !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    overflow: hidden !important;
+  }
+
+  .home-hero-content {
+    left: 14px !important;
+    right: 14px !important;
+    bottom: 14px !important;
+  }
+
+  .home-hero-title {
+    font-size: 1.35rem !important;
+    line-height: 1.15 !important;
+  }
+
+  .home-hero-synopsis {
+    font-size: 0.8rem !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .home-hero-play {
+    background: #ffffff !important;
+    color: #09090b !important;
+    border-radius: 6px !important;
+    padding: 8px 14px !important;
+    font-size: 0.84rem !important;
+    font-weight: 800 !important;
+  }
+
+  .home-hero-info {
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    border-radius: 6px !important;
+    padding: 8px 12px !important;
+    font-size: 0.84rem !important;
+  }
+
+  /* Bottom Navigation Bar estilo Netflix Mobile */
+  .xuper-sidebar {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    z-index: 60 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    gap: 4px !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) 8px !important;
+    background: rgba(9, 9, 11, 0.96) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-bottom: none !important;
+    scrollbar-width: none;
+  }
+
+  .xuper-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .xuper-sidebar .side-item {
+    flex: 0 0 auto !important;
+    min-width: 68px !important;
+    padding: 6px 10px !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    border: none !important;
+    color: #a1a1aa !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+  }
+
+  .xuper-sidebar .side-item.active-section {
+    background: rgba(0, 122, 255, 0.16) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(0, 122, 255, 0.45) !important;
+  }
+
+  .xuper-sidebar .side-label {
+    font-size: 0.68rem !important;
+  }
+
+  .xuper-sidebar .side-count {
+    display: none !important;
+  }
+}
