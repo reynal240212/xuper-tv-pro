@@ -23,10 +23,24 @@
       target.focus({ preventScroll: true });
 
       if (zoneName === "grid" || zoneName === "sidebar" || zoneName === "filters") {
-        target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+        const inlineMode = target.classList.contains("netflix-card") ? "center" : "nearest";
+        target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: inlineMode });
       }
     }
   }
+
+  document.addEventListener("backbutton", (e) => {
+    if (!dom.playerOverlay.classList.contains("hidden")) {
+      e.preventDefault();
+      closePlayer();
+    } else if (!dom.detailModal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeDetailModal();
+    } else if (dom.m3uModal && !dom.m3uModal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeM3uModal();
+    }
+  });
 
   function setupKeyboardNavigation() {
     window.addEventListener("keydown", (event) => {

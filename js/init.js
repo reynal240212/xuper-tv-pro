@@ -182,6 +182,9 @@
       const savedProg = localStorage.getItem("xuper_vidaa_progress_v1");
       state.playbackProgress = savedProg ? JSON.parse(savedProg) : {};
 
+      const savedWatchedEps = localStorage.getItem("xuper_vidaa_watched_eps_v1");
+      state.watchedEpisodes = savedWatchedEps ? JSON.parse(savedWatchedEps) : {};
+
       state.lastWatchedId = localStorage.getItem(STORAGE_KEYS.LAST_WATCHED) || null;
       state.corsMode = localStorage.getItem(STORAGE_KEYS.CORS_MODE) || "off";
       state.viewMode = localStorage.getItem(STORAGE_KEYS.VIEW_MODE) || "bento";

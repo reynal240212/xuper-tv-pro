@@ -338,7 +338,16 @@
   function clearPlaybackProgress(ctx) {
     if (!ctx || !state.playbackProgress) return;
     if (ctx.item && ctx.item.id) delete state.playbackProgress[ctx.item.id];
-    if (ctx.contentId) delete state.playbackProgress[ctx.contentId];
+    if (ctx.contentId) {
+      delete state.playbackProgress[ctx.contentId];
+      if (ctx.isSeries) {
+        if (!state.watchedEpisodes) state.watchedEpisodes = {};
+        state.watchedEpisodes[ctx.contentId] = true;
+        try {
+          localStorage.setItem("xuper_vidaa_watched_eps_v1", JSON.stringify(state.watchedEpisodes));
+        } catch (e) {}
+      }
+    }
     try {
       localStorage.setItem("xuper_vidaa_progress_v1", JSON.stringify(state.playbackProgress));
     } catch (e) {}

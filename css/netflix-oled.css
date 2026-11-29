@@ -835,3 +835,50 @@
   background: #007aff;
   border-radius: 0 2px 2px 0;
 }
+
+
+/* ── Broken Poster Fallback & Watched Episode Badge ───────────────────────── */
+.card-backdrop {
+  background: linear-gradient(155deg, #161822 0%, #0b0c12 100%);
+  overflow: hidden;
+}
+
+.card-backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.card-fallback-title {
+  position: absolute;
+  inset: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.25;
+  z-index: 0;
+}
+
+.ep-watched-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  vertical-align: middle;
+}
+
+.ep-nf-row.is-watched {
+  opacity: 0.78;
+}

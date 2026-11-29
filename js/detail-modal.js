@@ -387,10 +387,13 @@
     episodes.forEach((ep, epIdx) => {
       const epBtn = document.createElement("button");
       epBtn.type = "button";
-      epBtn.className = "ep-nf-row";
+      const epId = ep.id || ep.contentId || ep.episodeUrl;
+      const isWatched = Boolean(state.watchedEpisodes && epId && state.watchedEpisodes[epId]);
+      epBtn.className = `ep-nf-row ${isWatched ? "is-watched" : ""}`;
       const epNum = ep.number || ep.episodeNumber || epIdx + 1;
       const rawTitle = String(ep.title || ep.name || "").trim();
-      const cleanTitle = rawTitle && !/_\d+$/.test(rawTitle) ? rawTitle : `Episodio ${epNum}`;
+      const isGenericSeasonTitle = /_\d+$/.test(rawTitle) || /Season\s+\d+\s*[-–]\s*\d+\s*$/i.test(rawTitle);
+      const cleanTitle = rawTitle && !isGenericSeasonTitle ? rawTitle : `Episodio ${epNum}`;
       const epThumb = ep.poster || ep.backdrop || fallbackThumb;
       epBtn.innerHTML = `
         <span class="ep-nf-num">${epNum}</span>
@@ -399,13 +402,13 @@
           <span class="ep-nf-play">▶</span>
         </div>
         <div class="ep-nf-meta">
-          <strong>${escapeHtml(cleanTitle)}</strong>
+          <strong>${escapeHtml(cleanTitle)} ${isWatched ? '<span class="ep-watched-badge">✓ Visto</span>' : ""}</strong>
           <span>Temporada ${activeSeason.seasonNumber || 1} • Episodio ${epNum} • HD</span>
         </div>
       `;
       epBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        playPortalVodItem(state.detailItem, ep.id || ep.contentId, `T${activeSeason.seasonNumber} • Ep. ${epNum}`, activeSeason.id);
+        playPortalVodItem(state.detailItem, epId, `T${activeSeason.seasonNumber} • Ep. ${epNum}`, activeSeason.id);
       });
       dom.detailEpisodesGrid.appendChild(epBtn);
     });

@@ -394,7 +394,10 @@
       : channel.group || "General";
 
     card.innerHTML = `
-      <div class="card-backdrop" style="background-image: url('${escapeHtml(backdropUrl)}');"></div>
+      <div class="card-backdrop">
+        <span class="card-fallback-title">${escapeHtml(channel.name)}</span>
+        <img class="card-backdrop-img" src="${escapeHtml(backdropUrl)}" alt="" loading="lazy" onerror="this.remove();" />
+      </div>
       ${centerLogoHtml}
       <div class="card-overlay">
         <div class="card-top-badges">

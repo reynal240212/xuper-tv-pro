@@ -62,6 +62,7 @@
     isOsdVisible: true,
 
     playbackProgress: {},
+    watchedEpisodes: {},
     currentPlaybackContext: null,
     pendingResumeSec: 0,
 
