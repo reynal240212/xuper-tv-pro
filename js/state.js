@@ -61,6 +61,10 @@
     osdTimer: null,
     isOsdVisible: true,
 
+    playbackProgress: {},
+    currentPlaybackContext: null,
+    pendingResumeSec: 0,
+
     numpadBuffer: "",
     numpadTimer: null
   };

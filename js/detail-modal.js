@@ -198,7 +198,16 @@
     const isFav = state.favorites.includes(item.id);
     dom.btnDetailFav.textContent = isFav ? "✓" : "+";
     dom.btnDetailFav.classList.toggle("is-fav", isFav);
-    dom.btnDetailPlay.textContent = item.isSeries ? "▶ Reproducir Ep. 1" : "▶ Reproducir";
+    const savedProg = state.playbackProgress && state.playbackProgress[item.id];
+    if (savedProg && savedProg.timeSec > 10 && (!savedProg.durationSec || savedProg.timeSec < savedProg.durationSec - 20)) {
+      item._resumeSaved = savedProg;
+      dom.btnDetailPlay.textContent = savedProg.episodeLabel
+        ? `▶ Reanudar ${savedProg.episodeLabel} (${formatMediaTime(savedProg.timeSec)})`
+        : `▶ Reanudar (${formatMediaTime(savedProg.timeSec)})`;
+    } else {
+      item._resumeSaved = null;
+      dom.btnDetailPlay.textContent = item.isSeries ? "▶ Reproducir Ep. 1" : "▶ Reproducir";
+    }
 
     renderDetailRelatedTitles(item);
     startDetailHeroPreview(item);
@@ -424,6 +433,15 @@
     if (!item) return;
     stopDetailHeroPreview();
 
+    if (!episodeContentId && item._resumeSaved && item._resumeSaved.episodeId) {
+      episodeContentId = item._resumeSaved.episodeId;
+      episodeLabel = item._resumeSaved.episodeLabel || "";
+      customSeriesId = item._resumeSaved.seriesId || customSeriesId;
+      if (Number.isFinite(item._resumeSaved.seasonIdx) && state.detailSeasons[item._resumeSaved.seasonIdx]) {
+        state.detailSelectedSeasonIdx = item._resumeSaved.seasonIdx;
+      }
+    }
+
     // Si ya tiene una URL directa reproducible, abrir reproductor directamente
     if (item.url && /^https?:\/\//i.test(item.url) && !episodeContentId) {
       dom.detailModal.classList.add("hidden");
@@ -493,7 +511,8 @@
           const firstEp = activeSeason.episodes[0];
           targetContentId = firstEp.id || firstEp.contentId;
           seriesContentId = activeSeason.id || item.portalId;
-          displayTitle = `${item.name} (Ep. ${firstEp.number || 1})`;
+          episodeLabel = `T${activeSeason.seasonNumber || 1} • Ep. ${firstEp.number || 1}`;
+          displayTitle = `${item.name} (${episodeLabel})`;
           dom.osdChannelTitle.textContent = displayTitle;
         } else {
           const detailRes = await callLocalXuperService("detail", { contentId: item.portalId, title: item.name });
@@ -501,11 +520,29 @@
           if (firstEp) {
             targetContentId = firstEp.id || firstEp.contentId;
             seriesContentId = item.portalId;
-            displayTitle = `${item.name} (Ep. ${firstEp.number || 1})`;
+            episodeLabel = `T1 • Ep. ${firstEp.number || 1}`;
+            displayTitle = `${item.name} (${episodeLabel})`;
             dom.osdChannelTitle.textContent = displayTitle;
           }
         }
       }
+
+      const activeSeasonCtx = state.detailSeasons[state.detailSelectedSeasonIdx] || state.detailSeasons[0];
+      const epListCtx = (activeSeasonCtx && Array.isArray(activeSeasonCtx.episodes)) ? activeSeasonCtx.episodes : [];
+      const foundEpIdx = epListCtx.findIndex((e) => String(e.id || e.contentId || e.episodeUrl) === String(targetContentId));
+      state.currentPlaybackContext = {
+        item,
+        contentId: targetContentId,
+        seriesId: seriesContentId,
+        seasonIdx: state.detailSelectedSeasonIdx || 0,
+        epIdx: foundEpIdx >= 0 ? foundEpIdx : 0,
+        episodeLabel: episodeLabel || "",
+        isSeries: Boolean(item.isSeries)
+      };
+      const savedProg = (state.playbackProgress && (state.playbackProgress[targetContentId] || (!item.isSeries && state.playbackProgress[item.id]))) || null;
+      state.pendingResumeSec = (savedProg && savedProg.timeSec > 10 && (!savedProg.durationSec || savedProg.timeSec < savedProg.durationSec - 20))
+        ? savedProg.timeSec
+        : 0;
 
       // 1. Intentar resolver para conocer pistas de audio (priorizar Español) y subtítulos
       let res = await callLocalXuperService("resolve", {

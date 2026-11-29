@@ -291,6 +291,91 @@
       : '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>';
   }
 
+  let lastProgressSaveMs = 0;
+  function savePlaybackProgress(force = false) {
+    const ctx = state.currentPlaybackContext;
+    if (!ctx || !ctx.item || !dom.video) return;
+    const now = Date.now();
+    if (!force && now - lastProgressSaveMs < 4000) return;
+    const cur = Math.floor(getEffectiveVodCurrentTime());
+    const dur = Math.floor(getEffectiveVodDuration());
+    if (!Number.isFinite(cur) || cur < 5) return;
+    lastProgressSaveMs = now;
+
+    if (!state.playbackProgress) state.playbackProgress = {};
+    const entry = {
+      timeSec: cur,
+      durationSec: dur > 0 ? dur : 0,
+      episodeId: ctx.isSeries ? ctx.contentId : null,
+      episodeLabel: ctx.episodeLabel || "",
+      seriesId: ctx.seriesId || null,
+      seasonIdx: ctx.seasonIdx || 0,
+      epIdx: ctx.epIdx || 0,
+      updatedAt: now
+    };
+    if (dur > 60 && cur >= dur - 20) {
+      delete state.playbackProgress[ctx.item.id];
+      if (ctx.contentId) delete state.playbackProgress[ctx.contentId];
+    } else {
+      state.playbackProgress[ctx.item.id] = entry;
+      if (ctx.contentId) state.playbackProgress[ctx.contentId] = entry;
+    }
+    try {
+      localStorage.setItem("xuper_vidaa_progress_v1", JSON.stringify(state.playbackProgress));
+    } catch (e) {}
+  }
+
+  function clearPlaybackProgress(ctx) {
+    if (!ctx || !state.playbackProgress) return;
+    if (ctx.item && ctx.item.id) delete state.playbackProgress[ctx.item.id];
+    if (ctx.contentId) delete state.playbackProgress[ctx.contentId];
+    try {
+      localStorage.setItem("xuper_vidaa_progress_v1", JSON.stringify(state.playbackProgress));
+    } catch (e) {}
+  }
+
+  function applyPendingResumeIfAny() {
+    if (!(state.pendingResumeSec > 10) || !dom.video) return;
+    const targetSec = state.pendingResumeSec;
+    state.pendingResumeSec = 0;
+    if (state.vodBaseUrl && state.vodBaseUrl.includes("/s/")) {
+      seekToVodSecond(targetSec);
+    } else {
+      try {
+        dom.video.currentTime = targetSec;
+      } catch (e) {}
+    }
+  }
+
+  function tryAutoPlayNextEpisode() {
+    const ctx = state.currentPlaybackContext;
+    if (!ctx || !ctx.isSeries || !Array.isArray(state.detailSeasons) || state.detailSeasons.length === 0) return false;
+    const sIdx = ctx.seasonIdx || 0;
+    const season = state.detailSeasons[sIdx];
+    const eps = (season && Array.isArray(season.episodes)) ? season.episodes : [];
+    const nextIdx = (ctx.epIdx || 0) + 1;
+
+    if (nextIdx < eps.length) {
+      const nextEp = eps[nextIdx];
+      const epNum = nextEp.number || nextEp.episodeNumber || nextIdx + 1;
+      const epId = nextEp.id || nextEp.contentId || nextEp.episodeUrl;
+      showLoading(`Reproduciendo siguiente episodio (Ep. ${epNum})...`);
+      playPortalVodItem(ctx.item, epId, `T${season.seasonNumber || sIdx + 1} • Ep. ${epNum}`, season.id);
+      return true;
+    }
+    const nextSeason = state.detailSeasons[sIdx + 1];
+    if (nextSeason && Array.isArray(nextSeason.episodes) && nextSeason.episodes.length > 0) {
+      state.detailSelectedSeasonIdx = sIdx + 1;
+      const nextEp = nextSeason.episodes[0];
+      const epNum = nextEp.number || nextEp.episodeNumber || 1;
+      const epId = nextEp.id || nextEp.contentId || nextEp.episodeUrl;
+      showLoading(`Reproduciendo Temporada ${nextSeason.seasonNumber || sIdx + 2} • Ep. ${epNum}...`);
+      playPortalVodItem(ctx.item, epId, `T${nextSeason.seasonNumber || sIdx + 2} • Ep. ${epNum}`, nextSeason.id);
+      return true;
+    }
+    return false;
+  }
+
   function setupVideoEvents() {
     let waitingTimer = null;
     const clearWaitingTimer = () => {
@@ -303,15 +388,30 @@
       clearWaitingTimer();
       hideLoading();
       setPlayPauseIcon(true);
+      applyPendingResumeIfAny();
       updatePlayerProgressUI();
     });
     dom.video.addEventListener("pause", () => {
       clearWaitingTimer();
       setPlayPauseIcon(false);
+      savePlaybackProgress(true);
     });
-    dom.video.addEventListener("timeupdate", updatePlayerProgressUI);
+    dom.video.addEventListener("timeupdate", () => {
+      updatePlayerProgressUI();
+      savePlaybackProgress(false);
+    });
     dom.video.addEventListener("durationchange", updatePlayerProgressUI);
-    dom.video.addEventListener("loadedmetadata", updatePlayerProgressUI);
+    dom.video.addEventListener("loadedmetadata", () => {
+      applyPendingResumeIfAny();
+      updatePlayerProgressUI();
+    });
+    dom.video.addEventListener("ended", () => {
+      const ctx = state.currentPlaybackContext;
+      clearPlaybackProgress(ctx);
+      if (!tryAutoPlayNextEpisode()) {
+        setPlayPauseIcon(false);
+      }
+    });
     if (dom.playerSeek) {
       dom.playerSeek.addEventListener("input", () => {
         state.isDraggingSeek = true;
@@ -523,6 +623,9 @@
   }
 
   function closePlayer() {
+    savePlaybackProgress(true);
+    state.currentPlaybackContext = null;
+    state.pendingResumeSec = 0;
     if (state.osdTimer) clearTimeout(state.osdTimer);
     destroyHlsInstance();
     dom.video.pause();

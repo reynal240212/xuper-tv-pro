@@ -6,9 +6,15 @@
   async function hydrateWorkingCatalogFromService() {
     const roots = [
       { root: "movies", section: "movies", pages: [1, 2, 3, 4] },
-      { root: "series", section: "series", pages: [1, 2, 3] },
+      { root: "series", section: "series", pages: [1, 2, 3, 4] },
       { root: "kids", section: "kids", pages: [1, 2, 3, 4, 5] },
       { root: "anime", section: "anime", pages: [1, 2] }
+    ];
+    const extraSearches = [
+      { value: "coreano", section: "series" },
+      { value: "dorama", section: "series" },
+      { value: "cenicienta", section: "kids" },
+      { value: "infantil", section: "kids" }
     ];
     try {
       const homeCalls = roots.flatMap((r) =>
@@ -18,8 +24,14 @@
             .catch(() => ({ section: r.section, items: [] }))
         )
       );
+      const searchCalls = extraSearches.map((s) =>
+        callLocalXuperService("search", { value: s.value, pageNum: 1 })
+          .then((res) => ({ section: s.section, items: (res && Array.isArray(res.items)) ? res.items : [] }))
+          .catch(() => ({ section: s.section, items: [] }))
+      );
       const results = await Promise.all([
         ...homeCalls,
+        ...searchCalls,
         callLocalXuperService("animeCatalog", { pages: 15 })
           .then((res) => ({ section: "anime", isAnimeFlv: true, items: (res && Array.isArray(res.items)) ? res.items : [] }))
           .catch(() => ({ section: "anime", isAnimeFlv: true, items: [] }))
@@ -166,6 +178,9 @@
 
       const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
       state.historyIds = savedHistory ? JSON.parse(savedHistory) : [];
+
+      const savedProg = localStorage.getItem("xuper_vidaa_progress_v1");
+      state.playbackProgress = savedProg ? JSON.parse(savedProg) : {};
 
       state.lastWatchedId = localStorage.getItem(STORAGE_KEYS.LAST_WATCHED) || null;
       state.corsMode = localStorage.getItem(STORAGE_KEYS.CORS_MODE) || "off";

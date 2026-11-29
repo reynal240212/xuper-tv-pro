@@ -61,7 +61,15 @@
         return [...state.allChannels];
       default: {
         // En Películas, Series, Infantil y Anime poner primero las películas/series de Xuper con póster HD y luego los canales 24/7 de esa temática
-        const secItems = state.allChannels.filter((c) => classifyChannelSection(c) === sectionId);
+        const secItems = state.allChannels.filter((c) => {
+          if (classifyChannelSection(c) === sectionId) return true;
+          if (sectionId === "kids" && c.isVod && !c.isAnimeFlv) {
+            const gs = Array.isArray(c.genres) ? c.genres : [];
+            const rowTxt = String(c.row || "").toLowerCase();
+            return gs.includes("Infantil") || gs.includes("Familiar") || gs.includes("Animación") || /kids|infantil|cartoon|familia/i.test(rowTxt);
+          }
+          return false;
+        });
         const portalFirst = secItems.filter((c) => c.isPortalVod);
         const channelsRest = secItems.filter((c) => !c.isPortalVod);
         return [...portalFirst, ...channelsRest];
