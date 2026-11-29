@@ -19,7 +19,7 @@
 
   function fixImageCdnUrl(url) {
     if (!url) return "";
-    return String(url).replace(/^https?:\/\/dio3ka\.lpsyujwj\.xyz/i, "https://cmscjw.9np35rfp.xyz");
+    return String(url).replace(/^https?:\/\/(?:dio3ka\.lpsyujwj\.xyz|[^/]+\.o8za4kpx\.xyz|[^/]+\.s5lm5aydc\.xyz)/i, "https://cmscjw.9np35rfp.xyz");
   }
 
   // Traducción limpia de géneros del inglés al español para la barra de filtros ordenada
