@@ -508,7 +508,10 @@
     }
   }
 
-  function selectSection(sectionId) {
+  function selectSection(sectionId, resetSearch = true) {
+    if (resetSearch && state.searchQuery && typeof clearSearchInput === "function") {
+      clearSearchInput(false);
+    }
     state.currentSection = sectionId;
     state.activeGenre = "ALL";
     state.activeYear = "ALL";
