@@ -28,6 +28,8 @@ var magis = loadModule("./magis"),
   devmode = loadModule("./devmode"),
   animeflv = loadModule("./animeflv"),
   sportsAgenda = loadModule("./sports-agenda"),
+  moviezone = loadModule("./moviezone"),
+  tmdb = loadModule("./tmdb"),
   liveLogRing = [];
 try {
   var envProxy = String(process.env.XUPER_UPSTREAM_PROXY || "").trim();
@@ -169,7 +171,7 @@ function resolveStream(e, r) {
         hevc: a.hevc,
         uhd: a.uhd,
       };
-    magis.resolve(a.contentId, a.seriesContentId, s, function (s, t) {
+    var handleResolved = function (s, t) {
       if (s) return fail(e, s);
       var n =
           /hevc|h\.?265/i.test(t.codec || "") ||
@@ -240,7 +242,12 @@ function resolveStream(e, r) {
           });
         });
       }
-    });
+    };
+    if (moviezone && moviezone.isMovieZoneId && moviezone.isMovieZoneId(a.contentId)) {
+      moviezone.resolve(a.contentId, a.seriesContentId, s, handleResolved);
+    } else {
+      magis.resolve(a.contentId, a.seriesContentId, s, handleResolved);
+    }
   }
 }
 /* ---------------------------------------------------------------------------
@@ -477,7 +484,22 @@ function startHttpApi() {
   service.register("home", function (e) {
     if (needModule(e, magis, "./magis")) {
       var r = (e.payload && e.payload.root) || "movies";
+      var pg = (e.payload && e.payload.pageNum) || 1;
       magis.home(r, function (err, res) {
+        if (!err && res && Array.isArray(res.items) && res.items.length > 0) {
+          return respond(e, null, res);
+        }
+        if (moviezone && moviezone.home) {
+          return moviezone.home(r, pg, function (mzErr, mzRes) {
+            if (!mzErr && mzRes && Array.isArray(mzRes.items) && mzRes.items.length > 0) {
+              return respond(e, null, mzRes);
+            }
+            if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
+              return tmdb.getHome(r, pg).then(function (tRes) { respond(e, null, tRes); }).catch(function () { respond(e, err, res); });
+            }
+            respond(e, err, res);
+          });
+        }
         respond(e, err, res);
       });
     }
@@ -486,16 +508,35 @@ function startHttpApi() {
     if (needModule(e, magis, "./magis")) {
       var r = (e.payload && e.payload.value) || "",
         p = (e.payload && e.payload.pageNum) || 1;
-      magis.search(r, p, function (r, a) {
-        respond(e, r, a);
+      magis.search(r, p, function (err, a) {
+        if (!err && a && Array.isArray(a.items) && a.items.length > 0) {
+          return respond(e, null, a);
+        }
+        if (moviezone && moviezone.search) {
+          return moviezone.search(r, p, function (mzErr, mzRes) {
+            if (!mzErr && mzRes && Array.isArray(mzRes.items) && mzRes.items.length > 0) {
+              return respond(e, null, mzRes);
+            }
+            if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
+              return tmdb.search(r, p).then(function (tRes) { respond(e, null, tRes); }).catch(function () { respond(e, err, a); });
+            }
+            respond(e, err, a);
+          });
+        }
+        respond(e, err, a);
       });
     }
   }),
   service.register("detail", function (e) {
     if (needModule(e, magis, "./magis")) {
       var r = e.payload && e.payload.contentId;
-      magis.detail(r, function (r, a) {
-        respond(e, r, a);
+      if (moviezone && moviezone.isMovieZoneId && moviezone.isMovieZoneId(r)) {
+        return moviezone.detail(r, function (mzErr, mzRes) {
+          respond(e, mzErr, mzRes);
+        });
+      }
+      magis.detail(r, function (err, a) {
+        respond(e, err, a);
       });
     }
   }),
