@@ -3448,3 +3448,103 @@ body[data-section="sports"] {
 .detail-related-badge {
   background: rgba(9, 9, 11, 0.88) !important;
 }
+
+
+/* ==========================================================================
+   PULIDO FINAL ESTILO NETFLIX MINIMALISTA (SIN BORDES TOSCOS NI INTRO)
+   ========================================================================== */
+.xuper-shell {
+  padding: 0 24px !important;
+}
+
+.xuper-topbar {
+  background: linear-gradient(180deg, rgba(9, 9, 11, 0.96) 0%, rgba(9, 9, 11, 0.75) 100%) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 10px 4px !important;
+  margin-bottom: 0 !important;
+}
+
+#catalog-status-text,
+.topbar-clock {
+  display: none !important;
+}
+
+@media (min-width: 641px) {
+  .xuper-sidebar {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    padding: 0 4px !important;
+    height: 44px !important;
+    gap: 4px !important;
+  }
+
+  .xuper-sidebar .side-item {
+    border: none !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    padding: 8px 14px !important;
+    background: transparent !important;
+    color: #a1a1aa !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  .xuper-sidebar .side-item:hover {
+    color: #ffffff !important;
+  }
+
+  .xuper-sidebar .side-item.active-section {
+    background: transparent !important;
+    color: #ffffff !important;
+    border-bottom: 2px solid var(--xuper-orange) !important;
+    box-shadow: none !important;
+  }
+}
+
+.section-meta-bar {
+  margin: 10px 0 4px !important;
+  padding: 0 4px !important;
+}
+
+#current-section-title {
+  font-size: 1.35rem !important;
+  font-weight: 800 !important;
+}
+
+.filter-bar {
+  padding: 2px 4px 12px !important;
+}
+
+.cat-dd-trigger {
+  background: rgba(24, 24, 29, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 6px !important;
+  padding: 6px 12px !important;
+  font-size: 0.82rem !important;
+}
+
+#home-hero {
+  min-height: 380px !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+.netflix-card,
+.xuper-card {
+  border: none !important;
+  border-radius: 8px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
+}
+
+.netflix-card:hover,
+.xuper-card:hover {
+  transform: scale(1.06) !important;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.8), 0 0 0 2px var(--xuper-orange) !important;
+}
+
+.netflix-row-title {
+  font-size: 1.08rem !important;
+  font-weight: 700 !important;
+}

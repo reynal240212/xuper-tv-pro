@@ -581,7 +581,6 @@
   }
 
   function initApp() {
-    runIntroSplash();
     loadStorageData();
     updateClock();
     setInterval(updateClock, 15000);
@@ -1733,12 +1732,16 @@
       state.currentSection !== "history" &&
       total >= 8;
 
+    const pagControls = document.querySelector(".pagination-controls");
     if (useNetflixRows) {
       dom.channelGrid.classList.add("hidden");
       if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
+      if (pagControls) pagControls.classList.add("hidden");
       renderNetflixCarousels();
       return;
     }
+
+    if (pagControls) pagControls.classList.remove("hidden");
 
     if (dom.netflixRows) {
       dom.netflixRows.classList.add("hidden");

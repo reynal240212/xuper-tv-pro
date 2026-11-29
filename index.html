@@ -19,11 +19,6 @@
   <script src="ui/data/live_channels.js"></script>
 </head>
 <body>
-  <!-- INTRO CINEMATOGRÁFICA MP4 CON AUDIO NATIVO -->
-  <div id="intro-splash" class="intro-splash" aria-hidden="true">
-    <video id="intro-video" class="intro-video-bg" src="ui/images/intro-xuper.mp4" playsinline autoplay preload="auto"></video>
-  </div>
-
   <!-- OSD FLOTANTE DE TECLADO NUMÉRICO (0-9 DEL CONTROL REMOTO) -->
   <div id="numpad-osd" class="numpad-osd hidden" aria-live="polite">
     <span class="numpad-label">CANAL / SEÑAL</span>
@@ -182,15 +177,7 @@
           </div>
 
           <div class="organizer-controls">
-            <!-- Selector de Ordenamiento -->
-            <div class="sort-pills" role="group" aria-label="Ordenar por">
-              <button type="button" class="sort-pill active-sort" data-sort="default">Relevancia</button>
-              <button type="button" class="sort-pill" data-sort="score">Calificación</button>
-              <button type="button" class="sort-pill" data-sort="az">A - Z</button>
-              <button type="button" class="sort-pill" data-sort="live">En Directo</button>
-            </div>
-
-            <!-- Paginación -->
+            <!-- Paginación (visible solo en modo grilla) -->
             <div class="pagination-controls">
               <button type="button" id="btn-prev-page" class="page-nav-btn" title="Página Anterior">
                 Anterior
