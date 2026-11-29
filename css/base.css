@@ -1,0 +1,829 @@
+/* ==========================================================================
+   XUPER TV PRO (HISENSE VIDAA EDITION) - DISEÑO BENTO DARK OLED & ORANGE
+   Nuestra Aplicación Smart TV con Búsqueda y Filtros Ultra Ordenados
+   ========================================================================== */
+
+:root {
+  --bg-oled: #09090b;
+  --bg-panel: #121216;
+  --bg-pill: #1b1b22;
+  --bg-pill-hover: #25252e;
+  --xuper-orange: #007aff;
+  --xuper-orange-light: #00bcff;
+  --xuper-orange-glow: rgba(0, 122, 255, 0.45);
+  --accent-blue: #007aff;
+  --cuevana-gold: #edb709;
+  --status-green: #7bd828;
+  --text-white: #f9f9f9;
+  --text-muted: #a1a1aa;
+  --border-subtle: #27272a;
+  --danger: #e3342f;
+  --focus-width: 2px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--bg-oled);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 60% -10%, rgba(0, 122, 255, 0.08), transparent 70%),
+    linear-gradient(180deg, #09090b 0%, #050507 100%);
+  color: var(--text-white);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   OSD FLOTANTE DE TECLADO NUMÉRICO (0-9)
+   ========================================================================== */
+.numpad-osd {
+  position: fixed;
+  top: 3.5vh;
+  right: 3.5vw;
+  z-index: 350;
+  background: rgba(12, 12, 16, 0.96);
+  border: 3px solid var(--xuper-orange);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), 0 0 20px var(--xuper-orange-glow);
+  border-radius: 16px;
+  padding: 14px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 210px;
+}
+
+.numpad-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+}
+
+.numpad-digits {
+  font-size: 2.9rem;
+  font-weight: 900;
+  color: var(--xuper-orange);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  margin: 4px 0;
+}
+
+.numpad-preview {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-white);
+  max-width: 250px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   ESTRUCTURA GENERAL XUPER SHELL
+   ========================================================================== */
+.xuper-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  padding: 1.6vh 2vw 1.2vh 1.2vw;
+}
+
+/* BARRA SUPERIOR (TOPBAR GLASS) */
+.xuper-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 6.6vh;
+  min-height: 54px;
+  padding: 0 1vw;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  margin-bottom: 0.6vh;
+  flex-shrink: 0;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-btn {
+  background: var(--bg-pill);
+  color: var(--text-white);
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 7px 15px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.pill-btn:hover {
+  background: var(--bg-pill-hover);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.pill-btn strong {
+  color: var(--xuper-orange);
+}
+
+.topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+
+.brand-home-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  padding: 4px 10px 4px 4px;
+  cursor: pointer;
+  color: var(--text-white);
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.brand-home-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.brand-logo-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 16px rgba(255, 107, 0, 0.3);
+}
+
+.brand-text-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.08rem;
+}
+
+.brand-text-stack .status-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   HERO SPOTLIGHT + ACABADO APPLE TV / NETFLIX SIN RUIDO VISUAL
+   ========================================================================== */
+.xuper-topbar {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 0.6vw;
+  margin-bottom: 0.4vh;
+}
+
+.xuper-sidebar {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.home-hero {
+  position: relative;
+  width: 100%;
+  min-height: 280px;
+  border-radius: 18px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center 25%;
+  background-color: #141a32;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: flex-end;
+  padding: 28px 34px;
+  border: 1px solid rgba(56, 65, 94, 0.55);
+  box-shadow: 0 22px 50px rgba(4, 8, 22, 0.72);
+  flex-shrink: 0;
+}
+
+.home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(8, 15, 40, 0.97) 0%, rgba(8, 15, 40, 0.78) 48%, rgba(8, 15, 40, 0.15) 100%),
+    linear-gradient(0deg, rgba(8, 15, 40, 0.94) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+.home-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 660px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-hero-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-pill {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.6px;
+}
+
+.hero-pill-accent {
+  background: #007aff;
+  color: #ffffff;
+}
+
+#hero-badge-score {
+  background: rgba(237, 183, 9, 0.18);
+  border: 1px solid rgba(237, 183, 9, 0.5);
+  color: #edb709;
+}
+
+/* Estilo Cuevana 3 para tarjetas y pósteres */
+.xuper-card {
+  background-color: #141a32 !important;
+  border: 1.5px solid rgba(56, 65, 94, 0.55) !important;
+  border-radius: 14px !important;
+}
+
+.xuper-card:hover,
+.xuper-card.tv-focused {
+  border-color: #007aff !important;
+  box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.55), 0 16px 36px rgba(4, 8, 22, 0.8) !important;
+}
+
+.chip-score {
+  background: rgba(8, 15, 40, 0.85) !important;
+  color: #edb709 !important;
+  border: 1px solid rgba(237, 183, 9, 0.5) !important;
+}
+
+.chip-vod {
+  background: #007aff !important;
+  color: #ffffff !important;
+}
+
+.player-btn-orange,
+.page-nav-btn-accent {
+  background: linear-gradient(135deg, #007aff, #0054b3) !important;
+  color: #ffffff !important;
+  border-color: rgba(0, 188, 255, 0.4) !important;
+}
+
+.home-hero-title {
+  font-size: 2.15rem;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.12;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.75);
+}
+
+.home-hero-synopsis {
+  font-size: 0.95rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.home-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+/* Limpiar marcas de agua y textos sobrantes en tarjetas */
+.card-watermark,
+.card-action-hint,
+.bento-section-header {
+  display: none !important;
+}
+
+.live-tv-right {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.live-row-item {
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.025);
+}
+.side-count,
+.sort-pills,
+.card-big-display-title,
+.chip-num,
+.last-watched-chip {
+  display: none !important;
+}
+
+.xuper-sidebar {
+  justify-content: flex-start;
+  gap: 8px;
+  padding-top: 14px;
+}
+
+.side-item {
+  padding: 10px 4px;
+}
+
+.filter-bar {
+  max-height: 40px;
+  overflow: hidden;
+  flex-wrap: nowrap;
+}
+
+.brand-main {
+  font-weight: 900;
+  color: var(--text-white);
+  letter-spacing: 0.6px;
+}
+
+.brand-accent {
+  font-weight: 900;
+  color: var(--xuper-orange);
+  letter-spacing: 1px;
+}
+
+.status-dot {
+  color: var(--status-green);
+  font-size: 0.8rem;
+  margin-left: 6px;
+}
+
+.status-label {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Caja de búsqueda mejorada con botón limpiar */
+.search-box-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.topbar-search {
+  background: var(--bg-pill);
+  color: var(--text-white);
+  border: 2.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 8px 34px 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  width: 280px;
+  transition: width 0.2s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.topbar-search:focus {
+  background: #22222c;
+  border-color: var(--xuper-orange);
+}
+
+.topbar-search::placeholder {
+  color: var(--text-muted);
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text-white);
+  border: none;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.12s ease;
+}
+
+.search-clear-btn:hover {
+  background: var(--xuper-orange);
+  color: #070709;
+}
+
+.icon-circle-btn {
+  background: var(--bg-pill);
+  color: var(--text-white);
+  border: 2.5px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.icon-circle-accent {
+  background: rgba(255, 107, 0, 0.18);
+  border-color: rgba(255, 107, 0, 0.4);
+}
+
+.mini-tag {
+  font-size: 0.78rem;
+  color: var(--xuper-orange);
+}
+
+.topbar-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-white);
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.wifi-icon {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   CUERPO: BARRA LATERAL IZQUIERDA (SIDEBAR CON CONTADORES) + CONTENIDO
+   ========================================================================== */
+.xuper-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  margin-top: 1vh;
+  gap: 1.2vw;
+}
+
+.xuper-sidebar {
+  width: 98px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 6px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 18px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  gap: 5px;
+}
+
+.xuper-sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+.side-item {
+  position: relative;
+  width: 84px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1.5px solid transparent;
+  border-radius: 13px;
+  padding: 7px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.side-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-white);
+}
+
+.side-icon {
+  font-size: 1.35rem;
+  line-height: 1;
+  filter: grayscale(35%);
+  transition: filter 0.12s ease, transform 0.12s ease;
+}
+
+.side-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.side-count {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.07);
+  padding: 1px 7px;
+  border-radius: 999px;
+  margin-top: 1px;
+}
+
+/* Sección activa en barra lateral (naranja Xuper) */
+.side-item.active-section {
+  color: var(--xuper-orange);
+  background: rgba(255, 107, 0, 0.1);
+  border-color: rgba(255, 107, 0, 0.35);
+}
+
+.side-item.active-section .side-icon {
+  filter: none;
+  transform: scale(1.06);
+}
+
+.side-item.active-section .side-count {
+  background: var(--xuper-orange);
+  color: #070709;
+}
+
+/* ==========================================================================
+   INDICADOR VISUAL DE FOCO DEL CONTROL REMOTO (BORDE NARANJA XUPER)
+   ========================================================================== */
+.focusable:focus {
+  outline: none;
+}
+
+.tv-focused {
+  border-color: var(--xuper-orange-light) !important;
+  box-shadow: 0 0 0 3px var(--xuper-orange-glow), 0 14px 32px rgba(0, 0, 0, 0.85) !important;
+  transform: scale(1.03);
+  z-index: 20;
+}
+
+.side-item.tv-focused {
+  background: rgba(255, 107, 0, 0.2) !important;
+  color: var(--text-white) !important;
+  transform: scale(1.05);
+}
+
+.side-item.tv-focused .side-icon {
+  filter: none;
+}
+
+/* ==========================================================================
+   ÁREA DE CONTENIDO PRINCIPAL, ORDENAMIENTO Y BARRA DE FILTROS
+   ========================================================================== */
+.xuper-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.4vh 0.8vw 2vh 0.4vw;
+  scroll-behavior: smooth;
+}
+
+.xuper-content::-webkit-scrollbar {
+  width: 6px;
+}
+.xuper-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+}
+
+.section-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 0.8vh;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
+.section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.section-title-group h2 {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--text-white);
+}
+
+.last-watched-chip {
+  background: rgba(255, 107, 0, 0.14);
+  border: 1px solid rgba(255, 107, 0, 0.35);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+
+.last-watched-chip strong {
+  color: var(--xuper-orange-light);
+}
+
+/* Controles de ordenamiento y paginación */
+.organizer-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.sort-pills {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.sort-pill {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.sort-pill:hover {
+  color: var(--text-white);
+}
+
+.sort-pill.active-sort {
+  background: var(--xuper-orange);
+  color: #070709;
+  font-weight: 800;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination-chip {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+
+.page-nav-btn {
+  background: var(--bg-pill);
+  color: var(--text-white);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.83rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.page-nav-btn:hover {
+  border-color: var(--xuper-orange);
+  background: var(--bg-pill-hover);
+}
+
+.page-nav-btn-accent {
+  background: rgba(255, 107, 0, 0.2);
+  border-color: var(--xuper-orange);
+  color: var(--xuper-orange-light);
+}
+
+/* BARRA HORIZONTAL DE FILTROS POR GÉNERO / SUB-CATEGORÍA */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 4px 10px 4px;
+  margin-bottom: 0.6vh;
+  flex-shrink: 0;
+}
+
+.filter-bar::-webkit-scrollbar {
+  height: 4px;
+}
+
+.filter-bar::-webkit-scrollbar-thumb {
+  background: rgba(255, 107, 0, 0.35);
+  border-radius: 4px;
+}
+
+.filter-pill {
+  background: var(--bg-pill);
+  color: var(--text-muted);
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.14s ease;
+}
+
+.filter-pill:hover {
+  border-color: var(--xuper-orange);
+  color: var(--text-white);
+  background: var(--bg-pill-hover);
+}
+
+.filter-pill .filter-count {
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.09);
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--text-white);
+}
+
+.filter-pill.active-filter {
+  background: var(--xuper-orange-glow);
+  border-color: var(--xuper-orange);
+  color: #ffffff;
+  box-shadow: 0 4px 14px var(--xuper-orange-glow);
+}
+
+.filter-pill.active-filter .filter-count {
+  background: var(--xuper-orange);
+  color: #ffffff;
+  font-weight: 900;
+}
+
+.load-more-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 22px 0 12px 0;
+}
+

@@ -30,8 +30,8 @@ jobs:
         run: |
           rm -rf www
           mkdir -p www
-          cp index.html styles.css app.js manifest.json www/
-          cp -r ui www/
+          cp index.html manifest.json www/
+          cp -r css js ui www/
 
       - name: Sync Capacitor Android
         run: npx cap sync android

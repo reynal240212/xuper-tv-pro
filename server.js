@@ -44,7 +44,8 @@ const MIME_TYPES = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.mp4': 'video/mp4',
-  '.m3u8': 'application/vnd.apple.mpegurl'
+  '.m3u8': 'application/vnd.apple.mpegurl',
+  '.apk': 'application/vnd.android.package-archive'
 };
 
 function getLocalLanIp() {

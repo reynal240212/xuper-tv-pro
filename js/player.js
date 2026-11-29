@@ -1,0 +1,546 @@
+"use strict";
+
+  // =========================================================================
+  // 9. REPRODUCTOR DE VIDEO (HLS.JS + MP4 + PROXY CORS)
+  // =========================================================================
+  function detectStreamType(url) {
+    const cleanUrl = (url || "").split("?")[0].toLowerCase();
+    if (cleanUrl.endsWith(".mp4") || cleanUrl.endsWith(".webm") || cleanUrl.endsWith(".mkv")) {
+      return "mp4";
+    }
+    return "hls";
+  }
+
+  function buildProxiedUrl(rawUrl) {
+    if (!rawUrl) return rawUrl;
+    if (rawUrl.startsWith(CORS_PROXY_PREFIX)) return rawUrl;
+    return `${CORS_PROXY_PREFIX}${encodeURIComponent(rawUrl)}`;
+  }
+
+  function openPlayer(globalIndex) {
+    if (globalIndex < 0 || globalIndex >= state.filteredChannels.length) return;
+    dom.playerOverlay.classList.remove("hidden");
+    dom.playerOverlay.setAttribute("aria-hidden", "false");
+    playChannelAtGlobalIndex(globalIndex, state.corsMode === "always");
+  }
+
+  async function playChannelAtGlobalIndex(globalIndex, forceProxy) {
+    const channel = state.filteredChannels[globalIndex];
+    if (!channel) return;
+
+    // Si el usuario cambió de canal hacia una película del portal Xuper, resolverla dinámicamente
+    if (channel.isPortalVod && !channel.url) {
+      state.detailItem = channel;
+      state.detailGlobalIndex = globalIndex;
+      playPortalVodItem(channel);
+      return;
+    }
+
+    state.vodBaseUrl = "";
+    state.vodStartOffsetSec = 0;
+    state.vodDurationSec = 0;
+
+    state.currentChannelGlobalIndex = globalIndex;
+    state.usingProxyForCurrentStream = Boolean(forceProxy || state.corsMode === "always");
+    recordWatchedChannel(channel.id);
+
+    // Si es uno de los 1,035 canales en vivo del .exe (channelCode) y aún no tiene URL resuelta, resolverla en vivo
+    if (channel.isPortalLive && channel.channelCode && !channel.url) {
+      dom.osdChannelNumber.textContent = channel.number || String(globalIndex + 1).padStart(2, "0");
+      dom.osdChannelTitle.textContent = channel.name;
+      dom.osdChannelGroup.innerHTML = `${escapeHtml(channel.group || "TV en Vivo")} • <span>XUPER LIVE HD</span>`;
+      if (dom.osdLiveBadge) dom.osdLiveBadge.textContent = "● EN DIRECTO";
+      updateOsdFavoriteButton(channel.id);
+      dom.playerError.classList.add("hidden");
+      showLoading(`Sintonizando canal "${channel.name}"...`);
+      showOsdTemporarily();
+      setFocus("player", 0);
+
+      try {
+        const res = await callLocalXuperService("resolveLive", { channelCode: channel.channelCode });
+        if (!res || !res.returnValue || (!res.proxyPath && !res.url)) {
+          throw new Error((res && res.errorText) || "La señal de este canal no está disponible en este momento.");
+        }
+        channel.url = res.proxyPath || res.url;
+      } catch (err) {
+        showPlayerError(
+          "Canal Temporalmente No Disponible",
+          "El servidor del canal no respondió o requiere el servidor local activo.",
+          `Canal: ${channel.name} (${channel.channelCode})`
+        );
+        return;
+      }
+    }
+
+    const streamType = detectStreamType(channel.url);
+    dom.osdChannelNumber.textContent = channel.number || String(globalIndex + 1).padStart(2, "0");
+    dom.osdChannelTitle.textContent = channel.name;
+    dom.osdChannelGroup.innerHTML = `${escapeHtml(channel.group || "General")} • <span>${streamType.toUpperCase()}</span>`;
+    if (dom.osdLiveBadge) {
+      dom.osdLiveBadge.textContent = channel.isVod ? "● VOD HD" : "● EN DIRECTO";
+    }
+    dom.osdProxyBadge.classList.toggle("hidden", !state.usingProxyForCurrentStream);
+    updateOsdFavoriteButton(channel.id);
+
+    dom.playerError.classList.add("hidden");
+    showLoading(
+      state.usingProxyForCurrentStream
+        ? "Conectando vía Proxy CORS HTTPS..."
+        : "Iniciando reproducción HD..."
+    );
+    showOsdTemporarily();
+    setFocus("player", 0);
+
+    destroyHlsInstance();
+    dom.video.pause();
+    dom.video.removeAttribute("src");
+
+    let targetUrl = channel.url;
+    const isMixedContent = window.location.protocol === "https:" && channel.url.startsWith("http://");
+
+    if (isMixedContent && state.corsMode === "off" && !forceProxy) {
+      showPlayerError(
+        "Enlace HTTP en entorno HTTPS",
+        "Este canal usa http://. Selecciona 'Reintentar con Proxy CORS' para reproducirlo.",
+        `URL: ${channel.url}`
+      );
+      return;
+    }
+
+    if (state.usingProxyForCurrentStream || (isMixedContent && state.corsMode !== "off")) {
+      state.usingProxyForCurrentStream = true;
+      dom.osdProxyBadge.classList.remove("hidden");
+      targetUrl = buildProxiedUrl(channel.url);
+    }
+
+    if (streamType === "hls") {
+      startHlsPlayback(targetUrl, channel.url);
+    } else {
+      startNativePlayback(targetUrl);
+    }
+  }
+
+  function startHlsPlayback(effectiveUrl, originalUrl) {
+    if (window.Hls && window.Hls.isSupported()) {
+      const hls = new window.Hls({
+        enableWorker: true,
+        lowLatencyMode: false,
+        startFragPrefetch: true,
+        liveSyncDurationCount: 3,
+        liveMaxLatencyDurationCount: 10,
+        maxBufferLength: 30,
+        maxMaxBufferLength: 60,
+        backBufferLength: 30,
+        fragLoadingMaxRetry: 6,
+        manifestLoadingTimeOut: 14000,
+        levelLoadingTimeOut: 14000
+      });
+
+      state.hlsInstance = hls;
+      hls.loadSource(effectiveUrl);
+      hls.attachMedia(dom.video);
+
+      hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        dom.video.play().catch(() => {});
+      });
+
+      hls.on(window.Hls.Events.ERROR, (_event, data) => {
+        if (!data.fatal) return;
+
+        switch (data.type) {
+          case window.Hls.ErrorTypes.NETWORK_ERROR:
+            if (state.corsMode === "auto" && !state.usingProxyForCurrentStream) {
+              playChannelAtGlobalIndex(state.currentChannelGlobalIndex, true);
+              return;
+            }
+            showPlayerError(
+              "Señal No Disponible o Con Restricción Regional",
+              "El servidor externo de este canal no respondió o bloquea conexiones directas desde el navegador. Puedes pasar al siguiente canal.",
+              `Detalle HLS: ${data.details || "NETWORK_ERROR"} (${originalUrl})`
+            );
+            break;
+          case window.Hls.ErrorTypes.MEDIA_ERROR:
+            hls.recoverMediaError();
+            break;
+          default:
+            showPlayerError(
+              "Stream No Compatible",
+              "El decodificador no pudo procesar este flujo de video.",
+              `Detalle HLS: ${data.details || "FATAL_ERROR"}`
+            );
+            break;
+        }
+      });
+    } else if (dom.video.canPlayType("application/vnd.apple.mpegurl")) {
+      startNativePlayback(effectiveUrl);
+    } else {
+      showPlayerError("HLS No Soportado", "No se encontró soporte para streams .m3u8.", originalUrl);
+    }
+  }
+
+  function startNativePlayback(url) {
+    dom.video.src = url;
+    dom.video.play().catch(() => {});
+  }
+
+  function parseDurationToSeconds(val) {
+    if (typeof val === "number" && Number.isFinite(val) && val > 0) return val;
+    const str = String(val || "").trim();
+    if (!str) return 0;
+    if (/^\d+$/.test(str)) return Number(str);
+    const minMatch = str.match(/(\d+)\s*min/i);
+    if (minMatch) return Number(minMatch[1]) * 60;
+    const hm = str.match(/(\d+)\s*h\s*(\d+)?\s*m?/i);
+    if (hm) return Number(hm[1]) * 3600 + (Number(hm[2] || 0) * 60);
+    const parts = str.split(":").map(Number);
+    if (parts.length === 3 && parts.every(Number.isFinite)) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2 && parts.every(Number.isFinite)) return parts[0] * 60 + parts[1];
+    return 0;
+  }
+
+  function formatMediaTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+    const s = Math.floor(seconds);
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+  }
+
+  function getEffectiveVodDuration() {
+    if (state.vodDurationSec > 0) return state.vodDurationSec;
+    if (state.vodBaseUrl && state.vodBaseUrl.includes("/s/")) return 7200;
+    const d = dom.video ? dom.video.duration : 0;
+    return Number.isFinite(d) && d > 0 && d < 86400 ? d : 0;
+  }
+
+  function getEffectiveVodCurrentTime() {
+    const offset = state.vodStartOffsetSec || 0;
+    return offset + (dom.video ? (dom.video.currentTime || 0) : 0);
+  }
+
+  function seekToVodSecond(targetSec) {
+    if (!dom.video) return;
+    const knownDur = state.vodDurationSec > 0 ? state.vodDurationSec : 0;
+    const clamped = knownDur > 0 ? Math.max(0, Math.min(knownDur - 1, targetSec)) : Math.max(0, targetSec);
+
+    if (state.vodBaseUrl && state.vodBaseUrl.includes("/s/")) {
+      const rel = clamped - (state.vodStartOffsetSec || 0);
+      const vidDur = dom.video.duration;
+      if (rel >= 0 && Number.isFinite(vidDur) && rel < vidDur - 1) {
+        dom.video.currentTime = rel;
+        updatePlayerProgressUI();
+        return;
+      }
+      state.vodStartOffsetSec = Math.floor(clamped);
+      const sep = state.vodBaseUrl.includes("?") ? "&" : "?";
+      const seekUrl = `${state.vodBaseUrl}${sep}start=${state.vodStartOffsetSec}`;
+      showLoading(`Saltando a ${formatMediaTime(state.vodStartOffsetSec)}...`);
+      destroyHlsInstance();
+      dom.video.pause();
+      dom.video.src = seekUrl;
+      dom.video.load();
+      dom.video.play().catch(() => {});
+      updatePlayerProgressUI();
+      return;
+    }
+
+    if (Number.isFinite(dom.video.duration) && dom.video.duration > 0) {
+      dom.video.currentTime = clamped;
+      updatePlayerProgressUI();
+    }
+  }
+
+  function updatePlayerProgressUI() {
+    if (!dom.video) return;
+    const cur = getEffectiveVodCurrentTime();
+    const dur = getEffectiveVodDuration();
+    const isVodFinite = dur > 0;
+    if (dom.playerTimeCurrent) {
+      dom.playerTimeCurrent.textContent = formatMediaTime(cur);
+    }
+    if (dom.playerTimeTotal) {
+      if (state.vodBaseUrl && state.vodBaseUrl.includes("/s/") && !(state.vodDurationSec > 0)) {
+        dom.playerTimeTotal.textContent = "VOD HD";
+      } else {
+        dom.playerTimeTotal.textContent = isVodFinite ? formatMediaTime(dur) : "EN VIVO";
+      }
+    }
+    const pct = isVodFinite ? Math.max(0, Math.min(100, (cur / dur) * 100)) : 100;
+    if (dom.playerProgressFill) {
+      dom.playerProgressFill.style.width = `${pct.toFixed(2)}%`;
+    }
+    if (dom.playerSeek && !state.isDraggingSeek) {
+      dom.playerSeek.value = pct.toFixed(1);
+      dom.playerSeek.disabled = !isVodFinite;
+    }
+  }
+
+  function setPlayPauseIcon(isPlaying) {
+    if (!dom.btnPlayPause) return;
+    dom.btnPlayPause.innerHTML = isPlaying
+      ? '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'
+      : '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+  }
+
+  function setMuteIcon(isMuted) {
+    if (!dom.btnPlayerMute) return;
+    dom.btnPlayerMute.innerHTML = isMuted
+      ? '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>'
+      : '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>';
+  }
+
+  function setupVideoEvents() {
+    let waitingTimer = null;
+    const clearWaitingTimer = () => {
+      if (waitingTimer) {
+        clearTimeout(waitingTimer);
+        waitingTimer = null;
+      }
+    };
+    dom.video.addEventListener("playing", () => {
+      clearWaitingTimer();
+      hideLoading();
+      setPlayPauseIcon(true);
+      updatePlayerProgressUI();
+    });
+    dom.video.addEventListener("pause", () => {
+      clearWaitingTimer();
+      setPlayPauseIcon(false);
+    });
+    dom.video.addEventListener("timeupdate", updatePlayerProgressUI);
+    dom.video.addEventListener("durationchange", updatePlayerProgressUI);
+    dom.video.addEventListener("loadedmetadata", updatePlayerProgressUI);
+    if (dom.playerSeek) {
+      dom.playerSeek.addEventListener("input", () => {
+        state.isDraggingSeek = true;
+        const dur = getEffectiveVodDuration();
+        if (dur > 0) {
+          const pct = Number(dom.playerSeek.value) || 0;
+          const previewSec = (pct / 100) * dur;
+          if (dom.playerTimeCurrent) dom.playerTimeCurrent.textContent = formatMediaTime(previewSec);
+          if (dom.playerProgressFill) dom.playerProgressFill.style.width = `${pct.toFixed(2)}%`;
+        }
+      });
+      dom.playerSeek.addEventListener("change", () => {
+        state.isDraggingSeek = false;
+        const dur = getEffectiveVodDuration();
+        if (dur > 0) {
+          const pct = Number(dom.playerSeek.value) || 0;
+          seekToVodSecond((pct / 100) * dur);
+        }
+      });
+    }
+    dom.video.addEventListener("waiting", () => {
+      clearWaitingTimer();
+      waitingTimer = setTimeout(() => {
+        if (!dom.video.paused && dom.video.readyState < 3) {
+          showLoading("Cargando buffer de video...");
+        }
+      }, 800);
+    });
+    dom.video.addEventListener("canplay", () => {
+      clearWaitingTimer();
+      hideLoading();
+    });
+    dom.video.addEventListener("error", () => {
+      if (state.hlsInstance) return;
+      if (dom.playerOverlay.classList.contains("hidden")) return;
+      if (!dom.video.getAttribute("src")) return;
+      const currentCh = state.filteredChannels[state.currentChannelGlobalIndex];
+      showPlayerError(
+        "Error al cargar el video",
+        "El enlace no responde o requiere el servidor local activo.",
+        currentCh ? currentCh.url || currentCh.name : "Error nativo de <video>"
+      );
+    });
+  }
+
+  function destroyHlsInstance() {
+    if (state.hlsInstance) {
+      try {
+        state.hlsInstance.destroy();
+      } catch (e) {}
+      state.hlsInstance = null;
+    }
+  }
+
+  function showLoading(message) {
+    dom.loadingText.textContent = message || "Cargando...";
+    dom.playerLoading.classList.remove("hidden");
+  }
+
+  function hideLoading() {
+    dom.playerLoading.classList.add("hidden");
+  }
+
+  function showPlayerError(title, message, technicalDetail) {
+    hideLoading();
+    destroyHlsInstance();
+    dom.video.pause();
+
+    dom.errorTitle.textContent = title;
+    dom.errorMessage.textContent = message;
+    dom.errorTechnical.textContent = technicalDetail || "";
+    dom.playerError.classList.remove("hidden");
+    setFocus("error", 0);
+  }
+
+  function showOsdTemporarily() {
+    state.isOsdVisible = true;
+    dom.playerOsd.classList.remove("osd-hidden");
+    if (state.osdTimer) clearTimeout(state.osdTimer);
+    state.osdTimer = setTimeout(() => {
+      const isHoveringButtons = dom.playerOsd.querySelector(".player-btn:hover");
+      const isLoading = !dom.playerLoading.classList.contains("hidden");
+      if (state.activeZone === "player" && !dom.video.paused && !isHoveringButtons && !isLoading) {
+        state.isOsdVisible = false;
+        dom.playerOsd.classList.add("osd-hidden");
+      } else if (state.activeZone === "player") {
+        showOsdTemporarily();
+      }
+    }, 8000);
+  }
+
+  function handlePlayerNavigation({ isLeft, isRight, isUp, isDown, isEnter }) {
+    const items = getZoneElements("player");
+    let idx = state.focusIndex.player;
+
+    if (!state.isOsdVisible) {
+      showOsdTemporarily();
+      if (isUp) changeChannelRelative(1);
+      else if (isDown) changeChannelRelative(-1);
+      return;
+    }
+
+    showOsdTemporarily();
+
+    if (isLeft && idx > 0) setFocus("player", idx - 1);
+    else if (isRight && idx < items.length - 1) setFocus("player", idx + 1);
+    else if (isUp) changeChannelRelative(1);
+    else if (isDown) changeChannelRelative(-1);
+    else if (isEnter) {
+      const btn = items[idx];
+      if (btn) executePlayerAction(btn.dataset.action);
+    }
+  }
+
+  function handleErrorNavigation({ isLeft, isRight, isEnter }) {
+    const items = getZoneElements("error");
+    let idx = state.focusIndex.error;
+
+    if (isLeft && idx > 0) setFocus("error", idx - 1);
+    else if (isRight && idx < items.length - 1) setFocus("error", idx + 1);
+    else if (isEnter) {
+      const btn = items[idx];
+      if (btn) executeErrorAction(btn.dataset.action);
+    }
+  }
+
+  function executeErrorAction(action) {
+    if (action === "retry-stream") playChannelAtGlobalIndex(state.currentChannelGlobalIndex, false);
+    else if (action === "retry-with-proxy") playChannelAtGlobalIndex(state.currentChannelGlobalIndex, true);
+    else if (action === "next-channel-error") changeChannelRelative(1);
+    else if (action === "close-player") closePlayer();
+  }
+
+  function executePlayerAction(action) {
+    switch (action) {
+      case "toggle-play":
+        if (dom.video.paused) dom.video.play().catch(() => {});
+        else dom.video.pause();
+        break;
+      case "seek-back-60":
+        seekToVodSecond(getEffectiveVodCurrentTime() - 60);
+        break;
+      case "seek-back":
+        seekToVodSecond(getEffectiveVodCurrentTime() - 10);
+        break;
+      case "seek-forward":
+        seekToVodSecond(getEffectiveVodCurrentTime() + 10);
+        break;
+      case "seek-forward-60":
+        seekToVodSecond(getEffectiveVodCurrentTime() + 60);
+        break;
+      case "toggle-mute":
+        dom.video.muted = !dom.video.muted;
+        setMuteIcon(dom.video.muted);
+        break;
+      case "prev-channel":
+        changeChannelRelative(-1);
+        break;
+      case "next-channel":
+        changeChannelRelative(1);
+        break;
+      case "toggle-favorite": {
+        const ch = state.filteredChannels[state.currentChannelGlobalIndex];
+        if (ch) {
+          toggleChannelFavorite(ch.id);
+          updateOsdFavoriteButton(ch.id);
+        }
+        break;
+      }
+      case "force-proxy-current":
+        playChannelAtGlobalIndex(state.currentChannelGlobalIndex, !state.usingProxyForCurrentStream);
+        break;
+      case "toggle-fullscreen":
+        toggleFullscreen();
+        break;
+      case "close-player":
+        closePlayer();
+        break;
+    }
+  }
+
+  function changeChannelRelative(delta) {
+    const total = state.filteredChannels.length;
+    if (total <= 1) return;
+    const nextGlobalIndex = (state.currentChannelGlobalIndex + delta + total) % total;
+    playChannelAtGlobalIndex(nextGlobalIndex, state.corsMode === "always");
+  }
+
+  function toggleChannelFavorite(channelId) {
+    const idx = state.favorites.indexOf(channelId);
+    if (idx >= 0) state.favorites.splice(idx, 1);
+    else state.favorites.push(channelId);
+    saveFavorites();
+  }
+
+  function updateOsdFavoriteButton(channelId) {
+    const isFav = state.favorites.includes(channelId);
+    dom.btnFavToggle.textContent = isFav ? "En Favoritos" : "Favorito";
+  }
+
+  function toggleFullscreen() {
+    const elem = dom.playerOverlay;
+    if (!document.fullscreenElement) {
+      if (elem.requestFullscreen) elem.requestFullscreen().catch(() => {});
+      else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  function closePlayer() {
+    if (state.osdTimer) clearTimeout(state.osdTimer);
+    destroyHlsInstance();
+    dom.video.pause();
+    dom.video.removeAttribute("src");
+
+    dom.playerError.classList.add("hidden");
+    dom.playerLoading.classList.add("hidden");
+    dom.playerOverlay.classList.add("hidden");
+    dom.playerOverlay.setAttribute("aria-hidden", "true");
+
+    if (state.currentSection === "tv" && !state.searchQuery) {
+      playChannelInLivePreview(state.currentLivePanelIdx || 0);
+      setFocus("live", state.currentLivePanelIdx || 0);
+      return;
+    }
+
+    const returnGlobalIdx = Math.max(0, state.currentChannelGlobalIndex);
+    renderCurrentBentoPage();
+    goToGlobalGridIndex(returnGlobalIdx);
+  }
+

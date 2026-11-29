@@ -1,0 +1,713 @@
+"use strict";
+
+  // =========================================================================
+  // 5. SECCIONES, FILTROS POR GÉNERO Y BÚSQUEDA ORDENADA
+  // =========================================================================
+  const SECTION_TITLES = {
+    featured: "Destacados",
+    tv: "TV en Vivo",
+    movies: "Películas",
+    series: "Series",
+    kids: "Infantil",
+    anime: "Anime",
+    sports: "Deportes",
+    explore: "Explorar Todo",
+    history: "Historial",
+    favorites: "Mis Favoritos"
+  };
+
+  function classifyChannelSection(ch) {
+    if (ch.section) return ch.section;
+    const g = `${ch.group || ""} ${ch.name || ""}`.toLowerCase();
+    if (/kids|infantil|cartoon|nick|disney|boing|boomerang|junior|baby|chavo|clan|tiguerito/.test(g)) return "kids";
+    if (/anime|animation|naruto|one piece|dragon|friki|adn|botflix/.test(g)) return "anime";
+    if (/movie|cine|pelicula|film|hbo|cinemax|tcm|warner|western|terror|accion|thriller|squirrel|cindie|bom/.test(g))
+      return "movies";
+    if (/serie|novela|drama|comedy|sitcom|star|canela/.test(g)) return "series";
+    if (/sport|deporte|espn|fox sports|tyc|bein|futbol|bull/.test(g)) return "sports";
+    return "tv";
+  }
+
+  function getBaseListForSection(sectionId) {
+    switch (sectionId) {
+      case "featured": {
+        // Intercalar los mejores estrenos VOD de Xuper (Películas y Series) con canales top en vivo para que Destacados muestre ambos en primera fila
+        const vodFeatured = state.allChannels.filter((c) => c.isVod && c.featured);
+        const liveFeatured = state.allChannels.filter((c) => !c.isVod && c.featured);
+        const mixed = [];
+        // En el Hero Bento (2 primeras tarjetas): 1 canal top + 1 película estreno de Xuper
+        if (liveFeatured[0]) mixed.push(liveFeatured[0]);
+        if (vodFeatured[0]) mixed.push(vodFeatured[0]);
+        // En las 4 tarjetas medianas: 2 películas/series de Xuper + 2 canales top
+        if (vodFeatured[1]) mixed.push(vodFeatured[1]);
+        if (liveFeatured[1]) mixed.push(liveFeatured[1]);
+        if (vodFeatured[2]) mixed.push(vodFeatured[2]);
+        if (liveFeatured[2]) mixed.push(liveFeatured[2]);
+        const usedIds = new Set(mixed.map((m) => m.id));
+        const restVod = vodFeatured.filter((c) => !usedIds.has(c.id));
+        const restLive = liveFeatured.filter((c) => !usedIds.has(c.id));
+        return [...mixed, ...restVod, ...restLive];
+      }
+      case "tv":
+        // Todos los canales de TV en Vivo (incluyendo infantiles, cine 24/7, deportes y abiertos)
+        return state.allChannels.filter((c) => !c.isVod);
+      case "favorites":
+        return state.allChannels.filter((c) => state.favorites.includes(c.id));
+      case "history":
+        return state.historyIds
+          .map((id) => state.allChannels.find((c) => c.id === id))
+          .filter(Boolean);
+      case "explore":
+        return [...state.allChannels];
+      default: {
+        // En Películas, Series, Infantil y Anime poner primero las películas/series de Xuper con póster HD y luego los canales 24/7 de esa temática
+        const secItems = state.allChannels.filter((c) => classifyChannelSection(c) === sectionId);
+        const portalFirst = secItems.filter((c) => c.isPortalVod);
+        const channelsRest = secItems.filter((c) => !c.isPortalVod);
+        return [...portalFirst, ...channelsRest];
+      }
+    }
+  }
+
+
+
+  function buildDynamicGenreFilterBar(baseItems) {
+    if (!dom.filterBar) return;
+    dom.filterBar.innerHTML = "";
+
+    const genreCounts = new Map();
+    const yearCounts = new Map();
+    let liveCount = 0;
+    let vodCount = 0;
+    let classicCount = 0;
+
+    baseItems.forEach((item) => {
+      if (item.isVod) vodCount++;
+      else liveCount++;
+
+      const itemGenres = Array.isArray(item.genres) && item.genres.length > 0
+        ? item.genres
+        : [item.group || "General"];
+
+      itemGenres.forEach((g) => {
+        const clean = String(g || "").trim();
+        if (!clean) return;
+        genreCounts.set(clean, (genreCounts.get(clean) || 0) + 1);
+      });
+
+      const yr = parseInt(item.year, 10);
+      if (yr >= 2018 && yr <= 2030) {
+        yearCounts.set(String(yr), (yearCounts.get(String(yr)) || 0) + 1);
+      } else if (yr > 0 && yr < 2018) {
+        classicCount++;
+      }
+    });
+
+    const skipSet = new Set(["General", "Sin Categoría"]);
+    if (liveCount > 0 && vodCount > 0) skipSet.add("TV en Vivo");
+
+    const sortedGenres = Array.from(genreCounts.entries())
+      .filter(([name]) => !skipSet.has(name))
+      .sort((a, b) => a[0].localeCompare(b[0], "es"));
+
+    const genreOptions = [{ id: "ALL", label: "Todos", count: baseItems.length }];
+    sortedGenres.forEach(([name, count]) => genreOptions.push({ id: name, label: name, count }));
+
+    const yearOptions = [{ id: "ALL", label: "Todos", count: baseItems.length }];
+    Array.from(yearCounts.entries())
+      .sort((a, b) => Number(b[0]) - Number(a[0]))
+      .forEach(([yr, count]) => yearOptions.push({ id: yr, label: yr, count }));
+    if (classicCount > 0) yearOptions.push({ id: "CLASSIC", label: "Clásicos", count: classicCount });
+
+    const typeOptions = [{ id: "ALL", label: "Todos", count: baseItems.length }];
+    if (liveCount > 0 && vodCount > 0) {
+      typeOptions.push({ id: "__LIVE__", label: "TV en Vivo", count: liveCount });
+      typeOptions.push({ id: "__VOD__", label: "Películas y VOD", count: vodCount });
+    }
+
+    const sortOptions = [
+      { id: "default", label: "Relevancia" },
+      { id: "score", label: "Calificación" },
+      { id: "az", label: "A - Z" },
+      { id: "live", label: "En Directo" }
+    ];
+
+    const createDropdown = (key, title, currentLabel, options, activeVal, colsClass, onPick) => {
+      const wrap = document.createElement("div");
+      wrap.className = `cat-dropdown ${state.openFilterDropdown === key ? "is-open" : ""}`;
+
+      const trigger = document.createElement("button");
+      trigger.type = "button";
+      trigger.className = `cat-dd-trigger focusable ${activeVal !== "ALL" && activeVal !== "default" ? "has-active" : ""}`;
+      trigger.dataset.zone = "filters";
+      trigger.innerHTML = `<span>${escapeHtml(currentLabel || title)}</span><svg class="cat-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>`;
+      trigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = state.openFilterDropdown !== key;
+        closeAllFilterDropdowns();
+        if (willOpen) {
+          state.openFilterDropdown = key;
+          wrap.classList.add("is-open");
+        }
+      });
+
+      const menu = document.createElement("div");
+      menu.className = `cat-dd-menu ${colsClass || ""}`;
+      options.forEach((opt) => {
+        const itemBtn = document.createElement("button");
+        itemBtn.type = "button";
+        itemBtn.className = `cat-dd-item ${activeVal === opt.id ? "is-selected" : ""}`;
+        itemBtn.innerHTML = `<span>${escapeHtml(opt.label)}</span>${opt.count !== undefined ? `<small>${opt.count}</small>` : ""}`;
+        itemBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          closeAllFilterDropdowns();
+          onPick(opt.id);
+        });
+        menu.appendChild(itemBtn);
+      });
+
+      wrap.appendChild(trigger);
+      wrap.appendChild(menu);
+      return wrap;
+    };
+
+    const genreLabel = state.activeGenre !== "ALL" && state.activeGenre !== "__LIVE__" && state.activeGenre !== "__VOD__"
+      ? `Género: ${state.activeGenre}`
+      : "Género";
+    dom.filterBar.appendChild(
+      createDropdown("genre", "Género", genreLabel, genreOptions, state.activeGenre, "cols-4", (id) => {
+        state.activeGenre = id;
+        filterAndRenderBento();
+      })
+    );
+
+    if (yearOptions.length > 1) {
+      const yrLabel = state.activeYear !== "ALL" ? `Año: ${state.activeYear === "CLASSIC" ? "Clásicos" : state.activeYear}` : "Año";
+      dom.filterBar.appendChild(
+        createDropdown("year", "Año", yrLabel, yearOptions, state.activeYear, "cols-3", (id) => {
+          state.activeYear = id;
+          filterAndRenderBento();
+        })
+      );
+    }
+
+    if (typeOptions.length > 1) {
+      const tVal = state.activeGenre === "__LIVE__" || state.activeGenre === "__VOD__" ? state.activeGenre : "ALL";
+      const tLabel = tVal === "__LIVE__" ? "Tipo: TV en Vivo" : tVal === "__VOD__" ? "Tipo: Películas/VOD" : "Tipo";
+      dom.filterBar.appendChild(
+        createDropdown("type", "Tipo", tLabel, typeOptions, tVal, "cols-1", (id) => {
+          state.activeGenre = id;
+          filterAndRenderBento();
+        })
+      );
+    }
+
+    const activeSortObj = sortOptions.find((s) => s.id === state.sortBy) || sortOptions[0];
+    dom.filterBar.appendChild(
+      createDropdown("sort", "Orden", `Orden: ${activeSortObj.label}`, sortOptions, state.sortBy, "cols-1", (id) => {
+        state.sortBy = id;
+        document.querySelectorAll(".sort-pill").forEach((b) => b.classList.toggle("active-sort", b.dataset.sort === id));
+        filterAndRenderBento();
+      })
+    );
+
+    // Botón rápido para alternar entre Carruseles (Netflix) y Cuadrícula completa
+    const viewBtn = document.createElement("button");
+    viewBtn.type = "button";
+    viewBtn.className = `cat-dd-trigger cat-view-toggle ${state.viewMode === "grid" ? "has-active" : ""}`;
+    viewBtn.textContent = state.viewMode === "grid" ? "Vista: Cuadrícula" : "Vista: Carruseles";
+    viewBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.viewMode = state.viewMode === "grid" ? "bento" : "grid";
+      filterAndRenderBento();
+    });
+    dom.filterBar.appendChild(viewBtn);
+
+    // Botón rápido para limpiar filtros si hay alguno activo
+    if (state.activeGenre !== "ALL" || state.activeYear !== "ALL" || state.sortBy !== "default") {
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "cat-dd-trigger cat-clear-btn";
+      clearBtn.textContent = "✕ Limpiar filtros";
+      clearBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.activeGenre = "ALL";
+        state.activeYear = "ALL";
+        state.sortBy = "default";
+        filterAndRenderBento();
+      });
+      dom.filterBar.appendChild(clearBtn);
+    }
+
+    if (!window.__xuperDropdownCloseBound) {
+      window.__xuperDropdownCloseBound = true;
+      document.addEventListener("click", () => closeAllFilterDropdowns());
+    }
+  }
+
+  function filterAndRenderBento() {
+    if (state.currentSection === "tv" && !state.searchQuery) {
+      initAndShowLiveTvPanel();
+      return;
+    }
+    stopLivePreviewPlayer();
+    if (dom.liveTvPanel) dom.liveTvPanel.classList.add("hidden");
+    const pagEl = document.querySelector(".pagination-controls");
+    if (pagEl) pagEl.classList.remove("hidden");
+    if (dom.filterBar) dom.filterBar.classList.remove("hidden");
+
+    // 1. Si hay texto en el buscador, buscar en TODO el catálogo para máxima efectividad
+    let baseList = state.searchQuery
+      ? [...state.allChannels]
+      : getBaseListForSection(state.currentSection);
+
+    if (state.searchQuery) {
+      const q = state.searchQuery;
+      baseList = baseList.filter((c) => {
+        const titleMatch = c.name && c.name.toLowerCase().includes(q);
+        const aliasMatch = c.alias && c.alias.toLowerCase().includes(q);
+        const groupMatch = c.group && c.group.toLowerCase().includes(q);
+        const genreMatch = Array.isArray(c.genres) && c.genres.some((g) => g.toLowerCase().includes(q));
+        const actorMatch = c.actors && c.actors.toLowerCase().includes(q);
+        const directorMatch = c.director && c.director.toLowerCase().includes(q);
+        const numMatch = c.number && String(c.number) === q;
+        return titleMatch || aliasMatch || groupMatch || genreMatch || actorMatch || directorMatch || numMatch;
+      });
+      dom.currentSectionTitle.textContent = `Resultados para "${dom.searchInput.value.trim()}" (${baseList.length})`;
+    } else {
+      dom.currentSectionTitle.textContent = SECTION_TITLES[state.currentSection] || "Catálogo";
+    }
+
+    state.sectionChannels = baseList;
+    buildDynamicGenreFilterBar(baseList);
+
+    // 2. Aplicar filtro de Género / Sub-categoría / Año
+    let list = [...baseList];
+    if (state.activeGenre === "__LIVE__") {
+      list = list.filter((c) => !c.isVod);
+    } else if (state.activeGenre === "__VOD__") {
+      list = list.filter((c) => c.isVod);
+    } else if (state.activeGenre !== "ALL") {
+      list = list.filter((c) => {
+        if (Array.isArray(c.genres) && c.genres.includes(state.activeGenre)) return true;
+        return c.group === state.activeGenre;
+      });
+    }
+
+    if (state.activeYear === "CLASSIC") {
+      list = list.filter((c) => {
+        const y = parseInt(c.year, 10);
+        return y > 0 && y < 2018;
+      });
+    } else if (state.activeYear !== "ALL") {
+      list = list.filter((c) => String(c.year || "") === String(state.activeYear));
+    }
+
+    // 3. Aplicar Ordenamiento seleccionado
+    if (state.sortBy === "score") {
+      list.sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0));
+    } else if (state.sortBy === "az") {
+      list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "es"));
+    } else if (state.sortBy === "live") {
+      list.sort((a, b) => Number(Boolean(a.isVod)) - Number(Boolean(b.isVod)));
+    }
+
+    state.filteredChannels = list;
+    state.currentPage = 0;
+    state.totalPages = Math.max(1, Math.ceil(state.filteredChannels.length / PAGE_SIZE));
+
+    renderCurrentBentoPage();
+  }
+
+  function isUniformGridActive() {
+    // Usar cuadrícula uniforme de 4 columnas si el usuario la activó, o automáticamente cuando busca/filtra/ordena
+    return (
+      state.viewMode === "grid" ||
+      Boolean(state.searchQuery) ||
+      state.activeGenre !== "ALL" ||
+      state.sortBy !== "default"
+    );
+  }
+
+  function createBentoCardElement(channel, localIndex, globalIndex) {
+    const uniform = isUniformGridActive();
+    let sizeClass = "card-poster";
+    if (!uniform) {
+      if (localIndex < 2) {
+        sizeClass = "card-hero";
+      } else if (localIndex < 6) {
+        sizeClass = "card-medium";
+      }
+    }
+
+    // Igual que en Xuper .exe: las tarjetas Hero y Medianas usan el arte panorámico (landscape/backdrop),
+    // mientras que las tarjetas de catálogo (card-poster) de películas/series usan su Póster Vertical oficial (2:3)
+    const isVerticalPoster = Boolean(sizeClass === "card-poster" && channel.isPortalVod && channel.poster);
+    if (isVerticalPoster) {
+      sizeClass += " is-vertical-poster";
+    }
+
+    const isFav = state.favorites.includes(channel.id);
+    const backdropUrl = isVerticalPoster
+      ? channel.poster
+      : (channel.backdrop || channel.poster || CINEMA_BACKDROPS[globalIndex % CINEMA_BACKDROPS.length]);
+    const initials = channel.name.replace(/[^a-zA-Z0-9]/g, "").substring(0, 3).toUpperCase() || "TV";
+    const bigTitle = channel.displayBig || channel.name.split("(")[0].trim();
+
+    const card = document.createElement("article");
+    card.className = `xuper-card ${sizeClass} focusable`;
+    card.setAttribute("role", "listitem");
+    card.setAttribute("tabindex", "-1");
+    card.dataset.zone = "grid";
+    card.dataset.index = String(localIndex);
+    card.dataset.globalIndex = String(globalIndex);
+    card.dataset.channelId = channel.id;
+
+    // Si tiene póster o landscape de película de Xuper, no mostrar marca de agua gigante encima del arte
+    let centerLogoHtml = "";
+    if (channel.logo) {
+      centerLogoHtml = `<div class="card-logo-center"><img src="${escapeHtml(channel.logo)}" alt="" loading="lazy" onerror="this.remove()" /></div>`;
+    } else if (!channel.isPortalVod) {
+      centerLogoHtml = `<div class="card-logo-center"><span class="card-initials-watermark">${escapeHtml(initials)}</span></div>`;
+    }
+
+    const scoreNum = parseFloat(channel.score);
+    const scoreBadgeHtml = !isNaN(scoreNum) && scoreNum > 0
+      ? `<span class="chip-score">${escapeHtml(scoreNum.toFixed(1))}</span>`
+      : "";
+
+    const typeBadgeHtml = channel.isVod
+      ? `<span class="chip-vod">${escapeHtml(channel.kind ? channel.kind.toUpperCase() : "VOD HD")}</span>`
+      : `<span class="chip-type">● EN VIVO</span>`;
+
+    const subtitleText = Array.isArray(channel.genres) && channel.genres.length > 0
+      ? channel.genres.slice(0, 2).join(" • ")
+      : channel.group || "General";
+
+    card.innerHTML = `
+      <div class="card-backdrop" style="background-image: url('${escapeHtml(backdropUrl)}');"></div>
+      ${centerLogoHtml}
+      <div class="card-overlay">
+        <div class="card-top-badges">
+          <span class="chip-num">#${escapeHtml(String(globalIndex + 1).padStart(2, "0"))}</span>
+          <div class="card-right-badges">
+            ${scoreBadgeHtml}
+            ${typeBadgeHtml}
+            ${isFav ? '<span class="chip-fav"></span>' : ""}
+          </div>
+        </div>
+
+        <div class="card-bottom-info">
+          ${!uniform && localIndex < 2 ? `<div class="card-big-display-title">${escapeHtml(bigTitle)}</div>` : ""}
+          <h3 class="card-title">${escapeHtml(channel.name)}</h3>
+          <div class="card-subtitle">
+            <span>${escapeHtml(subtitleText)}</span>
+            <span>${channel.isPortalVod ? "Ficha ▶" : "OK ▶"}</span>
+          </div>
+        </div>
+      </div>
+    `;
+    return card;
+  }
+
+  function renderCurrentBentoPage() {
+    dom.channelGrid.innerHTML = "";
+    if (dom.contentScroll) dom.contentScroll.scrollTop = 0;
+
+    const uniform = isUniformGridActive();
+    dom.channelGrid.classList.toggle("is-uniform-grid", uniform);
+
+    const total = state.filteredChannels.length;
+
+    if (total === 0) {
+      dom.channelGrid.classList.add("hidden");
+    if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
+      if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
+      dom.emptyState.classList.remove("hidden");
+      dom.pageInfoText.textContent = "0 resultados";
+      return;
+    }
+
+    dom.channelGrid.classList.remove("hidden");
+    dom.emptyState.classList.add("hidden");
+
+    const startIdx = state.currentPage * PAGE_SIZE;
+    const endIdx = Math.min(startIdx + PAGE_SIZE, total);
+    state.renderedEndIdx = endIdx;
+    const pageItems = state.filteredChannels.slice(startIdx, endIdx);
+
+    updatePaginationStatusText(startIdx, endIdx, total);
+
+    const heroEl = document.getElementById("home-hero");
+    if (heroEl) {
+      const showHero =
+        state.currentPage === 0 &&
+        !state.searchQuery &&
+        state.currentSection !== "tv" &&
+        total > 0;
+      if (showHero) {
+        const heroItem =
+          state.filteredChannels.find((c) => c.isVod && c.poster) ||
+          state.filteredChannels[0];
+        if (heroItem) {
+          heroEl.style.backgroundImage = `url('${heroItem.backdrop || heroItem.poster || ""}')`;
+          const kindEl = document.getElementById("hero-badge-kind");
+          const scoreEl = document.getElementById("hero-badge-score");
+          const titleEl = document.getElementById("hero-title");
+          const synEl = document.getElementById("hero-synopsis");
+          const btnWatch = document.getElementById("btn-hero-watch");
+          const btnInfo = document.getElementById("btn-hero-info");
+          if (kindEl) kindEl.textContent = heroItem.isVod ? (heroItem.kind || "ESTRENO").toUpperCase() : "EN VIVO";
+          if (scoreEl) scoreEl.textContent = heroItem.score || "8.5";
+          if (titleEl) titleEl.textContent = heroItem.name;
+          if (synEl) synEl.textContent = heroItem.synopsis || heroItem.group || "Disponible en reproducción HD.";
+          const heroGlobalIdx = state.filteredChannels.indexOf(heroItem);
+          if (btnWatch) {
+            btnWatch.onclick = () => {
+              if (heroItem.isPortalVod) playPortalVodItem(heroItem);
+              else openPlayer(heroGlobalIdx);
+            };
+          }
+          if (btnInfo) {
+            btnInfo.onclick = () => {
+              if (heroItem.isPortalVod) openDetailModal(heroItem, heroGlobalIdx);
+              else openPlayer(heroGlobalIdx);
+            };
+          }
+          heroEl.classList.remove("hidden");
+        } else {
+          heroEl.classList.add("hidden");
+        }
+      } else {
+        heroEl.classList.add("hidden");
+      }
+    }
+
+    const useNetflixRows =
+      Boolean(dom.netflixRows) &&
+      state.viewMode !== "grid" &&
+      state.currentPage === 0 &&
+      !state.searchQuery &&
+      state.activeGenre === "ALL" &&
+      state.activeYear === "ALL" &&
+      state.sortBy === "default" &&
+      state.currentSection !== "tv" &&
+      state.currentSection !== "history" &&
+      total >= 8;
+
+    const pagControls = document.querySelector(".pagination-controls");
+    if (useNetflixRows) {
+      dom.channelGrid.classList.add("hidden");
+      if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
+      if (pagControls) pagControls.classList.add("hidden");
+      renderNetflixCarousels();
+      return;
+    }
+
+    if (pagControls) pagControls.classList.remove("hidden");
+
+    if (dom.netflixRows) {
+      dom.netflixRows.classList.add("hidden");
+      dom.netflixRows.innerHTML = "";
+    }
+    dom.channelGrid.classList.remove("hidden");
+
+    pageItems.forEach((channel, localIndex) => {
+      const globalIndex = startIdx + localIndex;
+
+      if (!uniform && localIndex === 6) {
+        const divider = document.createElement("div");
+        divider.className = "bento-section-header";
+        divider.textContent = "Catálogo de Películas, Series y Canales Destacados";
+        dom.channelGrid.appendChild(divider);
+      }
+
+      const card = createBentoCardElement(channel, localIndex, globalIndex);
+      dom.channelGrid.appendChild(card);
+    });
+  }
+
+  function renderNetflixCarousels() {
+    if (!dom.netflixRows) return;
+    dom.netflixRows.innerHTML = "";
+    dom.netflixRows.classList.remove("hidden");
+
+    const all = state.filteredChannels;
+    const rows = [];
+    const usedIds = new Set();
+    const isAnimeItem = (c) =>
+      c.section === "anime" ||
+      c.isAnimeFlv ||
+      /anime|naruto|dragon ball|one piece|bleach|evangelion|shingeki|attack on titan|demon slayer|jujutsu|cowboy bebop|black clover/i.test(c.name || "") ||
+      (Array.isArray(c.genres) && c.genres.includes("Animación") && c.isSeries);
+
+    const pushRow = (title, items) => {
+      if (!items || items.length === 0) return;
+      const fresh = items.filter((it) => !usedIds.has(it.id));
+      const picked = fresh.length >= 6 ? fresh.slice(0, 18) : [...fresh, ...items.filter((it) => usedIds.has(it.id))].slice(0, 18);
+      if (picked.length > 0) {
+        picked.forEach((it) => usedIds.add(it.id));
+        rows.push({ title, items: picked });
+      }
+    };
+
+    if (state.currentSection === "featured" && Array.isArray(state.historyIds) && state.historyIds.length > 0) {
+      const byId = new Map(all.map((c) => [c.id, c]));
+      const recentItems = state.historyIds.map((id) => byId.get(id)).filter(Boolean);
+      if (recentItems.length > 0) {
+        pushRow("Continuar viendo", recentItems);
+      }
+    }
+
+    pushRow("Tendencias y Destacados", all.slice(0, 14));
+
+    if (state.currentSection === "featured") {
+      pushRow("Series para Maratonear", all.filter((c) => c.isSeries && !isAnimeItem(c)));
+      pushRow("Anime Destacado", all.filter(isAnimeItem));
+      pushRow("Acción y Aventura", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Acción") || c.genres.includes("Aventura"))));
+      pushRow("Cine Familiar e Infantil", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
+      pushRow("Drama y Suspenso", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Drama") || c.genres.includes("Thriller") || c.genres.includes("Suspenso"))));
+    } else {
+      const genreBuckets = new Map();
+      all.forEach((item) => {
+        const gs = Array.isArray(item.genres) ? item.genres : [item.group || "General"];
+        gs.forEach((g) => {
+          if (!g || g === "General" || g === "Anime" || g === "Sub Español") return;
+          if (!genreBuckets.has(g)) genreBuckets.set(g, []);
+          genreBuckets.get(g).push(item);
+        });
+      });
+
+      const topGenres = Array.from(genreBuckets.entries())
+        .filter(([, arr]) => arr.length >= 4)
+        .sort((a, b) => b[1].length - a[1].length)
+        .slice(0, 5);
+
+      topGenres.forEach(([gName, items]) => pushRow(gName, items));
+    }
+
+    if (rows.length < 3) {
+      const liveOnes = all.filter((c) => !c.isVod);
+      if (liveOnes.length > 0) pushRow("Canales en Vivo", liveOnes);
+    }
+
+    rows.forEach((row) => {
+      const sec = document.createElement("section");
+      sec.className = "netflix-row";
+
+      const head = document.createElement("div");
+      head.className = "netflix-row-head";
+      head.innerHTML = `
+        <h3 class="netflix-row-title">${escapeHtml(row.title)}</h3>
+        <div class="netflix-row-arrows">
+          <button type="button" class="netflix-scroll-btn" data-dir="-1" aria-label="Anterior">◀</button>
+          <button type="button" class="netflix-scroll-btn" data-dir="1" aria-label="Siguiente">▶</button>
+        </div>
+      `;
+
+      const track = document.createElement("div");
+      track.className = "netflix-row-track";
+
+      row.items.forEach((ch, idx) => {
+        const globalIdx = all.indexOf(ch);
+        const card = createBentoCardElement(ch, idx + 6, globalIdx >= 0 ? globalIdx : idx);
+        card.className = "xuper-card card-poster is-vertical-poster netflix-card focusable";
+        track.appendChild(card);
+      });
+
+      head.querySelectorAll(".netflix-scroll-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const dir = Number(btn.dataset.dir) || 1;
+          track.scrollBy({ left: dir * Math.max(320, track.clientWidth * 0.78), behavior: "smooth" });
+        });
+      });
+
+      sec.appendChild(head);
+      sec.appendChild(track);
+      dom.netflixRows.appendChild(sec);
+    });
+  }
+
+  function appendMoreCardsToGrid(batchSize = 16) {
+    const total = state.filteredChannels.length;
+    if (state.renderedEndIdx >= total) return;
+
+    const startGlobal = state.renderedEndIdx;
+    const nextEndGlobal = Math.min(startGlobal + batchSize, total);
+    const currentCardsInDom = getZoneElements("grid").length;
+
+    if (currentCardsInDom >= 140) {
+      handlePageFlip(1);
+      return;
+    }
+
+    const extraItems = state.filteredChannels.slice(startGlobal, nextEndGlobal);
+    extraItems.forEach((channel, idx) => {
+      const localIndex = currentCardsInDom + idx;
+      const globalIndex = startGlobal + idx;
+      const card = createBentoCardElement(channel, localIndex, globalIndex);
+      dom.channelGrid.appendChild(card);
+    });
+
+    state.renderedEndIdx = nextEndGlobal;
+    const pageStartIdx = state.currentPage * PAGE_SIZE;
+    updatePaginationStatusText(pageStartIdx, state.renderedEndIdx, total);
+  }
+
+  function updatePaginationStatusText(startIdx, endIdx, total) {
+    dom.pageInfoText.textContent = `Página ${state.currentPage + 1} de ${state.totalPages} (${startIdx + 1}-${endIdx} de ${total})`;
+    if (dom.loadMoreBar) {
+      dom.loadMoreBar.classList.toggle("hidden", endIdx >= total);
+    }
+  }
+
+  function setupPaginationAndInfiniteScroll() {
+    if (dom.btnPrevPage) {
+      dom.btnPrevPage.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handlePageFlip(-1);
+      });
+    }
+    if (dom.btnNextPage) {
+      dom.btnNextPage.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handlePageFlip(1);
+      });
+    }
+    if (dom.btnNextPageBottom) {
+      dom.btnNextPageBottom.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handlePageFlip(1);
+      });
+    }
+    if (dom.btnLoadMore) {
+      dom.btnLoadMore.addEventListener("click", (e) => {
+        e.stopPropagation();
+        appendMoreCardsToGrid(20);
+      });
+    }
+
+    if (dom.contentScroll) {
+      dom.contentScroll.addEventListener("scroll", () => {
+        const el = dom.contentScroll;
+        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
+          appendMoreCardsToGrid(16);
+        }
+      });
+    }
+  }
+
+  function goToGlobalGridIndex(globalIndex) {
+    if (state.filteredChannels.length === 0) return;
+    const clampedGlobal = Math.max(0, Math.min(globalIndex, state.filteredChannels.length - 1));
+    const targetPage = Math.floor(clampedGlobal / PAGE_SIZE);
+    const localIndex = clampedGlobal % PAGE_SIZE;
+
+    if (targetPage !== state.currentPage) {
+      state.currentPage = targetPage;
+      renderCurrentBentoPage();
+    }
+    setFocus("grid", localIndex);
+  }
+
