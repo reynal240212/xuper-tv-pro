@@ -715,7 +715,7 @@
       const savedChannels = localStorage.getItem(STORAGE_KEYS.CUSTOM_CHANNELS);
       if (savedChannels) {
         const parsed = JSON.parse(savedChannels);
-        state.allChannels = Array.isArray(parsed) && parsed.length > 0 ? parsed : buildInitialRichCatalog();
+        state.allChannels = Array.isArray(parsed) && parsed.length > 0 ? groupSeriesAndDeduplicateVod(parsed) : buildInitialRichCatalog();
       } else {
         state.allChannels = buildInitialRichCatalog();
       }
@@ -3775,16 +3775,22 @@
             try {
               const res = await callLocalXuperService("search", { value: val, pageNum: 1 });
               if (res && res.returnValue && Array.isArray(res.items) && res.items.length > 0) {
-                const seen = new Set(state.allChannels.map((c) => c.portalId).filter(Boolean));
+                const seen = new Set();
+                state.allChannels.forEach((c) => {
+                  if (c.portalId) seen.add(String(c.portalId));
+                  if (Array.isArray(c.groupedSeasons)) {
+                    c.groupedSeasons.forEach((gs) => { if (gs && gs.id) seen.add(String(gs.id)); });
+                  }
+                });
                 const added = [];
                 res.items.forEach((raw, idx) => {
-                  if (raw && raw.id && !seen.has(raw.id)) {
-                    seen.add(raw.id);
+                  if (raw && raw.id && !seen.has(String(raw.id))) {
+                    seen.add(String(raw.id));
                     added.push(mapDynamicVodItem(raw, idx));
                   }
                 });
                 if (added.length > 0 && state.searchQuery === val) {
-                  state.allChannels = [...added, ...state.allChannels];
+                  state.allChannels = groupSeriesAndDeduplicateVod([...added, ...state.allChannels]);
                   updateBadges();
                   filterAndRenderBento();
                 }
