@@ -191,6 +191,30 @@
       );
     }
 
+    const platformMatchers = [
+      { id: "Netflix", label: "Netflix", re: /netflix/i },
+      { id: "HBO / Max", label: "HBO / Max", re: /hbo/i },
+      { id: "Disney+", label: "Disney+", re: /disney/i },
+      { id: "Prime Video", label: "Prime Video", re: /prime video|amazon/i },
+      { id: "Apple TV+", label: "Apple TV+", re: /apple tv/i },
+      { id: "Paramount+", label: "Paramount+", re: /paramount/i },
+      { id: "Marvel & DC", label: "Marvel & DC", re: /marvel|coalition for dc/i }
+    ];
+    const platformOptions = [{ id: "ALL", label: "Todas", count: baseItems.length }];
+    platformMatchers.forEach((p) => {
+      const cnt = baseItems.filter((it) => p.re.test(String(it.row || ""))).length;
+      if (cnt > 0) platformOptions.push({ id: p.id, label: p.label, count: cnt });
+    });
+    if (platformOptions.length > 1) {
+      const pLabel = state.activePlatform !== "ALL" ? `Plataforma: ${state.activePlatform}` : "Plataforma";
+      dom.filterBar.appendChild(
+        createDropdown("platform", "Plataforma", pLabel, platformOptions, state.activePlatform, "cols-1", (id) => {
+          state.activePlatform = id;
+          filterAndRenderBento();
+        })
+      );
+    }
+
     if (typeOptions.length > 1) {
       const tVal = state.activeGenre === "__LIVE__" || state.activeGenre === "__VOD__" ? state.activeGenre : "ALL";
       const tLabel = tVal === "__LIVE__" ? "Tipo: TV en Vivo" : tVal === "__VOD__" ? "Tipo: Películas/VOD" : "Tipo";
@@ -224,7 +248,7 @@
     dom.filterBar.appendChild(viewBtn);
 
     // Botón rápido para limpiar filtros si hay alguno activo
-    if (state.activeGenre !== "ALL" || state.activeYear !== "ALL" || state.sortBy !== "default") {
+    if (state.activeGenre !== "ALL" || state.activeYear !== "ALL" || state.activePlatform !== "ALL" || state.sortBy !== "default") {
       const clearBtn = document.createElement("button");
       clearBtn.type = "button";
       clearBtn.className = "cat-dd-trigger cat-clear-btn";
@@ -233,6 +257,7 @@
         e.stopPropagation();
         state.activeGenre = "ALL";
         state.activeYear = "ALL";
+        state.activePlatform = "ALL";
         state.sortBy = "default";
         filterAndRenderBento();
       });
@@ -303,6 +328,20 @@
       list = list.filter((c) => String(c.year || "") === String(state.activeYear));
     }
 
+    if (state.activePlatform !== "ALL") {
+      const platReMap = {
+        "Netflix": /netflix/i,
+        "HBO / Max": /hbo/i,
+        "Disney+": /disney/i,
+        "Prime Video": /prime video|amazon/i,
+        "Apple TV+": /apple tv/i,
+        "Paramount+": /paramount/i,
+        "Marvel & DC": /marvel|coalition for dc/i
+      };
+      const re = platReMap[state.activePlatform];
+      if (re) list = list.filter((c) => re.test(String(c.row || "")));
+    }
+
     // 3. Aplicar Ordenamiento seleccionado
     if (state.sortBy === "score") {
       list.sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0));
@@ -325,6 +364,8 @@
       state.viewMode === "grid" ||
       Boolean(state.searchQuery) ||
       state.activeGenre !== "ALL" ||
+      state.activeYear !== "ALL" ||
+      state.activePlatform !== "ALL" ||
       state.sortBy !== "default"
     );
   }
@@ -566,6 +607,12 @@
         const y = parseInt(c.year, 10);
         return (y >= 2024 && y <= 2027) || (c.isPortalVod && !c.isAnimeFlv && c.featured);
       }));
+      pushRow("Netflix", state.allChannels.filter((c) => /netflix/i.test(String(c.row || ""))));
+      pushRow("HBO / Max", state.allChannels.filter((c) => /hbo/i.test(String(c.row || ""))));
+      pushRow("Disney+", state.allChannels.filter((c) => /disney/i.test(String(c.row || ""))));
+      pushRow("Prime Video", state.allChannels.filter((c) => /prime video|amazon/i.test(String(c.row || ""))));
+      pushRow("Apple TV+ y Paramount+", state.allChannels.filter((c) => /apple tv|paramount/i.test(String(c.row || ""))));
+      pushRow("Marvel & DC", state.allChannels.filter((c) => /marvel|coalition for dc/i.test(String(c.row || ""))));
       pushRow("Series para Maratonear", all.filter((c) => c.isSeries && !isAnimeItem(c)));
       pushRow("Anime Destacado", all.filter(isAnimeItem));
       pushRow("Doramas y Novelas", all.filter((c) => {

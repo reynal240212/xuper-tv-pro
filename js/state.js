@@ -14,6 +14,7 @@
     currentSection: "featured",
     activeGenre: "ALL",
     activeYear: "ALL",
+    activePlatform: "ALL",
     openFilterDropdown: "",
     sortBy: "default", // "default" | "score" | "az" | "live"
     viewMode: "bento", // "bento" | "grid"
