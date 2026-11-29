@@ -562,7 +562,7 @@ kbd {
 }
 
 .player-osd {
-  background-image: url("ui/images/apk/bg_play_fullscreen_shadow.webp");
+  background-image: url("../ui/images/apk/bg_play_fullscreen_shadow.webp");
   background-size: cover;
   background-position: center;
 }
