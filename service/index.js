@@ -27,6 +27,7 @@ var magis = loadModule("./magis"),
   tvplus = loadModule("./tvplus"),
   devmode = loadModule("./devmode"),
   animeflv = loadModule("./animeflv"),
+  sportsAgenda = loadModule("./sports-agenda"),
   liveLogRing = [];
 try {
   var savedProxy = JSON.parse(fs.readFileSync("/tmp/xuper-proxy.json", "utf8"));
@@ -912,6 +913,17 @@ function startHttpApi() {
             isHls: !0,
           });
         });
+      })
+      .catch(function (err) {
+        fail(e, err);
+      });
+  }),
+  service.register("sportsAgenda", function (e) {
+    if (!needModule(e, sportsAgenda, "./sports-agenda")) return;
+    sportsAgenda
+      .getAgenda()
+      .then(function (matches) {
+        respond(e, null, { matches: matches, total: matches.length });
       })
       .catch(function (err) {
         fail(e, err);

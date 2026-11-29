@@ -63,6 +63,7 @@
 
     playbackProgress: {},
     watchedEpisodes: {},
+    sportsMatches: [],
     currentPlaybackContext: null,
     pendingResumeSec: 0,
 

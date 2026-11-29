@@ -539,10 +539,111 @@
     });
   }
 
+  function findSportsChannelForMatch(match) {
+    const livePool = state.allChannels.filter((c) => !c.isVod);
+    const bText = (Array.isArray(match.broadcasts) ? match.broadcasts.join(" ") : "").toLowerCase();
+    const lText = String(match.league || "").toLowerCase();
+    const patterns = [];
+    if (/espn/.test(bText)) patterns.push(/espn/i);
+    if (/fox|fs1/.test(bText)) patterns.push(/fox sports|fs1/i);
+    if (/tudn|univision|telemundo|universo/.test(bText)) patterns.push(/tudn|univision|telemundo/i);
+    if (/tyc/.test(bText)) patterns.push(/tyc/i);
+    if (/dsports|directv/.test(bText)) patterns.push(/dsports|directv/i);
+    if (/tnt|nba|abc/.test(bText) || /nba/.test(lText)) patterns.push(/espn|nba/i);
+    if (/liga mx/.test(lText)) patterns.push(/tudn|espn|fox sports/i);
+    if (/argentina|libertadores/.test(lText)) patterns.push(/tyc|espn|dsports/i);
+    patterns.push(/espn en vivo|espn|fox sports|dsports|tudn|tyc/i);
+
+    for (const re of patterns) {
+      const hit = livePool.find((c) => re.test(`${c.name || ""} ${c.group || ""}`));
+      if (hit) return hit;
+    }
+    return livePool[0] || null;
+  }
+
+  function renderSportsAgendaSection(container) {
+    if (!container || !Array.isArray(state.sportsMatches) || state.sportsMatches.length === 0) return;
+    if (state.currentSection !== "sports" && state.currentSection !== "featured") return;
+
+    const matchesToShow = state.currentSection === "sports"
+      ? state.sportsMatches.slice(0, 18)
+      : state.sportsMatches.filter((m) => m.state === "in" || m.state === "pre").slice(0, 12);
+    if (matchesToShow.length === 0) return;
+
+    const sec = document.createElement("section");
+    sec.className = "netflix-row sports-agenda-row";
+    sec.innerHTML = `
+      <div class="netflix-row-head">
+        <h3 class="netflix-row-title">Partidos y Agenda Deportiva de Hoy</h3>
+        <div class="netflix-row-arrows">
+          <button type="button" class="netflix-scroll-btn" data-dir="-1" aria-label="Anterior">◀</button>
+          <button type="button" class="netflix-scroll-btn" data-dir="1" aria-label="Siguiente">▶</button>
+        </div>
+      </div>
+    `;
+
+    const track = document.createElement("div");
+    track.className = "netflix-row-track sports-agenda-track";
+
+    matchesToShow.forEach((m) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `sports-match-card focusable ${m.state === "in" ? "is-live" : ""}`;
+      const statusLabel = m.state === "in"
+        ? `● EN VIVO ${m.detail ? "• " + m.detail : ""}`
+        : (m.state === "post" ? `Final • ${m.score || ""}` : (m.detail || "Próximo"));
+      const broadcastLabel = (Array.isArray(m.broadcasts) && m.broadcasts[0]) ? m.broadcasts[0] : "ESPN / Deportes";
+      card.innerHTML = `
+        <div class="sports-match-top">
+          <span class="sports-league-tag">${escapeHtml(m.league)}</span>
+          <span class="sports-status-tag ${m.state === "in" ? "is-live" : ""}">${escapeHtml(statusLabel)}</span>
+        </div>
+        <div class="sports-teams-row">
+          <div class="sports-team-logos">
+            ${m.awayLogo ? `<img src="${escapeHtml(m.awayLogo)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+            ${m.homeLogo ? `<img src="${escapeHtml(m.homeLogo)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+          </div>
+          <strong class="sports-match-title">${escapeHtml(m.title)}</strong>
+          ${m.score ? `<span class="sports-match-score">${escapeHtml(m.score)}</span>` : ""}
+        </div>
+        <div class="sports-match-foot">
+          <span>📺 ${escapeHtml(broadcastLabel)}</span>
+          <span class="sports-watch-cta">Ver canal ▶</span>
+        </div>
+      `;
+      card.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const ch = findSportsChannelForMatch(m);
+        if (!ch) return;
+        let gIdx = state.filteredChannels.indexOf(ch);
+        if (gIdx < 0) {
+          state.filteredChannels.push(ch);
+          gIdx = state.filteredChannels.length - 1;
+        }
+        openPlayer(gIdx);
+      });
+      track.appendChild(card);
+    });
+
+    sec.appendChild(track);
+    sec.querySelectorAll(".netflix-scroll-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const dir = Number(btn.dataset.dir || 1);
+        track.scrollBy({ left: dir * 640, behavior: "smooth" });
+      });
+    });
+    container.appendChild(sec);
+  }
+
   function renderNetflixCarousels() {
     if (!dom.netflixRows) return;
     dom.netflixRows.innerHTML = "";
     dom.netflixRows.classList.remove("hidden");
+
+    if (state.currentSection === "sports") {
+      renderSportsAgendaSection(dom.netflixRows);
+    }
 
     const all = state.filteredChannels;
     const rows = [];
@@ -653,6 +754,9 @@
     }
 
     rows.forEach((row) => {
+      if (state.currentSection === "featured" && row.title === "Deportes en Vivo") {
+        renderSportsAgendaSection(dom.netflixRows);
+      }
       const sec = document.createElement("section");
       sec.className = "netflix-row";
 

@@ -34,7 +34,13 @@
         ...searchCalls,
         callLocalXuperService("animeCatalog", { pages: 15 })
           .then((res) => ({ section: "anime", isAnimeFlv: true, items: (res && Array.isArray(res.items)) ? res.items : [] }))
-          .catch(() => ({ section: "anime", isAnimeFlv: true, items: [] }))
+          .catch(() => ({ section: "anime", isAnimeFlv: true, items: [] })),
+        callLocalXuperService("sportsAgenda", {})
+          .then((res) => {
+            if (res && Array.isArray(res.matches)) state.sportsMatches = res.matches;
+            return { section: "sports", items: [] };
+          })
+          .catch(() => ({ section: "sports", items: [] }))
       ]);
 
       const newItems = [];
