@@ -560,9 +560,34 @@
       }
     };
 
-    if (state.currentSection === "featured" && Array.isArray(state.historyIds) && state.historyIds.length > 0) {
-      const byId = new Map(all.map((c) => [c.id, c]));
-      const recentItems = state.historyIds.map((id) => byId.get(id)).filter(Boolean);
+    if (state.currentSection === "featured") {
+      const byAllId = new Map(state.allChannels.map((c) => [c.id, c]));
+      const seenRecent = new Set();
+      const recentItems = [];
+
+      // 1. Primero los títulos con progreso guardado (más recientes primero)
+      if (state.playbackProgress && typeof state.playbackProgress === "object") {
+        Object.entries(state.playbackProgress)
+          .filter(([k, v]) => byAllId.has(k) && v && v.timeSec > 5)
+          .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0))
+          .forEach(([k]) => {
+            if (!seenRecent.has(k)) {
+              seenRecent.add(k);
+              recentItems.push(byAllId.get(k));
+            }
+          });
+      }
+
+      // 2. Luego el resto del historial visto
+      if (Array.isArray(state.historyIds)) {
+        state.historyIds.forEach((id) => {
+          if (!seenRecent.has(id) && byAllId.has(id)) {
+            seenRecent.add(id);
+            recentItems.push(byAllId.get(id));
+          }
+        });
+      }
+
       if (recentItems.length > 0) {
         pushRow("Continuar viendo", recentItems);
       }
@@ -649,6 +674,14 @@
         }
         const card = createBentoCardElement(ch, idx + 6, globalIdx);
         card.className = "xuper-card card-poster is-vertical-poster netflix-card focusable";
+        const prog = state.playbackProgress && state.playbackProgress[ch.id];
+        if (prog && prog.timeSec > 5) {
+          const pct = prog.durationSec > 0 ? Math.min(98, Math.max(6, Math.round((prog.timeSec / prog.durationSec) * 100))) : 25;
+          const bar = document.createElement("div");
+          bar.className = "nf-progress-track";
+          bar.innerHTML = `<div class="nf-progress-fill" style="width:${pct}%"></div>`;
+          card.appendChild(bar);
+        }
         track.appendChild(card);
       });
 

@@ -816,3 +816,22 @@
   background: #007aff;
 }
 
+
+
+/* ── Continue Watching Card Progress Bar ─────────────────────────────────── */
+.nf-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.nf-progress-fill {
+  height: 100%;
+  background: #007aff;
+  border-radius: 0 2px 2px 0;
+}
