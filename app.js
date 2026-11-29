@@ -269,10 +269,109 @@
     };
   }
 
+  function parseSeriesTitleAndSeason(rawName, isSeries) {
+    const name = String(rawName || "").trim();
+    const seasonRe = /(?:\s*[-–:|]?\s*|\s+)(?:Season|Temporada|Temp\.?|T|S)\s*0*(\d{1,2})\s*$/i;
+    const m = name.match(seasonRe);
+    if (m) {
+      const base = name.slice(0, m.index).replace(/[-–:|,\s]+$/, "").trim();
+      const sNum = parseInt(m[1], 10);
+      if (base.length >= 2 && Number.isFinite(sNum) && sNum > 0) {
+        return { baseName: base, seasonNumber: sNum, hasExplicitSeason: true };
+      }
+    }
+    return { baseName: name, seasonNumber: isSeries ? 1 : 0, hasExplicitSeason: false };
+  }
+
+  function groupSeriesAndDeduplicateVod(channels) {
+    const live = [];
+    const vodGroups = new Map();
+
+    channels.forEach((ch) => {
+      if (!ch) return;
+      if (!ch.isVod) {
+        live.push(ch);
+        return;
+      }
+      const parsed = parseSeriesTitleAndSeason(ch.name, ch.isSeries);
+      const normKey = parsed.baseName
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+      if (!normKey) {
+        live.push(ch);
+        return;
+      }
+      const groupKey = `${ch.isAnimeFlv ? "animeflv" : "vod"}::${normKey}`;
+      if (!vodGroups.has(groupKey)) {
+        vodGroups.set(groupKey, {
+          baseName: parsed.baseName,
+          entries: []
+        });
+      }
+      vodGroups.get(groupKey).entries.push({
+        item: ch,
+        seasonNumber: parsed.seasonNumber,
+        hasExplicitSeason: parsed.hasExplicitSeason
+      });
+    });
+
+    const groupedVod = [];
+    vodGroups.forEach((grp) => {
+      if (grp.entries.length === 1) {
+        groupedVod.push(grp.entries[0].item);
+        return;
+      }
+      // Sort by explicit season number first, then original order
+      grp.entries.sort((a, b) => (a.seasonNumber || 999) - (b.seasonNumber || 999));
+      const anySeries = grp.entries.some((e) => e.item.isSeries || e.hasExplicitSeason);
+      const rep = Object.assign({}, grp.entries[0].item);
+
+      if (anySeries) {
+        const hasAnyExplicit = grp.entries.some((e) => e.hasExplicitSeason);
+        if (hasAnyExplicit) {
+          rep.name = grp.baseName;
+          rep.alias = grp.baseName;
+          rep.displayBig = grp.baseName.toUpperCase();
+        }
+        rep.isSeries = true;
+        const seasonsMap = new Map();
+        let nextSeq = 1;
+        grp.entries.forEach((e) => {
+          if (!e.item.portalId) return;
+          let sNum = e.hasExplicitSeason ? e.seasonNumber : nextSeq;
+          while (seasonsMap.has(sNum)) sNum++;
+          nextSeq = Math.max(nextSeq, sNum + 1);
+          seasonsMap.set(sNum, {
+            id: e.item.portalId,
+            seasonNumber: sNum,
+            title: `Temporada ${sNum}`
+          });
+        });
+        if (seasonsMap.size > 1) {
+          rep.groupedSeasons = Array.from(seasonsMap.values()).sort((a, b) => a.seasonNumber - b.seasonNumber);
+        }
+      }
+      // Pick best poster/backdrop if rep is missing one
+      for (const e of grp.entries) {
+        if (!rep.poster && e.item.poster) rep.poster = e.item.poster;
+        if (!rep.backdrop && e.item.backdrop) rep.backdrop = e.item.backdrop;
+        if ((!rep.synopsis || rep.synopsis === "Disponible en reproducción HD.") && e.item.synopsis) {
+          rep.synopsis = e.item.synopsis;
+        }
+      }
+      groupedVod.push(rep);
+    });
+
+    return [...live, ...groupedVod];
+  }
+
   function buildInitialRichCatalog() {
     const portalItems = extractBestFromXuperPortal();
     const xuperLiveChannels = extractAllLiveChannelsFromXuperExe();
-    return [...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels, ...portalItems];
+    return groupSeriesAndDeduplicateVod([...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels, ...portalItems]);
   }
 
   const PAGE_SIZE = 16;
@@ -515,7 +614,7 @@
         // Colocar primero los títulos activos de MovieZone para que reproduzcan de inmediato
         const liveItems = state.allChannels.filter((c) => !c.isVod);
         const existingVod = state.allChannels.filter((c) => c.isVod);
-        state.allChannels = [...newItems, ...liveItems, ...existingVod];
+        state.allChannels = groupSeriesAndDeduplicateVod([...newItems, ...liveItems, ...existingVod]);
         updateBadges();
         if (state.currentSection !== "tv") {
           selectSection(state.currentSection, false);
@@ -1801,6 +1900,12 @@
     const all = state.filteredChannels;
     const rows = [];
     const usedIds = new Set();
+    const isAnimeItem = (c) =>
+      c.section === "anime" ||
+      c.isAnimeFlv ||
+      /anime|naruto|dragon ball|one piece|bleach|evangelion|shingeki|attack on titan|demon slayer|jujutsu|cowboy bebop|black clover/i.test(c.name || "") ||
+      (Array.isArray(c.genres) && c.genres.includes("Animación") && c.isSeries);
+
     const pushRow = (title, items) => {
       if (!items || items.length === 0) return;
       const fresh = items.filter((it) => !usedIds.has(it.id));
@@ -1811,11 +1916,19 @@
       }
     };
 
+    if (state.currentSection === "featured" && Array.isArray(state.historyIds) && state.historyIds.length > 0) {
+      const byId = new Map(all.map((c) => [c.id, c]));
+      const recentItems = state.historyIds.map((id) => byId.get(id)).filter(Boolean);
+      if (recentItems.length > 0) {
+        pushRow("Continuar viendo", recentItems);
+      }
+    }
+
     pushRow("Tendencias y Destacados", all.slice(0, 14));
 
     if (state.currentSection === "featured") {
-      pushRow("Series para Maratonear", all.filter((c) => c.isSeries && c.section !== "anime"));
-      pushRow("Anime Destacado", all.filter((c) => c.section === "anime" || c.isAnimeFlv));
+      pushRow("Series para Maratonear", all.filter((c) => c.isSeries && !isAnimeItem(c)));
+      pushRow("Anime Destacado", all.filter(isAnimeItem));
       pushRow("Acción y Aventura", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Acción") || c.genres.includes("Aventura"))));
       pushRow("Cine Familiar e Infantil", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
       pushRow("Drama y Suspenso", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Drama") || c.genres.includes("Thriller") || c.genres.includes("Suspenso"))));
@@ -2208,14 +2321,35 @@
       try {
         const res = await callLocalXuperService("detail", { contentId: item.portalId, title: item.name });
         if (res && res.returnValue && Array.isArray(res.episodes) && res.episodes.length > 0) {
-          const seasonsList = Array.isArray(res.seasons) && res.seasons.length > 0
+          const apiSeasons = Array.isArray(res.seasons) && res.seasons.length > 0
             ? res.seasons
             : [{ id: item.portalId, number: 1 }];
-          state.detailSeasons = seasonsList.map((s, idx) => ({
-            id: s.id || item.portalId,
-            seasonNumber: s.number || s.seasonNumber || idx + 1,
-            episodes: (s.id === item.portalId || idx === 0) ? res.episodes : (s.episodes || [])
-          }));
+          const mergedMap = new Map();
+          if (Array.isArray(item.groupedSeasons)) {
+            item.groupedSeasons.forEach((gs) => {
+              mergedMap.set(String(gs.id), {
+                id: gs.id,
+                seasonNumber: gs.seasonNumber,
+                title: gs.title || `Temporada ${gs.seasonNumber}`,
+                episodes: gs.id === item.portalId ? res.episodes : []
+              });
+            });
+          }
+          apiSeasons.forEach((s, idx) => {
+            const sid = String(s.id || item.portalId);
+            if (!mergedMap.has(sid)) {
+              const sNum = s.number || s.seasonNumber || idx + 1;
+              mergedMap.set(sid, {
+                id: s.id || item.portalId,
+                seasonNumber: sNum,
+                title: s.title || `Temporada ${sNum}`,
+                episodes: (s.id === item.portalId || idx === 0) ? res.episodes : (s.episodes || [])
+              });
+            } else if (s.id === item.portalId || idx === 0) {
+              mergedMap.get(sid).episodes = res.episodes;
+            }
+          });
+          state.detailSeasons = Array.from(mergedMap.values()).sort((a, b) => (a.seasonNumber || 0) - (b.seasonNumber || 0));
           const activeIdx = Math.max(0, state.detailSeasons.findIndex((s) => s.id === item.portalId));
           renderDetailSeasons(activeIdx);
         } else {

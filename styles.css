@@ -3710,3 +3710,29 @@ body[data-section="sports"] {
   background: rgba(227, 52, 47, 0.25) !important;
   color: #ffffff !important;
 }
+
+
+/* ── Dark OLED Scrollbars ───────────────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2c2c34 #09090b;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2c2c34;
+  border-radius: 4px;
+  border: 1px solid #09090b;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #007aff;
+}
