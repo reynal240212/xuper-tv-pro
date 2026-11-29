@@ -562,11 +562,29 @@
     pushRow("Tendencias y Destacados", all.slice(0, 14));
 
     if (state.currentSection === "featured") {
+      pushRow("Estrenos Recientes (2024–2026)", all.filter((c) => {
+        const y = parseInt(c.year, 10);
+        return (y >= 2024 && y <= 2027) || (c.isPortalVod && !c.isAnimeFlv && c.featured);
+      }));
       pushRow("Series para Maratonear", all.filter((c) => c.isSeries && !isAnimeItem(c)));
       pushRow("Anime Destacado", all.filter(isAnimeItem));
+      pushRow("Doramas y Novelas", all.filter((c) => {
+        const txt = `${c.name || ""} ${(c.genres || []).join(" ")} ${c.synopsis || ""}`.toLowerCase();
+        return /dorama|k-drama|novela|telenovela|corea|turc|turqu|asian|romance/i.test(txt) && c.isSeries;
+      }));
+      pushRow("Documentales y Naturaleza", all.filter((c) => {
+        const txt = `${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
+        return /documental|documentary|naturaleza|historia|biograf|biography|ciencia|science/i.test(txt);
+      }));
+      pushRow("Música, Conciertos y Stand-Up", all.filter((c) => {
+        const txt = `${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
+        return /música|musica|music|musical|concierto|concert|stand-up|standup|live at/i.test(txt);
+      }));
       pushRow("Acción y Aventura", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Acción") || c.genres.includes("Aventura"))));
       pushRow("Cine Familiar e Infantil", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
       pushRow("Drama y Suspenso", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Drama") || c.genres.includes("Thriller") || c.genres.includes("Suspenso"))));
+      const sportsLive = state.allChannels.filter((c) => !c.isVod && /sport|deporte|espn|fox sports|tudn|tyc|bein|futbol|nba|ufc|f1|dazn|claro sports|win sports/i.test(`${c.name || ""} ${c.group || ""}`));
+      if (sportsLive.length > 0) pushRow("Deportes en Vivo", sportsLive);
     } else {
       const genreBuckets = new Map();
       all.forEach((item) => {
@@ -609,8 +627,12 @@
       track.className = "netflix-row-track";
 
       row.items.forEach((ch, idx) => {
-        const globalIdx = all.indexOf(ch);
-        const card = createBentoCardElement(ch, idx + 6, globalIdx >= 0 ? globalIdx : idx);
+        let globalIdx = all.indexOf(ch);
+        if (globalIdx < 0) {
+          all.push(ch);
+          globalIdx = all.length - 1;
+        }
+        const card = createBentoCardElement(ch, idx + 6, globalIdx);
         card.className = "xuper-card card-poster is-vertical-poster netflix-card focusable";
         track.appendChild(card);
       });

@@ -58,10 +58,25 @@
       callLocalXuperService("liveCategories", {})
         .then((res) => {
           if (res && res.returnValue && Array.isArray(res.categories) && res.categories.length > 0) {
-            const officialCats = res.categories.map((c) => ({
-              id: c.id,
-              name: c.name === "ChannelList" || c.id === 76182 ? `Todos Xuper (${totalExeLive})` : c.name
-            }));
+            const priorityScore = (name) => {
+              const n = String(name || "").toLowerCase();
+              if (/deport|sport/.test(n)) return 1;
+              if (/m[eé]xico/.test(n)) return 2;
+              if (/colombia/.test(n)) return 3;
+              if (/argentina/.test(n)) return 4;
+              if (/espa[nñ]a/.test(n)) return 5;
+              if (/ee\.?uu|usa|estados unidos/.test(n)) return 6;
+              if (/cine|series|pel[ií]cula/.test(n)) return 7;
+              if (/infantil|kids/.test(n)) return 8;
+              if (/todos/.test(n)) return 0;
+              return 99;
+            };
+            const officialCats = res.categories
+              .map((c) => ({
+                id: c.id,
+                name: c.name === "ChannelList" || c.id === 76182 ? `Todos Xuper (${totalExeLive})` : c.name
+              }))
+              .sort((a, b) => priorityScore(a.name) - priorityScore(b.name));
             state.liveCategories = [
               ...PUBLIC_LIVE_LISTS,
               ...officialCats

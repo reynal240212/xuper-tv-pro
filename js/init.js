@@ -5,17 +5,20 @@
   // =========================================================================
   async function hydrateWorkingCatalogFromService() {
     const roots = [
-      { root: "movies", section: "movies" },
-      { root: "series", section: "series" },
-      { root: "anime", section: "anime" }
+      { root: "movies", section: "movies", pages: [1, 2, 3] },
+      { root: "series", section: "series", pages: [1, 2, 3] },
+      { root: "anime", section: "anime", pages: [1, 2] }
     ];
     try {
-      const results = await Promise.all([
-        ...roots.map((r) =>
-          callLocalXuperService("home", { root: r.root, pageNum: 1 })
+      const homeCalls = roots.flatMap((r) =>
+        r.pages.map((pageNum) =>
+          callLocalXuperService("home", { root: r.root, pageNum })
             .then((res) => ({ section: r.section, items: (res && Array.isArray(res.items)) ? res.items : [] }))
             .catch(() => ({ section: r.section, items: [] }))
-        ),
+        )
+      );
+      const results = await Promise.all([
+        ...homeCalls,
         callLocalXuperService("animeCatalog", { pages: 15 })
           .then((res) => ({ section: "anime", isAnimeFlv: true, items: (res && Array.isArray(res.items)) ? res.items : [] }))
           .catch(() => ({ section: "anime", isAnimeFlv: true, items: [] }))
