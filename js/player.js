@@ -208,7 +208,14 @@
     return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
   }
 
+  function isCurrentStreamLive() {
+    if (state.currentPlaybackContext) return false;
+    const ch = state.filteredChannels && state.filteredChannels[state.currentChannelGlobalIndex];
+    return Boolean(ch && !ch.isVod);
+  }
+
   function getEffectiveVodDuration() {
+    if (isCurrentStreamLive()) return 0;
     if (state.vodDurationSec > 0) return state.vodDurationSec;
     if (state.vodBaseUrl && state.vodBaseUrl.includes("/s/")) return 7200;
     const d = dom.video ? dom.video.duration : 0;
@@ -254,14 +261,17 @@
 
   function updatePlayerProgressUI() {
     if (!dom.video) return;
+    const isLive = isCurrentStreamLive();
     const cur = getEffectiveVodCurrentTime();
     const dur = getEffectiveVodDuration();
-    const isVodFinite = dur > 0;
+    const isVodFinite = !isLive && dur > 0;
     if (dom.playerTimeCurrent) {
-      dom.playerTimeCurrent.textContent = formatMediaTime(cur);
+      dom.playerTimeCurrent.textContent = isLive ? "● EN VIVO" : formatMediaTime(cur);
     }
     if (dom.playerTimeTotal) {
-      if (state.vodBaseUrl && state.vodBaseUrl.includes("/s/") && !(state.vodDurationSec > 0)) {
+      if (isLive) {
+        dom.playerTimeTotal.textContent = "DIRECTO";
+      } else if (state.vodBaseUrl && state.vodBaseUrl.includes("/s/") && !(state.vodDurationSec > 0)) {
         dom.playerTimeTotal.textContent = "VOD HD";
       } else {
         dom.playerTimeTotal.textContent = isVodFinite ? formatMediaTime(dur) : "EN VIVO";
