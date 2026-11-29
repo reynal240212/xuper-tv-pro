@@ -631,8 +631,11 @@
   }
 
   function updateOsdFavoriteButton(channelId) {
+    if (!dom.btnFavToggle) return;
     const isFav = state.favorites.includes(channelId);
-    dom.btnFavToggle.textContent = isFav ? "En Favoritos" : "Favorito";
+    dom.btnFavToggle.classList.toggle("is-fav", isFav);
+    dom.btnFavToggle.setAttribute("title", isFav ? "Quitar de Favoritos" : "Agregar a Favoritos");
+    dom.btnFavToggle.innerHTML = `<svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
   }
 
   function toggleFullscreen() {

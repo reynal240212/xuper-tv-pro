@@ -1237,3 +1237,14 @@
   background: #007aff;
   border-radius: 999px;
 }
+
+
+.player-overlay #btn-fav-toggle.is-fav {
+  background: rgba(237, 183, 9, 0.22) !important;
+  border-color: rgba(237, 183, 9, 0.6) !important;
+  color: #edb709 !important;
+}
+
+.player-overlay #btn-fav-toggle.is-fav svg {
+  fill: #edb709 !important;
+}
