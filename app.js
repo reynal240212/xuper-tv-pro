@@ -3188,12 +3188,14 @@
     if (window.Hls && window.Hls.isSupported()) {
       const hls = new window.Hls({
         enableWorker: true,
-        lowLatencyMode: true,
+        lowLatencyMode: false,
         startFragPrefetch: true,
-        liveSyncDurationCount: 1,
-        liveMaxLatencyDurationCount: 5,
-        maxBufferLength: 12,
-        maxMaxBufferLength: 24,
+        liveSyncDurationCount: 3,
+        liveMaxLatencyDurationCount: 10,
+        maxBufferLength: 30,
+        maxMaxBufferLength: 60,
+        backBufferLength: 30,
+        fragLoadingMaxRetry: 6,
         manifestLoadingTimeOut: 14000,
         levelLoadingTimeOut: 14000
       });
@@ -3354,12 +3356,21 @@
   }
 
   function setupVideoEvents() {
+    let waitingTimer = null;
+    const clearWaitingTimer = () => {
+      if (waitingTimer) {
+        clearTimeout(waitingTimer);
+        waitingTimer = null;
+      }
+    };
     dom.video.addEventListener("playing", () => {
+      clearWaitingTimer();
       hideLoading();
       setPlayPauseIcon(true);
       updatePlayerProgressUI();
     });
     dom.video.addEventListener("pause", () => {
+      clearWaitingTimer();
       setPlayPauseIcon(false);
     });
     dom.video.addEventListener("timeupdate", updatePlayerProgressUI);
@@ -3386,9 +3397,15 @@
       });
     }
     dom.video.addEventListener("waiting", () => {
-      showLoading("Cargando buffer de video...");
+      clearWaitingTimer();
+      waitingTimer = setTimeout(() => {
+        if (!dom.video.paused && dom.video.readyState < 3) {
+          showLoading("Cargando buffer de video...");
+        }
+      }, 800);
     });
     dom.video.addEventListener("canplay", () => {
+      clearWaitingTimer();
       hideLoading();
     });
     dom.video.addEventListener("error", () => {
