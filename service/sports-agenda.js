@@ -14,7 +14,7 @@ const LEAGUES = [
 
 let cachedMatches = null;
 let cachedAt = 0;
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 45 * 1000; // 45s para marcadores en vivo tipo agenda deportiva
 
 async function fetchLeague(league) {
   const url = `https://site.api.espn.com/apis/site/v2/sports/${league.path}/scoreboard`;

@@ -745,6 +745,76 @@
   }
 
   let activeStandingsLeague = "mex.1";
+  let activeSportsSubTab = "live"; // "live" | "vod"
+  let sportsLiveRefreshTimer = null;
+
+  function ensureSportsLiveAutoRefresh() {
+    if (sportsLiveRefreshTimer) {
+      clearInterval(sportsLiveRefreshTimer);
+      sportsLiveRefreshTimer = null;
+    }
+    if (state.currentSection !== "sports" || activeSportsSubTab !== "live") return;
+    sportsLiveRefreshTimer = setInterval(async () => {
+      if (state.currentSection !== "sports" || activeSportsSubTab !== "live") return;
+      if (!dom.playerOverlay.classList.contains("hidden")) return;
+      const statsModal = document.getElementById("sports-stats-modal");
+      if (statsModal && !statsModal.classList.contains("hidden")) return;
+      try {
+        const res = await callLocalXuperService("sportsAgenda", {});
+        if (res && Array.isArray(res.matches)) {
+          state.sportsMatches = res.matches;
+          renderNetflixCarousels();
+        }
+      } catch (e) {}
+    }, 45000);
+  }
+
+  function renderSportsSubNav(container) {
+    if (!container || state.currentSection !== "sports") return;
+    const bar = document.createElement("div");
+    bar.className = "sports-subnav";
+    const liveCount = Array.isArray(state.sportsMatches) ? state.sportsMatches.filter((m) => m.state === "in").length : 0;
+    bar.innerHTML = `
+      <div class="sports-subnav-tabs">
+        <button type="button" class="sports-subtab ${activeSportsSubTab === "live" ? "is-active" : ""}" data-subtab="live">
+          ● Centro Deportivo En Vivo ${liveCount > 0 ? `<span class="sports-live-count">${liveCount} EN VIVO</span>` : ""}
+        </button>
+        <button type="button" class="sports-subtab ${activeSportsSubTab === "vod" ? "is-active" : ""}" data-subtab="vod">
+          Películas, Documentales y Canales 24/7
+        </button>
+      </div>
+      ${activeSportsSubTab === "live" ? `
+        <div class="sports-live-meta">
+          <span class="sports-live-dot"></span>
+          <span>Microservicio en vivo • Actualiza cada 45s</span>
+          <button type="button" class="sports-refresh-btn" title="Actualizar marcadores ahora">↻</button>
+        </div>
+      ` : ""}
+    `;
+    bar.querySelectorAll(".sports-subtab").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        activeSportsSubTab = btn.dataset.subtab || "live";
+        renderNetflixCarousels();
+      });
+    });
+    const refBtn = bar.querySelector(".sports-refresh-btn");
+    if (refBtn) {
+      refBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        refBtn.textContent = "⏳";
+        try {
+          const res = await callLocalXuperService("sportsAgenda", {});
+          if (res && Array.isArray(res.matches)) {
+            state.sportsMatches = res.matches;
+          }
+        } catch (err) {}
+        renderNetflixCarousels();
+      });
+    }
+    container.appendChild(bar);
+  }
+
   async function renderSportsStandingsSection(container) {
     if (!container || state.currentSection !== "sports") return;
     const sec = document.createElement("section");
@@ -840,8 +910,37 @@
     dom.netflixRows.classList.remove("hidden");
 
     if (state.currentSection === "sports") {
-      renderSportsAgendaSection(dom.netflixRows);
-      renderSportsStandingsSection(dom.netflixRows);
+      renderSportsSubNav(dom.netflixRows);
+      ensureSportsLiveAutoRefresh();
+      if (activeSportsSubTab === "live") {
+        renderSportsAgendaSection(dom.netflixRows);
+        renderSportsStandingsSection(dom.netflixRows);
+        const sportsLiveCh = state.allChannels.filter((c) => !c.isVod && /sport|deporte|espn|fox sports|tudn|tyc|bein|futbol|nba|ufc|f1|dazn|claro sports|win sports/i.test(`${c.name || ""} ${c.group || ""}`));
+        if (sportsLiveCh.length > 0) {
+          // Mostrar debajo los canales deportivos 24/7 disponibles
+          const chSec = document.createElement("section");
+          chSec.className = "netflix-row";
+          chSec.innerHTML = `<div class="netflix-row-head"><h3 class="netflix-row-title">Canales Deportivos Directos (24/7)</h3></div>`;
+          const track = document.createElement("div");
+          track.className = "netflix-row-track";
+          sportsLiveCh.slice(0, 18).forEach((ch, idx) => {
+            let gIdx = state.filteredChannels.indexOf(ch);
+            if (gIdx < 0) {
+              state.filteredChannels.push(ch);
+              gIdx = state.filteredChannels.length - 1;
+            }
+            const card = createBentoCardElement(ch, idx + 6, gIdx);
+            card.className = "xuper-card card-poster is-vertical-poster netflix-card focusable";
+            track.appendChild(card);
+          });
+          chSec.appendChild(track);
+          dom.netflixRows.appendChild(chSec);
+        }
+        return;
+      }
+    } else if (sportsLiveRefreshTimer) {
+      clearInterval(sportsLiveRefreshTimer);
+      sportsLiveRefreshTimer = null;
     }
 
     const all = state.filteredChannels;
