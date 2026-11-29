@@ -2335,17 +2335,19 @@
               });
             });
           }
+          const seenSeasonNums = new Set(Array.from(mergedMap.values()).map((x) => Number(x.seasonNumber)));
           apiSeasons.forEach((s, idx) => {
             const sid = String(s.id || item.portalId);
-            if (!mergedMap.has(sid)) {
-              const sNum = s.number || s.seasonNumber || idx + 1;
+            const sNum = Number(s.number || s.seasonNumber || idx + 1);
+            if (!mergedMap.has(sid) && !seenSeasonNums.has(sNum)) {
+              seenSeasonNums.add(sNum);
               mergedMap.set(sid, {
                 id: s.id || item.portalId,
                 seasonNumber: sNum,
                 title: s.title || `Temporada ${sNum}`,
                 episodes: (s.id === item.portalId || idx === 0) ? res.episodes : (s.episodes || [])
               });
-            } else if (s.id === item.portalId || idx === 0) {
+            } else if (mergedMap.has(sid) && (s.id === item.portalId || idx === 0)) {
               mergedMap.get(sid).episodes = res.episodes;
             }
           });
