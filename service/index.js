@@ -864,7 +864,19 @@ function startHttpApi() {
     if (!needModule(e, animeflv, "./animeflv")) return;
     var p = e.payload || {};
     animeflv
-      .getCatalog(p.pages || 4)
+      .getCatalog(p.pages || 15)
+      .then(function (items) {
+        respond(e, null, { items: items, total: items.length });
+      })
+      .catch(function (err) {
+        fail(e, err);
+      });
+  }),
+  service.register("animeSearch", function (e) {
+    if (!needModule(e, animeflv, "./animeflv")) return;
+    var p = e.payload || {};
+    animeflv
+      .searchAnime(p.query || "")
       .then(function (items) {
         respond(e, null, { items: items, total: items.length });
       })

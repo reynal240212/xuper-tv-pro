@@ -73,7 +73,7 @@ function parseDetailGenres(html) {
 }
 
 async function getCatalog(pages) {
-  var count = Math.max(1, Math.min(6, Number(pages) || 4));
+  var count = Math.max(1, Math.min(20, Number(pages) || 15));
   if (catalogCache.items && Date.now() - catalogCache.at < 15 * 60 * 1000) {
     return catalogCache.items;
   }
@@ -99,8 +99,8 @@ async function getCatalog(pages) {
   });
 
   var all = Array.from(bySlug.values());
-  var batchSize = 12;
-  for (var i = 0; i < Math.min(all.length, 48); i += batchSize) {
+  var batchSize = 16;
+  for (var i = 0; i < Math.min(all.length, 72); i += batchSize) {
     var slice = all.slice(i, i + batchSize);
     await Promise.all(
       slice.map(function (it) {
@@ -118,6 +118,13 @@ async function getCatalog(pages) {
     catalogCache = { items: all, at: Date.now() };
   }
   return all;
+}
+
+async function searchAnime(query) {
+  var q = String(query || "").trim();
+  if (!q) return [];
+  var html = await fetchText("https://animeflv.or.at/?s=" + encodeURIComponent(q));
+  return parseDirectoryCards(html);
 }
 
 async function getDetail(slug) {
@@ -198,6 +205,7 @@ async function resolveEpisode(episodeUrl) {
 
 module.exports = {
   getCatalog: getCatalog,
+  searchAnime: searchAnime,
   getDetail: getDetail,
   resolveEpisode: resolveEpisode,
 };
