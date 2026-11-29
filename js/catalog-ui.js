@@ -608,9 +608,19 @@
         </div>
         <div class="sports-match-foot">
           <span>📺 ${escapeHtml(broadcastLabel)}</span>
-          <span class="sports-watch-cta">Ver canal ▶</span>
+          <div class="sports-foot-actions">
+            ${m.eventId && m.sportPath ? '<span class="sports-stats-pill" role="button" tabindex="0">📊 Stats</span>' : ""}
+            <span class="sports-watch-cta">Ver canal ▶</span>
+          </div>
         </div>
       `;
+      const statsPill = card.querySelector(".sports-stats-pill");
+      if (statsPill) {
+        statsPill.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          openSportsMatchStatsModal(m);
+        });
+      }
       card.addEventListener("click", (e) => {
         e.stopPropagation();
         const ch = findSportsChannelForMatch(m);
@@ -636,6 +646,194 @@
     container.appendChild(sec);
   }
 
+  async function openSportsMatchStatsModal(match) {
+    let modal = document.getElementById("sports-stats-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "sports-stats-modal";
+      modal.className = "modal-overlay hidden";
+      modal.innerHTML = `
+        <div class="sports-stats-box">
+          <div class="sports-stats-head">
+            <span id="sports-stats-league" class="sports-league-tag"></span>
+            <button type="button" id="sports-stats-close" class="detail-nf-close" aria-label="Cerrar">✕</button>
+          </div>
+          <div id="sports-stats-body" class="sports-stats-body"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.add("hidden");
+      });
+      modal.querySelector("#sports-stats-close").addEventListener("click", () => {
+        modal.classList.add("hidden");
+      });
+    }
+
+    const leagueEl = modal.querySelector("#sports-stats-league");
+    const bodyEl = modal.querySelector("#sports-stats-body");
+    leagueEl.textContent = `${match.league} • ${match.state === "in" ? "EN VIVO" : (match.detail || "Estadísticas")}`;
+    bodyEl.innerHTML = `<div style="padding:28px;text-align:center;color:#93c5fd;font-weight:700;">Cargando estadísticas del partido...</div>`;
+    modal.classList.remove("hidden");
+
+    try {
+      const res = await callLocalXuperService("sportsMatchStats", {
+        sportPath: match.sportPath,
+        eventId: match.eventId
+      });
+      const stats = (res && Array.isArray(res.stats)) ? res.stats : [];
+      const awayName = (res && res.awayTeam) || match.title;
+      const homeName = (res && res.homeTeam) || "";
+      const awayLogo = (res && res.awayLogo) || match.awayLogo || "";
+      const homeLogo = (res && res.homeLogo) || match.homeLogo || "";
+
+      const rowsHtml = stats.length > 0
+        ? stats.map((st) => {
+            const aNum = parseFloat(String(st.away).replace("%", "")) || 0;
+            const hNum = parseFloat(String(st.home).replace("%", "")) || 0;
+            const sum = aNum + hNum;
+            const aPct = sum > 0 ? Math.round((aNum / sum) * 100) : 50;
+            return `
+              <div class="sports-stat-row">
+                <div class="sports-stat-vals">
+                  <span>${escapeHtml(st.away)}</span>
+                  <small>${escapeHtml(st.label)}</small>
+                  <span>${escapeHtml(st.home)}</span>
+                </div>
+                <div class="sports-stat-bar">
+                  <div class="sports-stat-bar-away" style="width:${aPct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p style="text-align:center;color:#9ca3af;padding:18px 0;">Estadísticas detalladas disponibles cuando inicia el partido.</p>`;
+
+      bodyEl.innerHTML = `
+        <div class="sports-stats-scoreboard">
+          <div class="sports-sb-team">
+            ${awayLogo ? `<img src="${escapeHtml(awayLogo)}" alt="" />` : ""}
+            <strong>${escapeHtml(awayName)}</strong>
+          </div>
+          <div class="sports-sb-score">${escapeHtml(match.score || "VS")}</div>
+          <div class="sports-sb-team">
+            ${homeLogo ? `<img src="${escapeHtml(homeLogo)}" alt="" />` : ""}
+            <strong>${escapeHtml(homeName)}</strong>
+          </div>
+        </div>
+        <div class="sports-stats-list">${rowsHtml}</div>
+        <div style="margin-top:16px;display:flex;justify-content:center;">
+          <button type="button" id="sports-stats-watch" class="detail-nf-play">▶ Ver partido en vivo</button>
+        </div>
+      `;
+      const watchBtn = bodyEl.querySelector("#sports-stats-watch");
+      if (watchBtn) {
+        watchBtn.addEventListener("click", () => {
+          modal.classList.add("hidden");
+          const ch = findSportsChannelForMatch(match);
+          if (!ch) return;
+          let gIdx = state.filteredChannels.indexOf(ch);
+          if (gIdx < 0) {
+            state.filteredChannels.push(ch);
+            gIdx = state.filteredChannels.length - 1;
+          }
+          openPlayer(gIdx);
+        });
+      }
+    } catch (err) {
+      bodyEl.innerHTML = `<p style="text-align:center;color:#fca5a5;padding:20px;">No se pudieron obtener estadísticas para este evento.</p>`;
+    }
+  }
+
+  let activeStandingsLeague = "mex.1";
+  async function renderSportsStandingsSection(container) {
+    if (!container || state.currentSection !== "sports") return;
+    const sec = document.createElement("section");
+    sec.className = "netflix-row sports-standings-row";
+    const leagues = [
+      { id: "mex.1", label: "Liga MX" },
+      { id: "esp.1", label: "LaLiga" },
+      { id: "eng.1", label: "Premier League" },
+      { id: "uefa.champions", label: "Champions" },
+      { id: "arg.1", label: "Liga Argentina" },
+      { id: "nba", label: "NBA" }
+    ];
+    sec.innerHTML = `
+      <div class="netflix-row-head">
+        <h3 class="netflix-row-title">Tablas de Posiciones y Estadísticas</h3>
+        <div class="sports-league-tabs">
+          ${leagues.map((l) => `<button type="button" class="filter-pill ${activeStandingsLeague === l.id ? "active-filter" : ""}" data-league="${l.id}">${escapeHtml(l.label)}</button>`).join("")}
+        </div>
+      </div>
+      <div class="sports-standings-wrap" id="sports-standings-wrap">
+        <div style="padding:18px;color:#93c5fd;font-weight:700;">Cargando tabla de posiciones...</div>
+      </div>
+    `;
+    container.appendChild(sec);
+
+    const loadLeagueTable = async (leagueKey) => {
+      activeStandingsLeague = leagueKey;
+      sec.querySelectorAll(".sports-league-tabs .filter-pill").forEach((b) => {
+        b.classList.toggle("active-filter", b.dataset.league === leagueKey);
+      });
+      const wrap = sec.querySelector("#sports-standings-wrap");
+      if (!wrap) return;
+      wrap.innerHTML = `<div style="padding:18px;color:#93c5fd;font-weight:700;">Cargando tabla...</div>`;
+      try {
+        const res = await callLocalXuperService("sportsStandings", { league: leagueKey });
+        const entries = (res && Array.isArray(res.entries)) ? res.entries : [];
+        if (entries.length === 0) {
+          wrap.innerHTML = `<div style="padding:16px;color:#9ca3af;">Sin datos disponibles para esta competición.</div>`;
+          return;
+        }
+        const isNba = Boolean(res.isNba);
+        wrap.innerHTML = `
+          <table class="sports-standings-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Equipo</th>
+                <th>PJ</th>
+                <th>G</th>
+                ${isNba ? "" : "<th>E</th>"}
+                <th>P</th>
+                <th>${isNba ? "DIF" : "DG"}</th>
+                <th>${isNba ? "PCT" : "PTS"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${entries.slice(0, 20).map((e) => `
+                <tr>
+                  <td>${e.rank}</td>
+                  <td class="st-team-cell">
+                    ${e.logo ? `<img src="${escapeHtml(e.logo)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+                    <span>${escapeHtml(e.team)}</span>
+                  </td>
+                  <td>${escapeHtml(e.gp)}</td>
+                  <td>${escapeHtml(e.w)}</td>
+                  ${isNba ? "" : `<td>${escapeHtml(e.d)}</td>`}
+                  <td>${escapeHtml(e.l)}</td>
+                  <td>${escapeHtml(e.gd)}</td>
+                  <td class="st-pts-cell">${escapeHtml(e.pts)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        wrap.innerHTML = `<div style="padding:16px;color:#fca5a5;">No se pudo cargar la tabla.</div>`;
+      }
+    };
+
+    sec.querySelectorAll(".sports-league-tabs .filter-pill").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        loadLeagueTable(btn.dataset.league);
+      });
+    });
+
+    loadLeagueTable(activeStandingsLeague);
+  }
+
   function renderNetflixCarousels() {
     if (!dom.netflixRows) return;
     dom.netflixRows.innerHTML = "";
@@ -643,6 +841,7 @@
 
     if (state.currentSection === "sports") {
       renderSportsAgendaSection(dom.netflixRows);
+      renderSportsStandingsSection(dom.netflixRows);
     }
 
     const all = state.filteredChannels;

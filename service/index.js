@@ -929,6 +929,30 @@ function startHttpApi() {
         fail(e, err);
       });
   }),
+  service.register("sportsStandings", function (e) {
+    if (!needModule(e, sportsAgenda, "./sports-agenda")) return;
+    var p = e.payload || {};
+    sportsAgenda
+      .getStandings(p.league || "mex.1")
+      .then(function (data) {
+        respond(e, null, data);
+      })
+      .catch(function (err) {
+        fail(e, err);
+      });
+  }),
+  service.register("sportsMatchStats", function (e) {
+    if (!needModule(e, sportsAgenda, "./sports-agenda")) return;
+    var p = e.payload || {};
+    sportsAgenda
+      .getMatchStats(p.sportPath, p.eventId)
+      .then(function (data) {
+        respond(e, null, data);
+      })
+      .catch(function (err) {
+        fail(e, err);
+      });
+  }),
   console.log("[xuper-service] started " + pkg.name + " v" + pkg.version));
 
 /* API local de respaldo: se arranca después de registrar todos los métodos. */

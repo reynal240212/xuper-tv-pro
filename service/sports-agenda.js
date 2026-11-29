@@ -50,6 +50,8 @@ async function fetchLeague(league) {
           : "";
       return {
         id: `sp-${ev.id}`,
+        eventId: String(ev.id || ""),
+        sportPath: league.path,
         league: league.label,
         title: awayName && homeName ? `${awayName} vs ${homeName}` : ev.name || ev.shortName || "Evento",
         shortName: ev.shortName || "",
@@ -86,4 +88,121 @@ async function getAgenda() {
   return all;
 }
 
-module.exports = { getAgenda };
+const STANDINGS_LEAGUES = {
+  "mex.1": { path: "soccer/mex.1", label: "Liga MX" },
+  "esp.1": { path: "soccer/esp.1", label: "LaLiga" },
+  "eng.1": { path: "soccer/eng.1", label: "Premier League" },
+  "uefa.champions": { path: "soccer/uefa.champions", label: "Champions League" },
+  "arg.1": { path: "soccer/arg.1", label: "Liga Argentina" },
+  "nba": { path: "basketball/nba", label: "NBA" }
+};
+const standingsCache = new Map();
+
+function pickStat(stats, names) {
+  if (!Array.isArray(stats)) return "0";
+  for (const n of names) {
+    const hit = stats.find((s) => s && (s.name === n || s.abbreviation === n));
+    if (hit) return hit.displayValue !== undefined ? String(hit.displayValue) : String(hit.value ?? "0");
+  }
+  return "0";
+}
+
+async function getStandings(leagueKey = "mex.1") {
+  const cfg = STANDINGS_LEAGUES[leagueKey] || STANDINGS_LEAGUES["mex.1"];
+  const now = Date.now();
+  const cached = standingsCache.get(cfg.path);
+  if (cached && now - cached.ts < 10 * 60 * 1000) return cached.data;
+
+  const url = `https://site.api.espn.com/apis/v2/sports/${cfg.path}/standings`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Standings HTTP ${res.status}`);
+  const data = await res.json();
+  const group = (Array.isArray(data.children) && data.children[0]) || data;
+  const entriesRaw = (group && group.standings && Array.isArray(group.standings.entries)) ? group.standings.entries : [];
+  const entries = entriesRaw.map((ent, idx) => {
+    const team = ent.team || {};
+    const stats = ent.stats || [];
+    const logo = (Array.isArray(team.logos) && team.logos[0] && team.logos[0].href) || team.logo || "";
+    const rankStr = pickStat(stats, ["rank", "playoffSeed"]);
+    return {
+      rank: parseInt(rankStr, 10) || idx + 1,
+      team: team.shortDisplayName || team.displayName || "Equipo",
+      logo,
+      gp: pickStat(stats, ["gamesPlayed", "GP"]),
+      w: pickStat(stats, ["wins", "W"]),
+      d: pickStat(stats, ["ties", "T", "draws"]),
+      l: pickStat(stats, ["losses", "L"]),
+      gd: pickStat(stats, ["pointDifferential", "GD", "differential"]),
+      pts: pickStat(stats, ["points", "PTS", "winPercent", "PCT"])
+    };
+  });
+  const payload = { league: cfg.label, leagueKey, isNba: cfg.path === "basketball/nba", entries };
+  standingsCache.set(cfg.path, { ts: now, data: payload });
+  return payload;
+}
+
+const STAT_LABELS_ES = {
+  possessionPct: "Posesión (%)",
+  totalShots: "Tiros Totales",
+  shotsOnTarget: "Tiros a Puerta",
+  wonCorners: "Tiros de Esquina",
+  foulsCommitted: "Faltas",
+  yellowCards: "Tarjetas Amarillas",
+  redCards: "Tarjetas Rojas",
+  saves: "Atajadas",
+  passPct: "Precisión de Pases (%)",
+  fieldGoalPct: "Tiros de Campo (%)",
+  threePointFieldGoalPct: "Triples (%)",
+  freeThrowPct: "Tiros Libres (%)",
+  totalRebounds: "Rebotes",
+  assists: "Asistencias",
+  turnovers: "Pérdidas"
+};
+
+async function getMatchStats(sportPath, eventId) {
+  if (!sportPath || !eventId) throw new Error("Falta sportPath o eventId");
+  const url = `https://site.api.espn.com/apis/site/v2/sports/${sportPath}/summary?event=${encodeURIComponent(eventId)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Summary HTTP ${res.status}`);
+  const data = await res.json();
+  const teamsRaw = (data.boxscore && Array.isArray(data.boxscore.teams)) ? data.boxscore.teams : [];
+  const away = teamsRaw[0] || {};
+  const home = teamsRaw[1] || {};
+  const awayStats = Array.isArray(away.statistics) ? away.statistics : [];
+  const homeStats = Array.isArray(home.statistics) ? home.statistics : [];
+
+  const stats = [];
+  Object.keys(STAT_LABELS_ES).forEach((key) => {
+    const a = awayStats.find((s) => s && s.name === key);
+    const h = homeStats.find((s) => s && s.name === key);
+    if (a || h) {
+      stats.push({
+        label: STAT_LABELS_ES[key],
+        away: (a && a.displayValue) || "0",
+        home: (h && h.displayValue) || "0"
+      });
+    }
+  });
+
+  // Fallback si la competición trae otras métricas
+  if (stats.length === 0 && awayStats.length > 0) {
+    awayStats.slice(0, 10).forEach((a, i) => {
+      const h = homeStats[i] || {};
+      stats.push({
+        label: a.label || a.name || "Dato",
+        away: a.displayValue || "0",
+        home: h.displayValue || "0"
+      });
+    });
+  }
+
+  return {
+    awayTeam: (away.team && (away.team.shortDisplayName || away.team.displayName)) || "Visita",
+    homeTeam: (home.team && (home.team.shortDisplayName || home.team.displayName)) || "Local",
+    awayLogo: (away.team && away.team.logo) || "",
+    homeLogo: (home.team && home.team.logo) || "",
+    stats
+  };
+}
+
+module.exports = { getAgenda, getStandings, getMatchStats };
