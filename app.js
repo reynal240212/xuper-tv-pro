@@ -2023,7 +2023,7 @@
       : '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>';
   }
 
-  async function startDetailHeroPreview(item) {
+  async function startDetailHeroPreview(item, overrideSeason = null) {
     stopDetailHeroPreview();
     if (!item || !item.isVod || item.isAnimeFlv) return;
     const seq = detailPreviewSeq;
@@ -2031,19 +2031,25 @@
     const muteBtn = document.getElementById("btn-detail-preview-mute");
     if (!vid) return;
 
-    await new Promise((r) => setTimeout(r, 700));
+    await new Promise((r) => setTimeout(r, 650));
     if (seq !== detailPreviewSeq || dom.detailModal.classList.contains("hidden")) return;
 
     try {
       let targetId = item.portalId;
       let seriesId;
       if (item.isSeries) {
-        const det = await callLocalXuperService("detail", { contentId: item.portalId, title: item.name });
-        if (seq !== detailPreviewSeq) return;
-        const ep1 = det && Array.isArray(det.episodes) && det.episodes[0];
-        if (!ep1) return;
-        targetId = ep1.id || ep1.contentId;
-        seriesId = (det.seasons && det.seasons[0] && det.seasons[0].id) || item.portalId;
+        if (overrideSeason && Array.isArray(overrideSeason.episodes) && overrideSeason.episodes.length > 0) {
+          const ep1 = overrideSeason.episodes[0];
+          targetId = ep1.id || ep1.contentId;
+          seriesId = overrideSeason.id || item.portalId;
+        } else {
+          const det = await callLocalXuperService("detail", { contentId: item.portalId, title: item.name });
+          if (seq !== detailPreviewSeq) return;
+          const ep1 = det && Array.isArray(det.episodes) && det.episodes[0];
+          if (!ep1) return;
+          targetId = ep1.id || ep1.contentId;
+          seriesId = (det.seasons && det.seasons[0] && det.seasons[0].id) || item.portalId;
+        }
       }
       if (!targetId) return;
 
@@ -2056,7 +2062,7 @@
 
       let previewUrl = res.proxyPath || res.url;
       if (previewUrl.includes("/s/")) {
-        const jumpSec = item.isSeries ? 90 : 300;
+        const jumpSec = item.isSeries ? 240 : 300;
         previewUrl += (previewUrl.includes("?") ? "&" : "?") + "start=" + jumpSec;
       }
 
@@ -2242,7 +2248,7 @@
       sBtn.textContent = season.title || `Temporada ${season.seasonNumber || idx + 1}`;
       sBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        renderDetailSeasons(idx);
+        renderDetailSeasons(idx, true);
       });
       dom.detailSeasonsBar.appendChild(sBtn);
     });
@@ -2252,7 +2258,7 @@
 
     // Si el usuario cambió a otra temporada cuyos episodios aún no se han descargado, consultarlos
     if ((!activeSeason.episodes || activeSeason.episodes.length === 0) && activeSeason.id) {
-      dom.detailEpisodesGrid.innerHTML = `<span style="color:#ff8533;font-weight:700;">⏳ Cargando episodios de Temporada ${activeSeason.seasonNumber}...</span>`;
+      dom.detailEpisodesGrid.innerHTML = `<span style="color:#007aff;font-weight:700;">Cargando episodios de Temporada ${activeSeason.seasonNumber}...</span>`;
       try {
         const res = await callLocalXuperService("detail", { contentId: activeSeason.id, title: state.detailItem ? state.detailItem.name : "" });
         if (res && res.returnValue && Array.isArray(res.episodes)) {
@@ -2262,15 +2268,32 @@
       dom.detailEpisodesGrid.innerHTML = "";
     }
 
+    if (arguments[1] === true && state.detailItem) {
+      startDetailHeroPreview(state.detailItem, activeSeason);
+    }
+
     const episodes = activeSeason.episodes || [];
+    const fallbackThumb = (state.detailItem && (state.detailItem.backdrop || state.detailItem.poster)) || "ui/images/apk/bg_vod_default_stage.webp";
 
     episodes.forEach((ep, epIdx) => {
       const epBtn = document.createElement("button");
       epBtn.type = "button";
-      epBtn.className = "ep-btn";
+      epBtn.className = "ep-nf-row";
       const epNum = ep.number || ep.episodeNumber || epIdx + 1;
-      const epTitle = ep.title || ep.name || `Episodio ${epNum}`;
-      epBtn.textContent = `▶ Ep. ${epNum}: ${epTitle}`;
+      const rawTitle = String(ep.title || ep.name || "").trim();
+      const cleanTitle = rawTitle && !/_\d+$/.test(rawTitle) ? rawTitle : `Episodio ${epNum}`;
+      const epThumb = ep.poster || ep.backdrop || fallbackThumb;
+      epBtn.innerHTML = `
+        <span class="ep-nf-num">${epNum}</span>
+        <div class="ep-nf-thumb">
+          <img src="${escapeHtml(epThumb)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${escapeHtml(fallbackThumb)}';" />
+          <span class="ep-nf-play">▶</span>
+        </div>
+        <div class="ep-nf-meta">
+          <strong>${escapeHtml(cleanTitle)}</strong>
+          <span>Temporada ${activeSeason.seasonNumber || 1} • Episodio ${epNum} • HD</span>
+        </div>
+      `;
       epBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         playPortalVodItem(state.detailItem, ep.id || ep.contentId, `T${activeSeason.seasonNumber} • Ep. ${epNum}`, activeSeason.id);

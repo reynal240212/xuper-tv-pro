@@ -3580,3 +3580,120 @@ body[data-section="sports"] {
 .netflix-card.tv-focused .card-top-chips {
   opacity: 1;
 }
+
+
+/* Ocultar "Ficha ▶" / "OK ▶" en tarjetas Netflix en reposo */
+.netflix-card .card-sub-row > span:last-child {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.netflix-card:hover .card-sub-row > span:last-child,
+.netflix-card.tv-focused .card-sub-row > span:last-child {
+  opacity: 1;
+}
+
+/* Sinopsis sin barra blanca fea */
+.detail-synopsis-text {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* Tarjetas de episodios estilo Netflix */
+.detail-episodes-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.ep-nf-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #18181d;
+  color: var(--text-white);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.ep-nf-row:hover {
+  background: #22222a;
+  border-color: var(--xuper-orange);
+  transform: translateX(3px);
+}
+
+.ep-nf-num {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  min-width: 26px;
+  text-align: center;
+}
+
+.ep-nf-thumb {
+  position: relative;
+  width: 128px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #09090b;
+}
+
+.ep-nf-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ep-nf-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  font-size: 1.15rem;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.ep-nf-row:hover .ep-nf-play {
+  opacity: 1;
+}
+
+.ep-nf-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ep-nf-meta strong {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ep-nf-meta span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .ep-nf-thumb {
+    width: 96px;
+    height: 54px;
+  }
+  .ep-nf-num {
+    font-size: 1rem;
+    min-width: 20px;
+  }
+}
