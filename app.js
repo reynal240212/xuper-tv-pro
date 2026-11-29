@@ -2325,7 +2325,7 @@
             ? res.seasons
             : [{ id: item.portalId, number: 1 }];
           const mergedMap = new Map();
-          if (Array.isArray(item.groupedSeasons)) {
+          if (apiSeasons.length <= 1 && Array.isArray(item.groupedSeasons)) {
             item.groupedSeasons.forEach((gs) => {
               mergedMap.set(String(gs.id), {
                 id: gs.id,
