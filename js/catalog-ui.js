@@ -569,17 +569,17 @@
       }));
       pushRow("Series para Maratonear", all.filter((c) => c.isSeries && !isAnimeItem(c)));
       pushRow("Anime Destacado", all.filter(isAnimeItem));
-      pushRow("Doramas y Novelas", all.filter((c) => {
-        const txt = `${c.name || ""} ${(c.genres || []).join(" ")} ${c.synopsis || ""}`.toLowerCase();
-        return /dorama|k-drama|novela|telenovela|corea|turc|turqu|asian|romance/i.test(txt) && c.isSeries;
+      pushRow("K-Dramas y Doramas", state.allChannels.filter((c) => {
+        const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")} ${c.synopsis || ""} ${c.actors || ""}`.toLowerCase();
+        return (/drama coreano|dorama|k-drama|novela|telenovela|corea|seúl|seoul|turc|turqu|asian/i.test(txt) || (/romance/i.test(txt) && c.isSeries)) && c.isVod && !isAnimeItem(c);
       }));
-      pushRow("Documentales y Naturaleza", all.filter((c) => {
-        const txt = `${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
-        return /documental|documentary|naturaleza|historia|biograf|biography|ciencia|science/i.test(txt);
+      pushRow("Documentales y Naturaleza", state.allChannels.filter((c) => {
+        const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
+        return /documental|documentary|naturaleza|historia|biograf|biography|ciencia|science/i.test(txt) && c.isVod;
       }));
-      pushRow("Música, Conciertos y Stand-Up", all.filter((c) => {
-        const txt = `${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
-        return /música|musica|music|musical|concierto|concert|stand-up|standup|live at/i.test(txt);
+      pushRow("Música, Conciertos y Stand-Up", state.allChannels.filter((c) => {
+        const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
+        return /música|musica|music|musical|concierto|concert|stand-up|standup|live at/i.test(txt) && c.isVod;
       }));
       pushRow("Acción y Aventura", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Acción") || c.genres.includes("Aventura"))));
       pushRow("Cine Familiar e Infantil", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
@@ -587,6 +587,12 @@
       const sportsLive = state.allChannels.filter((c) => !c.isVod && /sport|deporte|espn|fox sports|tudn|tyc|bein|futbol|nba|ufc|f1|dazn|claro sports|win sports/i.test(`${c.name || ""} ${c.group || ""}`));
       if (sportsLive.length > 0) pushRow("Deportes en Vivo", sportsLive);
     } else {
+      if (state.currentSection === "series") {
+        pushRow("K-Dramas y Doramas", all.filter((c) => {
+          const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")} ${c.synopsis || ""} ${c.actors || ""}`.toLowerCase();
+          return /drama coreano|dorama|k-drama|novela|telenovela|corea|seúl|seoul|turc|turqu|asian|romance/i.test(txt) && !isAnimeItem(c);
+        }));
+      }
       const genreBuckets = new Map();
       all.forEach((item) => {
         const gs = Array.isArray(item.genres) ? item.genres : [item.group || "General"];
