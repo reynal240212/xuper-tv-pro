@@ -46,6 +46,9 @@
       const newItems = [];
       const byPortalId = new Map();
       state.allChannels.forEach((c) => { if (c.portalId) byPortalId.set(c.portalId, c); });
+      const imgApiBase = (window.location.protocol === "file:" || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()))
+        ? "https://xuper-tv-pro.onrender.com"
+        : "";
       results.forEach(({ section, isAnimeFlv, items }) => {
         if (isAnimeFlv) {
           items.forEach((raw, idx) => {
@@ -65,8 +68,8 @@
               isSeries: true,
               isPortalVod: true,
               isAnimeFlv: true,
-              poster: raw.poster ? `/api/img?url=${encodeURIComponent(raw.poster)}` : "",
-              backdrop: raw.backdrop ? `/api/img?url=${encodeURIComponent(raw.backdrop)}` : (raw.poster ? `/api/img?url=${encodeURIComponent(raw.poster)}` : CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length])
+              poster: raw.poster ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.poster)}` : "",
+              backdrop: raw.backdrop ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.backdrop)}` : (raw.poster ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.poster)}` : CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length])
             });
           });
           return;
