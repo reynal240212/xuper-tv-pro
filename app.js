@@ -1477,6 +1477,34 @@
       })
     );
 
+    // Botón rápido para alternar entre Carruseles (Netflix) y Cuadrícula completa
+    const viewBtn = document.createElement("button");
+    viewBtn.type = "button";
+    viewBtn.className = `cat-dd-trigger cat-view-toggle ${state.viewMode === "grid" ? "has-active" : ""}`;
+    viewBtn.textContent = state.viewMode === "grid" ? "Vista: Cuadrícula" : "Vista: Carruseles";
+    viewBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.viewMode = state.viewMode === "grid" ? "bento" : "grid";
+      filterAndRenderBento();
+    });
+    dom.filterBar.appendChild(viewBtn);
+
+    // Botón rápido para limpiar filtros si hay alguno activo
+    if (state.activeGenre !== "ALL" || state.activeYear !== "ALL" || state.sortBy !== "default") {
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "cat-dd-trigger cat-clear-btn";
+      clearBtn.textContent = "✕ Limpiar filtros";
+      clearBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.activeGenre = "ALL";
+        state.activeYear = "ALL";
+        state.sortBy = "default";
+        filterAndRenderBento();
+      });
+      dom.filterBar.appendChild(clearBtn);
+    }
+
     if (!window.__xuperDropdownCloseBound) {
       window.__xuperDropdownCloseBound = true;
       document.addEventListener("click", () => closeAllFilterDropdowns());
@@ -1723,6 +1751,7 @@
 
     const useNetflixRows =
       Boolean(dom.netflixRows) &&
+      state.viewMode !== "grid" &&
       state.currentPage === 0 &&
       !state.searchQuery &&
       state.activeGenre === "ALL" &&
@@ -1784,22 +1813,30 @@
 
     pushRow("Tendencias y Destacados", all.slice(0, 14));
 
-    const genreBuckets = new Map();
-    all.forEach((item) => {
-      const gs = Array.isArray(item.genres) ? item.genres : [item.group || "General"];
-      gs.forEach((g) => {
-        if (!g || g === "General" || g === "Anime" || g === "Sub Español") return;
-        if (!genreBuckets.has(g)) genreBuckets.set(g, []);
-        genreBuckets.get(g).push(item);
+    if (state.currentSection === "featured") {
+      pushRow("Series para Maratonear", all.filter((c) => c.isSeries && c.section !== "anime"));
+      pushRow("Anime Destacado", all.filter((c) => c.section === "anime" || c.isAnimeFlv));
+      pushRow("Acción y Aventura", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Acción") || c.genres.includes("Aventura"))));
+      pushRow("Cine Familiar e Infantil", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
+      pushRow("Drama y Suspenso", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Drama") || c.genres.includes("Thriller") || c.genres.includes("Suspenso"))));
+    } else {
+      const genreBuckets = new Map();
+      all.forEach((item) => {
+        const gs = Array.isArray(item.genres) ? item.genres : [item.group || "General"];
+        gs.forEach((g) => {
+          if (!g || g === "General" || g === "Anime" || g === "Sub Español") return;
+          if (!genreBuckets.has(g)) genreBuckets.set(g, []);
+          genreBuckets.get(g).push(item);
+        });
       });
-    });
 
-    const topGenres = Array.from(genreBuckets.entries())
-      .filter(([, arr]) => arr.length >= 4)
-      .sort((a, b) => b[1].length - a[1].length)
-      .slice(0, 5);
+      const topGenres = Array.from(genreBuckets.entries())
+        .filter(([, arr]) => arr.length >= 4)
+        .sort((a, b) => b[1].length - a[1].length)
+        .slice(0, 5);
 
-    topGenres.forEach(([gName, items]) => pushRow(gName, items));
+      topGenres.forEach(([gName, items]) => pushRow(gName, items));
+    }
 
     if (rows.length < 3) {
       const liveOnes = all.filter((c) => !c.isVod);

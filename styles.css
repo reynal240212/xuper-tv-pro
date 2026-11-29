@@ -3700,3 +3700,13 @@ body[data-section="sports"] {
     min-width: 20px;
   }
 }
+
+
+.cat-clear-btn {
+  border-color: rgba(227, 52, 47, 0.55) !important;
+  color: #fca5a5 !important;
+}
+.cat-clear-btn:hover {
+  background: rgba(227, 52, 47, 0.25) !important;
+  color: #ffffff !important;
+}
