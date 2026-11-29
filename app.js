@@ -1771,11 +1771,18 @@
 
     const all = state.filteredChannels;
     const rows = [];
+    const usedIds = new Set();
     const pushRow = (title, items) => {
-      if (items && items.length > 0) rows.push({ title, items: items.slice(0, 18) });
+      if (!items || items.length === 0) return;
+      const fresh = items.filter((it) => !usedIds.has(it.id));
+      const picked = fresh.length >= 6 ? fresh.slice(0, 18) : [...fresh, ...items.filter((it) => usedIds.has(it.id))].slice(0, 18);
+      if (picked.length > 0) {
+        picked.forEach((it) => usedIds.add(it.id));
+        rows.push({ title, items: picked });
+      }
     };
 
-    pushRow("Tendencias y Destacados", all.slice(0, 18));
+    pushRow("Tendencias y Destacados", all.slice(0, 14));
 
     const genreBuckets = new Map();
     all.forEach((item) => {

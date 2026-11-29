@@ -3565,3 +3565,18 @@ body[data-section="sports"] {
   font-size: 1.08rem !important;
   font-weight: 700 !important;
 }
+
+
+/* Tarjetas estilo Netflix limpias (sin "Ficha ▶" ni badges tapando el póster) */
+.netflix-card .card-action-hint,
+.netflix-card .card-top-chips {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.netflix-card:hover .card-action-hint,
+.netflix-card:hover .card-top-chips,
+.netflix-card.tv-focused .card-action-hint,
+.netflix-card.tv-focused .card-top-chips {
+  opacity: 1;
+}
