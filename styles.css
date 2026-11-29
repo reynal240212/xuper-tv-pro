@@ -3582,14 +3582,17 @@ body[data-section="sports"] {
 }
 
 
-/* Ocultar "Ficha ▶" / "OK ▶" en tarjetas Netflix en reposo */
-.netflix-card .card-sub-row > span:last-child {
+/* Ocultar "Ficha ▶" / "OK ▶" y badges superiores en tarjetas Netflix en reposo */
+.netflix-card .card-top-badges,
+.netflix-card .card-subtitle > span:last-child {
   opacity: 0;
   transition: opacity 0.16s ease;
 }
 
-.netflix-card:hover .card-sub-row > span:last-child,
-.netflix-card.tv-focused .card-sub-row > span:last-child {
+.netflix-card:hover .card-top-badges,
+.netflix-card:hover .card-subtitle > span:last-child,
+.netflix-card.tv-focused .card-top-badges,
+.netflix-card.tv-focused .card-subtitle > span:last-child {
   opacity: 1;
 }
 

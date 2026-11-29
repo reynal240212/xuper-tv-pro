@@ -1998,18 +1998,12 @@
     if (muteBtn) muteBtn.classList.add("hidden");
     if (vid) {
       try {
+        vid.ontimeupdate = null;
+        vid.onended = null;
+        vid.onplaying = null;
         vid.pause();
         vid.removeAttribute("src");
-        vid.ontimeupdate = () => {
-        if (seq !== detailPreviewSeq) return;
-        if (vid.currentTime >= 45) {
-          stopDetailHeroPreview();
-        }
-      };
-      vid.onended = () => {
-        if (seq === detailPreviewSeq) stopDetailHeroPreview();
-      };
-      vid.load();
+        vid.load();
       } catch (e) {}
       vid.classList.add("hidden");
     }
@@ -2081,6 +2075,15 @@
             setDetailPreviewMuteIcon(vid.muted);
           };
         }
+      };
+      vid.ontimeupdate = () => {
+        if (seq !== detailPreviewSeq) return;
+        if (vid.currentTime >= 45) {
+          stopDetailHeroPreview();
+        }
+      };
+      vid.onended = () => {
+        if (seq === detailPreviewSeq) stopDetailHeroPreview();
       };
       vid.ontimeupdate = () => {
         if (seq !== detailPreviewSeq) return;
