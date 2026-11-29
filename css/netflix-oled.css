@@ -882,3 +882,76 @@
 .ep-nf-row.is-watched {
   opacity: 0.78;
 }
+
+
+/* ── Single-Line Nav Tabs & Clean Netflix/Apple TV Player OSD ─────────────── */
+.xuper-sidebar .side-item {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.player-osd-bottom {
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 8, 12, 0.88) 38%, rgba(7, 8, 12, 0.97) 100%) !important;
+  padding: 26px 32px 20px !important;
+}
+
+.player-overlay .osd-controls {
+  gap: 10px !important;
+  justify-content: center !important;
+  background: rgba(16, 18, 26, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 8px 14px;
+  width: fit-content;
+  margin: 10px auto 6px !important;
+}
+
+.player-overlay .player-icon-btn {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.player-overlay .player-icon-btn:hover,
+.player-overlay .player-icon-btn:focus {
+  background: rgba(255, 255, 255, 0.16) !important;
+  transform: scale(1.06);
+}
+
+.player-overlay #btn-play-pause {
+  width: 50px !important;
+  height: 50px !important;
+  background: #ffffff !important;
+  color: #09090b !important;
+  border: none !important;
+}
+
+.player-overlay #btn-play-pause svg {
+  fill: #09090b !important;
+}
+
+.player-overlay #btn-close-player {
+  background: rgba(239, 68, 68, 0.18) !important;
+  border-color: rgba(239, 68, 68, 0.38) !important;
+}
+
+/* En TV en Vivo ocultar botones de adelantar/retroceder y proxy */
+.player-overlay.is-live-mode #btn-seek-back-60,
+.player-overlay.is-live-mode #btn-seek-back,
+.player-overlay.is-live-mode #btn-seek-forward,
+.player-overlay.is-live-mode #btn-seek-forward-60,
+.player-overlay.is-live-mode #btn-proxy-player {
+  display: none !important;
+}
+
+/* En Películas / Series / Anime ocultar botones de cambiar canal y proxy */
+.player-overlay.is-vod-mode #btn-prev-channel,
+.player-overlay.is-vod-mode #btn-next-channel,
+.player-overlay.is-vod-mode #btn-proxy-player,
+.player-overlay.is-vod-mode .osd-help {
+  display: none !important;
+}

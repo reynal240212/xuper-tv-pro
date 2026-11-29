@@ -262,6 +262,10 @@
   function updatePlayerProgressUI() {
     if (!dom.video) return;
     const isLive = isCurrentStreamLive();
+    if (dom.playerOverlay) {
+      dom.playerOverlay.classList.toggle("is-live-mode", isLive);
+      dom.playerOverlay.classList.toggle("is-vod-mode", !isLive);
+    }
     const cur = getEffectiveVodCurrentTime();
     const dur = getEffectiveVodDuration();
     const isVodFinite = !isLive && dur > 0;
