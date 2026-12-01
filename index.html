@@ -398,18 +398,16 @@
     <!-- Controles OSD del Reproductor -->
     <div id="player-osd" class="player-osd">
       <div class="osd-top">
-        <div class="osd-channel-meta">
-          <span id="osd-channel-number" class="osd-number">01</span>
-          <div>
-            <h2 id="osd-channel-title">Nombre de Señal</h2>
-            <p id="osd-channel-group">Categoría • <span id="osd-stream-type">HLS</span></p>
-          </div>
-        </div>
         <div class="osd-top-right">
           <span id="osd-fit-badge" class="osd-fit-pill hidden">AJUSTAR</span>
           <span id="osd-proxy-badge" class="osd-proxy-pill hidden">PROXY ACTIVO</span>
           <div class="osd-status-pill" id="osd-live-badge">● EN DIRECTO</div>
         </div>
+      </div>
+
+      <div class="osd-meta-hidden" aria-hidden="true">
+        <span id="osd-channel-number" class="osd-number">01</span>
+        <p id="osd-channel-group">Categoría • <span id="osd-stream-type">HLS</span></p>
       </div>
 
       <div class="osd-bottom">
@@ -422,45 +420,49 @@
           <span id="player-time-total" class="osd-time">EN VIVO</span>
         </div>
         <div class="osd-controls">
-          <button type="button" id="btn-seek-back-60" class="player-btn player-icon-btn focusable" data-zone="player" data-index="0" data-action="seek-back-60" title="Retroceder 1 minuto" aria-label="Retroceder 1 minuto">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg><span class="btn-mini-tag">1m</span>
-          </button>
-          <button type="button" id="btn-seek-back" class="player-btn player-icon-btn focusable" data-zone="player" data-index="1" data-action="seek-back" title="Retroceder 10 segundos" aria-label="Retroceder 10 segundos">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg><span class="btn-mini-tag">10s</span>
-          </button>
-          <button type="button" id="btn-play-pause" class="player-btn player-btn-primary player-icon-btn focusable" data-zone="player" data-index="2" data-action="toggle-play" title="Pausar / Reproducir" aria-label="Pausar o Reproducir">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-          </button>
-          <button type="button" id="btn-seek-forward" class="player-btn player-icon-btn focusable" data-zone="player" data-index="3" data-action="seek-forward" title="Adelantar 10 segundos" aria-label="Adelantar 10 segundos">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M11.5 8c2.65 0 5.05.99 6.9 2.6L22 7v9h-9l3.62-3.62c-1.39-1.16-3.16-1.88-5.12-1.88-3.54 0-6.55 2.31-7.6 5.5l-2.37-.78C2.92 11.03 6.85 8 11.5 8z"/></svg><span class="btn-mini-tag">10s</span>
-          </button>
-          <button type="button" id="btn-seek-forward-60" class="player-btn player-icon-btn focusable" data-zone="player" data-index="4" data-action="seek-forward-60" title="Adelantar 1 minuto" aria-label="Adelantar 1 minuto">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg><span class="btn-mini-tag">1m</span>
-          </button>
-          <button type="button" id="btn-prev-channel" class="player-btn player-icon-btn focusable" data-zone="player" data-index="5" data-action="prev-channel" title="Canal / Título Anterior" aria-label="Anterior">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-          </button>
-          <button type="button" id="btn-next-channel" class="player-btn player-icon-btn focusable" data-zone="player" data-index="6" data-action="next-channel" title="Siguiente Canal / Título" aria-label="Siguiente">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-          </button>
-          <button type="button" id="btn-player-mute" class="player-btn player-icon-btn focusable" data-zone="player" data-index="7" data-action="toggle-mute" title="Audio / Silenciar" aria-label="Audio">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
-          </button>
-          <button type="button" id="btn-fav-toggle" class="player-btn player-icon-btn focusable" data-zone="player" data-index="8" data-action="toggle-favorite" title="Favorito" aria-label="Favorito">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-          </button>
-          <button type="button" id="btn-proxy-player" class="player-btn player-icon-btn focusable" data-zone="player" data-index="9" data-action="force-proxy-current" title="Alternar Proxy" aria-label="Alternar Proxy">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-          </button>
-          <button type="button" id="btn-fit-mode" class="player-btn player-icon-btn focusable" data-zone="player" data-index="10" data-action="cycle-fit" title="Ajustar imagen (Ajustar / Rellenar / Estirar)" aria-label="Ajustar imagen">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M2 5h20v14H2V5zm2 2v10h16V7H4zm2 2h4v6H6V9zm8 0h4v6h-4V9z"/></svg>
-          </button>
-          <button type="button" id="btn-fullscreen" class="player-btn player-icon-btn focusable" data-zone="player" data-index="11" data-action="toggle-fullscreen" title="Pantalla Completa" aria-label="Pantalla Completa">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-          </button>
-          <button type="button" id="btn-close-player" class="player-btn player-btn-danger player-icon-btn focusable" data-zone="player" data-index="12" data-action="close-player" title="Volver al Catálogo" aria-label="Volver">
-            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-          </button>
+          <div class="osd-group osd-group-left">
+            <button type="button" id="btn-play-pause" class="player-btn player-icon-btn focusable" data-zone="player" data-index="0" data-action="toggle-play" title="Pausar / Reproducir" aria-label="Pausar o Reproducir">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button type="button" id="btn-seek-back" class="player-btn player-icon-btn focusable" data-zone="player" data-index="1" data-action="seek-back" title="Retroceder 10 segundos" aria-label="Retroceder 10 segundos">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg><span class="btn-mini-tag">10</span>
+            </button>
+            <button type="button" id="btn-seek-forward" class="player-btn player-icon-btn focusable" data-zone="player" data-index="2" data-action="seek-forward" title="Adelantar 10 segundos" aria-label="Adelantar 10 segundos">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M11.5 8c2.65 0 5.05.99 6.9 2.6L22 7v9h-9l3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C2.92 11.03 6.85 8 11.5 8z"/></svg><span class="btn-mini-tag">10</span>
+            </button>
+            <button type="button" id="btn-seek-back-60" class="player-btn player-icon-btn player-icon-btn-mini focusable" data-zone="player" data-index="3" data-action="seek-back-60" title="Retroceder 1 minuto" aria-label="Retroceder 1 minuto">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg><span class="btn-mini-tag">1m</span>
+            </button>
+            <button type="button" id="btn-seek-forward-60" class="player-btn player-icon-btn player-icon-btn-mini focusable" data-zone="player" data-index="4" data-action="seek-forward-60" title="Adelantar 1 minuto" aria-label="Adelantar 1 minuto">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg><span class="btn-mini-tag">1m</span>
+            </button>
+            <button type="button" id="btn-player-mute" class="player-btn player-icon-btn focusable" data-zone="player" data-index="5" data-action="toggle-mute" title="Audio / Silenciar" aria-label="Audio">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+            </button>
+          </div>
+
+          <h2 id="osd-channel-title" class="osd-title">Nombre de Señal</h2>
+
+          <div class="osd-group osd-group-right">
+            <button type="button" id="btn-prev-channel" class="player-btn player-icon-btn focusable" data-zone="player" data-index="6" data-action="prev-channel" title="Canal / Título Anterior" aria-label="Anterior">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button type="button" id="btn-next-channel" class="player-btn player-icon-btn focusable" data-zone="player" data-index="7" data-action="next-channel" title="Siguiente Canal / Título" aria-label="Siguiente">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+            <button type="button" id="btn-fav-toggle" class="player-btn player-icon-btn focusable" data-zone="player" data-index="8" data-action="toggle-favorite" title="Favorito" aria-label="Favorito">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+            </button>
+            <button type="button" id="btn-proxy-player" class="player-btn player-icon-btn focusable" data-zone="player" data-index="9" data-action="force-proxy-current" title="Alternar Proxy" aria-label="Alternar Proxy">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+            </button>
+            <button type="button" id="btn-fit-mode" class="player-btn player-icon-btn focusable" data-zone="player" data-index="10" data-action="cycle-fit" title="Ajustar imagen (Ajustar / Rellenar / Estirar)" aria-label="Ajustar imagen">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M2 5h20v14H2V5zm2 2v10h16V7H4zm2 2h4v6H6V9zm8 0h4v6h-4V9z"/></svg>
+            </button>
+            <button type="button" id="btn-fullscreen" class="player-btn player-icon-btn focusable" data-zone="player" data-index="11" data-action="toggle-fullscreen" title="Pantalla Completa" aria-label="Pantalla Completa">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+            </button>
+          </div>
         </div>
         <div class="osd-help">
           <span><kbd>◀ / ▶</kbd> Retroceder / Avanzar</span>
@@ -469,6 +471,10 @@
           <span><kbd>Esc</kbd> Salir</span>
         </div>
       </div>
+
+      <button type="button" id="btn-close-player" class="osd-back-btn focusable" data-zone="player" data-index="12" data-action="close-player" title="Volver al Catálogo" aria-label="Volver al Catálogo">
+        <svg class="ui-svg" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      </button>
     </div>
   </div>
 

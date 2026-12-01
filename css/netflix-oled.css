@@ -2063,3 +2063,289 @@ body[data-section="featured"] #filter-bar {
     padding: 8px 16px !important;
   }
 }
+
+/* ==========================================================================
+   REPRODUCTOR MINIMALISTA ESTILO NETFLIX
+   ========================================================================== */
+.player-overlay .player-osd {
+  padding: 0 !important;
+}
+
+.player-overlay .osd-meta-hidden {
+  display: none !important;
+}
+
+.player-overlay .osd-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 20px 24px 0 !important;
+  pointer-events: none;
+}
+
+.player-overlay .osd-top .osd-top-right {
+  pointer-events: auto;
+}
+
+.player-overlay .osd-back-btn {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  z-index: 112;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.player-overlay .osd-back-btn:hover,
+.player-overlay .osd-back-btn:focus,
+.player-overlay .osd-back-btn.tv-focused {
+  background: rgba(255, 255, 255, 0.14);
+  transform: scale(1.05);
+  outline: none;
+}
+
+.player-overlay .osd-back-btn .ui-svg {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+.player-overlay .osd-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 34px 22px !important;
+  gap: 8px !important;
+}
+
+.player-overlay .osd-progress-row {
+  gap: 14px;
+}
+
+.player-overlay .osd-time {
+  font-size: 0.8rem !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  min-width: 46px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-overlay .osd-progress-track {
+  height: 4px !important;
+  background: rgba(255, 255, 255, 0.32) !important;
+  border-radius: 4px !important;
+}
+
+.player-overlay .osd-progress-fill {
+  background: #e50914 !important;
+  border-radius: 4px !important;
+}
+
+.player-overlay .osd-seek-input::-webkit-slider-thumb {
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 50% !important;
+  background: #e50914 !important;
+  border: 0 !important;
+  box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.25) !important;
+}
+
+.player-overlay .osd-seek-input:hover::-webkit-slider-thumb,
+.player-overlay .osd-seek-input:focus::-webkit-slider-thumb {
+  background: #e50914 !important;
+}
+
+.player-overlay .osd-controls {
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 4px 0 0 !important;
+  width: 100% !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.player-overlay .osd-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.player-overlay .osd-group-left {
+  justify-content: flex-start;
+}
+
+.player-overlay .osd-group-right {
+  justify-content: flex-end;
+}
+
+.player-overlay .osd-title {
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.95);
+  max-width: 44vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-overlay .osd-controls .player-icon-btn {
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  padding: 0 6px !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: #ffffff !important;
+}
+
+.player-overlay .osd-controls .player-icon-btn:hover,
+.player-overlay .osd-controls .player-icon-btn:focus,
+.player-overlay .osd-controls .player-icon-btn.tv-focused {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 0 !important;
+  transform: scale(1.08);
+  outline: none;
+}
+
+.player-overlay .osd-controls .player-icon-btn .ui-svg {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+.player-overlay .osd-controls .btn-mini-tag {
+  font-size: 0.62rem !important;
+  margin-left: -2px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.player-overlay .osd-controls #btn-play-pause {
+  width: 52px !important;
+  min-width: 52px !important;
+  height: 52px !important;
+  background: #ffffff !important;
+  color: #09090b !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+}
+
+.player-overlay .osd-controls #btn-play-pause .ui-svg {
+  width: 26px !important;
+  height: 26px !important;
+}
+
+.player-overlay .osd-controls #btn-play-pause:hover,
+.player-overlay .osd-controls #btn-play-pause:focus,
+.player-overlay .osd-controls #btn-play-pause.tv-focused {
+  background: #e4e4e7 !important;
+  transform: scale(1.06);
+}
+
+.player-overlay .player-icon-btn-mini {
+  opacity: 0.72;
+}
+
+.player-overlay .player-icon-btn-mini:hover,
+.player-overlay .player-icon-btn-mini:focus {
+  opacity: 1;
+}
+
+.player-overlay .osd-help {
+  display: none !important;
+}
+
+@media (min-width: 1100px) and (min-height: 600px) {
+  .player-overlay .osd-controls .player-icon-btn {
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 48px !important;
+  }
+
+  .player-overlay .osd-controls .player-icon-btn .ui-svg {
+    width: 26px !important;
+    height: 26px !important;
+  }
+
+  .player-overlay .osd-controls #btn-play-pause {
+    width: 60px !important;
+    min-width: 60px !important;
+    height: 60px !important;
+  }
+
+  .player-overlay .osd-title {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .player-overlay .osd-controls {
+    grid-template-columns: 1fr;
+    gap: 4px !important;
+  }
+
+  .player-overlay .osd-title {
+    order: -1;
+    max-width: 82vw;
+    font-size: 0.9rem;
+  }
+
+  .player-overlay .osd-group-left,
+  .player-overlay .osd-group-right {
+    justify-content: center;
+  }
+
+  .player-overlay .osd-bottom {
+    padding: 0 14px 14px !important;
+  }
+
+  .player-overlay .player-icon-btn-mini {
+    display: none !important;
+  }
+
+  .player-overlay .osd-back-btn {
+    top: 8px;
+    left: 10px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .player-overlay .osd-back-btn .ui-svg {
+    width: 26px !important;
+    height: 26px !important;
+  }
+}
+
+/* Ajustes finales: barra de progreso a todo el ancho y boton atras limpio */
+.player-overlay .osd-progress-row {
+  max-width: none !important;
+  margin: 0 0 10px !important;
+}
+
+.player-overlay #btn-close-player {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.player-overlay .osd-bottom {
+  padding-bottom: 18px !important;
+}
