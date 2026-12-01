@@ -1278,6 +1278,79 @@
   border-color: #007aff;
 }
 
+/* Centro deportivo: más jerarquía para partidos, marcador y transmisión. */
+.sports-agenda-row {
+  margin-top: 8px;
+}
+
+.sports-agenda-track {
+  gap: 14px !important;
+  padding-top: 10px !important;
+}
+
+.sports-match-card {
+  flex-basis: 340px;
+  min-height: 156px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #18243b 0%, #0e1421 62%, #0b0d14 100%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+}
+
+.sports-match-card.is-live {
+  border-color: rgba(239, 68, 68, .8);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, .18), 0 10px 28px rgba(239, 68, 68, .14);
+}
+
+.sports-status-tag.is-live {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, .16);
+  color: #fca5a5;
+  letter-spacing: .02em;
+}
+
+.sports-teams-row {
+  min-height: 58px;
+  gap: 14px;
+}
+
+.sports-team-logos {
+  gap: 6px;
+}
+
+.sports-team-logos img {
+  width: 38px;
+  height: 38px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .08);
+}
+
+.sports-match-title {
+  font-size: .98rem;
+}
+
+.sports-match-score {
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(237, 183, 9, .12);
+  color: #facc15;
+}
+
+@media (max-width: 640px) {
+  .sports-match-card {
+    flex-basis: 286px;
+    min-height: 148px;
+    padding: 14px;
+  }
+
+  .sports-team-logos img {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 .sports-league-tabs {
   display: flex;
   flex-wrap: wrap;
