@@ -191,6 +191,191 @@
   }
 }
 
+/* ── Mobile app shell: compact header + five-tab navigation ── */
+@media (max-width: 640px) {
+  html,
+  body {
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+  }
+
+  .xuper-topbar {
+    min-height: 58px !important;
+    flex-wrap: nowrap !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+
+  .topbar-left,
+  .brand-home-btn,
+  .brand-text-stack {
+    min-width: 0 !important;
+  }
+
+  .brand-home-btn {
+    padding: 0 !important;
+  }
+
+  .brand-logo-img {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .brand-text-stack {
+    display: block !important;
+  }
+
+  .status-label {
+    display: none !important;
+  }
+
+  .brand-main,
+  .brand-accent {
+    font-size: 0.78rem !important;
+  }
+
+  .topbar-right {
+    width: auto !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    justify-content: flex-end !important;
+  }
+
+  .search-box-wrap {
+    flex: 0 1 42px !important;
+    width: 42px !important;
+    height: 36px !important;
+  }
+
+  .topbar-search {
+    width: 42px !important;
+    padding: 0 !important;
+    color: transparent !important;
+    cursor: pointer !important;
+  }
+
+  .topbar-search:focus {
+    position: absolute !important;
+    right: 12px !important;
+    top: 64px !important;
+    z-index: 70 !important;
+    width: calc(100vw - 24px) !important;
+    padding: 0 34px !important;
+    color: #fff !important;
+    background: #18181b !important;
+    box-shadow: 0 12px 30px rgba(0,0,0,.45) !important;
+  }
+
+  .search-icon-inside {
+    left: 12px !important;
+    pointer-events: none !important;
+  }
+
+  .pill-btn {
+    width: 36px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+
+  .pill-btn span {
+    display: none !important;
+  }
+
+  .icon-circle-btn {
+    width: 36px !important;
+    padding: 0 !important;
+  }
+
+  .icon-circle-btn span {
+    display: none !important;
+  }
+
+  .xuper-content {
+    padding: 0 0 86px !important;
+  }
+
+  .section-meta-bar,
+  #filter-bar {
+    margin-left: 14px !important;
+    margin-right: 14px !important;
+  }
+
+  .home-hero {
+    width: 100% !important;
+    height: 300px !important;
+    min-height: 300px !important;
+    margin: 0 0 20px !important;
+    border-radius: 0 0 18px 18px !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+  }
+
+  .home-hero-content {
+    left: 16px !important;
+    right: 16px !important;
+    bottom: 18px !important;
+  }
+
+  .home-hero-synopsis {
+    max-width: 92% !important;
+  }
+
+  .xuper-sidebar {
+    justify-content: space-around !important;
+    overflow: hidden !important;
+    gap: 0 !important;
+    padding: 7px 4px calc(7px + env(safe-area-inset-bottom)) !important;
+    box-shadow: 0 -10px 26px rgba(0,0,0,.32) !important;
+  }
+
+  .xuper-sidebar .side-item {
+    min-width: 0 !important;
+    width: 20% !important;
+    padding: 6px 2px !important;
+  }
+
+  .xuper-sidebar .side-item:nth-child(5),
+  .xuper-sidebar .side-item:nth-child(6),
+  .xuper-sidebar .side-item:nth-child(7),
+  .xuper-sidebar .side-item:nth-child(9) {
+    display: none !important;
+  }
+
+  .xuper-sidebar .side-item:nth-child(8) {
+    display: flex !important;
+  }
+
+  .xuper-sidebar .side-icon {
+    width: 19px !important;
+    height: 19px !important;
+  }
+
+  .xuper-sidebar .side-label {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 0.64rem !important;
+  }
+
+  .netflix-row {
+    margin-bottom: 22px !important;
+  }
+
+  .netflix-row-head {
+    padding: 0 14px !important;
+  }
+
+  .netflix-row-track {
+    padding: 8px 14px 18px !important;
+    gap: 10px !important;
+  }
+
+  .netflix-card {
+    flex-basis: 132px !important;
+    width: 132px !important;
+  }
+}
+
 
 /* ==========================================================================
    MODAL DE DETALLE ESTILO NETFLIX (CON COLORES XUPER TV PRO)
