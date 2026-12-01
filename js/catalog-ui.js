@@ -594,7 +594,7 @@
     sec.className = "netflix-row sports-agenda-row";
     sec.innerHTML = `
       <div class="netflix-row-head">
-        <h3 class="netflix-row-title">Partidos y Agenda Deportiva de Hoy</h3>
+        <h3 class="netflix-row-title">Programación deportiva de hoy</h3>
         <div class="netflix-row-arrows">
           <button type="button" class="netflix-scroll-btn" data-dir="-1" aria-label="Anterior">◀</button>
           <button type="button" class="netflix-scroll-btn" data-dir="1" aria-label="Siguiente">▶</button>
@@ -609,6 +609,9 @@
       const card = document.createElement("button");
       card.type = "button";
       card.className = `sports-match-card focusable ${m.state === "in" ? "is-live" : ""}`;
+      const matchDate = m.date
+        ? new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(m.date))
+        : "Horario por confirmar";
       const statusLabel = m.state === "in"
         ? `● EN VIVO ${m.detail ? "• " + m.detail : ""}`
         : (m.state === "post" ? `Final • ${m.score || ""}` : (m.detail || "Próximo"));
@@ -618,6 +621,7 @@
           <span class="sports-league-tag">${escapeHtml(m.league)}</span>
           <span class="sports-status-tag ${m.state === "in" ? "is-live" : ""}">${escapeHtml(statusLabel)}</span>
         </div>
+        <div class="sports-match-date">${escapeHtml(matchDate)}</div>
         <div class="sports-teams-row">
           <div class="sports-team-logos">
             ${m.awayLogo ? `<img src="${escapeHtml(m.awayLogo)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}

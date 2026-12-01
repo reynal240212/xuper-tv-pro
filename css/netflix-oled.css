@@ -1205,6 +1205,13 @@
   font-weight: 800;
 }
 
+.sports-match-date {
+  color: #cbd5e1;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
 .sports-teams-row {
   display: flex;
   align-items: center;
