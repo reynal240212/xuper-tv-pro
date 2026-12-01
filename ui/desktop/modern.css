@@ -1918,3 +1918,112 @@ body.is-history-drawer-open .history-drawer-backdrop { opacity: 1; pointer-event
   font-size: 16px; line-height: 32px; border-radius: 16px; padding: 0 14px; min-width: 0;
 }
 .desktop .poster.is-ranked .audio-tag { top: 8px; left: 8px; font-size: 12px; padding: 2px 8px; }
+
+/* --------------------------------------------------------------------------
+   Xuper 2026 · polish de catálogo
+   Inspirado en la lectura por capas de una app de streaming: una superficie
+   cálida para el contenido, controles silenciosos y un foco muy visible para
+   teclado/TV. Se mantiene aislado en .desktop para no alterar webOS.
+   -------------------------------------------------------------------------- */
+.desktop {
+  --accent: #ff9d5c;
+  --accent-strong: #ff7a3d;
+  --surface: #15171d;
+  --surface-2: #1b1e26;
+  --surface-hover: #252a35;
+  --line: rgba(255, 255, 255, .09);
+  --line-strong: rgba(255, 255, 255, .2);
+  --shadow-card: 0 16px 40px rgba(0, 0, 0, .34);
+}
+
+.desktop #screen-home,
+.desktop #screen-search {
+  background:
+    radial-gradient(900px 420px at 76% -8%, rgba(255, 138, 61, .12), transparent 68%),
+    linear-gradient(180deg, #0b0c10 0%, #0e1015 100%);
+}
+
+/* La navegación queda flotante y separada del contenido, como una app TV. */
+.desktop .home-tabs {
+  background: linear-gradient(90deg, rgba(10, 11, 14, .98), rgba(10, 11, 14, .68), transparent);
+  border-right: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 18px 0 40px rgba(0, 0, 0, .18);
+}
+
+.desktop .home-tabs .tab-item {
+  transition: transform .18s var(--ease), background .18s var(--ease), color .18s var(--ease);
+}
+
+.desktop .home-tabs .tab-item:hover,
+.desktop .home-tabs .tab-item.is-focused {
+  transform: translateX(4px);
+}
+
+/* Bento/hero: bordes más suaves y una capa de contraste consistente para
+   títulos largos y fondos fotográficos muy claros. */
+.desktop .bento,
+.desktop .poster {
+  border: 1px solid rgba(255, 255, 255, .07);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  overflow: hidden;
+}
+
+.desktop .bento::before,
+.desktop .poster::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 52%, rgba(4, 5, 7, .72) 100%);
+  opacity: .72;
+  z-index: 1;
+}
+
+.desktop .bento:hover,
+.desktop .poster:hover {
+  box-shadow: var(--shadow-card);
+  border-color: rgba(255, 157, 92, .5);
+}
+
+.desktop .bento.is-focused,
+.desktop .poster.is-focused {
+  transform: translateY(-4px) scale(1.045);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 18px 42px rgba(0, 0, 0, .55);
+}
+
+.desktop .bento-title,
+.desktop .poster .p-title,
+.desktop .bento-badge,
+.desktop .rank-badge,
+.desktop .audio-tag { z-index: 2; }
+
+.desktop .poster-row {
+  gap: 18px;
+  padding: 8px 4px 24px;
+}
+
+/* Focus ring único y accesible para los controles de catálogo. */
+.desktop .focusable.is-focused,
+.desktop button.is-focused,
+.desktop [role="button"].is-focused {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+.desktop .xuper-top-search-pill {
+  background: rgba(24, 26, 33, .72);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .24);
+}
+
+.desktop .xuper-top-search-pill:hover,
+.desktop .xuper-top-search-pill.is-focused {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(255, 122, 61, .18);
+}
+
+@media (max-width: 1280px) {
+  .desktop .poster-row { gap: 12px; }
+  .desktop .bento-title { font-size: 21px; line-height: 27px; }
+  .desktop .xuper-top-search-pill { right: 220px; }
+}
