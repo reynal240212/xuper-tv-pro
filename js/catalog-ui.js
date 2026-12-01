@@ -458,9 +458,17 @@
         state.currentSection !== "tv" &&
         total > 0;
       if (showHero) {
-        const heroItem =
-          state.filteredChannels.find((c) => c.isVod && c.poster) ||
-          state.filteredChannels[0];
+        const heroCandidates = state.filteredChannels.filter((c) => c.isVod && (c.poster || c.backdrop));
+        // El orden del portal remoto puede cambiar entre recargas. Elegir por
+        // prioridad/puntuación evita que el hero salte aleatoriamente.
+        heroCandidates.sort((a, b) => {
+          const featuredDiff = Number(Boolean(b.featured)) - Number(Boolean(a.featured));
+          if (featuredDiff !== 0) return featuredDiff;
+          const scoreDiff = (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0);
+          if (scoreDiff !== 0) return scoreDiff;
+          return String(a.name || "").localeCompare(String(b.name || ""));
+        });
+        const heroItem = heroCandidates[0] || state.filteredChannels[0];
         if (heroItem) {
           heroEl.style.backgroundImage = `url('${heroItem.backdrop || heroItem.poster || ""}')`;
           const kindEl = document.getElementById("hero-badge-kind");
