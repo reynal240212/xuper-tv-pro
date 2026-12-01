@@ -2027,3 +2027,161 @@ body.is-history-drawer-open .history-drawer-backdrop { opacity: 1; pointer-event
   .desktop .bento-title { font-size: 21px; line-height: 27px; }
   .desktop .xuper-top-search-pill { right: 220px; }
 }
+
+/* --------------------------------------------------------------------------
+   Carruseles observados en REA: encabezado + pista horizontal + acciones
+   discretas al enfocar. La pista conserva el desplazamiento por ratón y TV.
+   -------------------------------------------------------------------------- */
+.desktop .netflix-row {
+  position: relative;
+  margin: 0 0 34px;
+  padding: 0 18px 2px;
+}
+
+.desktop .netflix-row-head {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  margin: 0 0 12px;
+  padding: 0 4px;
+}
+
+.desktop .netflix-row-title {
+  margin: 0;
+  color: #f6f7f9;
+  font: 700 25px/1.2 var(--font);
+  letter-spacing: -.2px;
+}
+
+.desktop .netflix-row-arrows {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  opacity: .55;
+  transition: opacity .15s ease;
+}
+
+.desktop .netflix-row:hover .netflix-row-arrows,
+.desktop .netflix-row:focus-within .netflix-row-arrows { opacity: 1; }
+
+.desktop .netflix-scroll-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .07);
+  color: var(--text);
+  font: 700 13px/1 var(--font);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+
+.desktop .netflix-scroll-btn:hover,
+.desktop .netflix-scroll-btn:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  transform: scale(1.08);
+}
+
+.desktop .netflix-row-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 8px 5px 20px;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .2) transparent;
+  scroll-snap-type: x proximity;
+}
+
+.desktop .netflix-row-track::-webkit-scrollbar { height: 6px; }
+.desktop .netflix-row-track::-webkit-scrollbar-track { background: transparent; }
+.desktop .netflix-row-track::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .2);
+}
+
+.desktop .netflix-card {
+  position: relative;
+  flex: 0 0 176px;
+  min-width: 176px;
+  aspect-ratio: 2 / 3;
+  scroll-snap-align: start;
+  transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s ease;
+}
+
+.desktop .netflix-card.is-focused,
+.desktop .netflix-card:hover {
+  transform: translateY(-8px) scale(1.06);
+  z-index: 10;
+}
+
+.desktop .nf-hover-actions {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 34px;
+  z-index: 4;
+  display: flex;
+  gap: 7px;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity .16s ease, transform .16s ease;
+}
+
+.desktop .netflix-card:hover .nf-hover-actions,
+.desktop .netflix-card.is-focused .nf-hover-actions { opacity: 1; transform: translateY(0); }
+
+.desktop .nf-mini-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .45);
+  border-radius: 50%;
+  background: rgba(10, 11, 14, .8);
+  color: #fff;
+  font: 700 13px/28px var(--font);
+  cursor: pointer;
+}
+
+.desktop .nf-mini-btn:hover,
+.desktop .nf-mini-btn:focus-visible,
+.desktop .nf-mini-btn.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+.desktop .nf-progress-track {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 12px;
+  z-index: 4;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .28);
+}
+
+.desktop .nf-progress-fill { height: 100%; background: var(--accent); }
+
+.desktop .top10-rank {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  z-index: 5;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 800 17px/32px var(--font);
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35);
+}
+
+@media (max-width: 1280px) {
+  .desktop .netflix-row { padding-left: 10px; padding-right: 10px; }
+  .desktop .netflix-card { flex-basis: 150px; min-width: 150px; }
+  .desktop .netflix-row-title { font-size: 21px; }
+}
