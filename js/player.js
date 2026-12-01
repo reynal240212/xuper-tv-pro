@@ -113,7 +113,7 @@
       } catch (err) {
         showPlayerError(
           "Canal Temporalmente No Disponible",
-          "El servidor del canal no respondió o requiere el servidor local activo.",
+          "La fuente no respondió. Prueba con otro canal o inténtalo de nuevo.",
           `Canal: ${channel.name} (${channel.channelCode})`
         );
         return;
@@ -522,7 +522,7 @@
       const currentCh = state.filteredChannels[state.currentChannelGlobalIndex];
       showPlayerError(
         "Error al cargar el video",
-        "El enlace no responde o requiere el servidor local activo.",
+        "El enlace no respondió. Prueba con otro canal o inténtalo de nuevo.",
         currentCh ? currentCh.url || currentCh.name : "Error nativo de <video>"
       );
     });

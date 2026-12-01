@@ -641,7 +641,7 @@
     } catch (err) {
       showPlayerError(
         "No se pudo abrir este título VOD",
-        "Verifica que el servidor local (http://localhost:8080) esté activo o prueba con otro título del catálogo.",
+        "La fuente de este título no está disponible en este momento. Prueba con otro título o inténtalo de nuevo.",
         `Detalle: ${err && err.message ? err.message : "Error de conexión con /api/service"}`
       );
     }
