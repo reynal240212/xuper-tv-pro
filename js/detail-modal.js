@@ -134,10 +134,10 @@
         previewUrl += (previewUrl.includes("?") ? "&" : "?") + "start=" + jumpSec;
       }
 
-      // El preview debe poder iniciar automáticamente en navegador móvil y
-      // escritorio; el sonido se activa únicamente desde el botón de audio.
-      vid.muted = true;
-      vid.volume = 0;
+      // Intentar el preview con sonido; si el navegador bloquea autoplay,
+      // se silencia como respaldo y el botón permite activarlo manualmente.
+      vid.muted = false;
+      vid.volume = 0.85;
       vid.src = previewUrl;
       vid.onplaying = () => {
         if (seq !== detailPreviewSeq) return;
@@ -154,7 +154,7 @@
       };
       vid.ontimeupdate = () => {
         if (seq !== detailPreviewSeq) return;
-        if (vid.currentTime >= 45) {
+        if (vid.currentTime >= 40) {
           stopDetailHeroPreview();
         }
       };
@@ -163,7 +163,7 @@
       };
       vid.ontimeupdate = () => {
         if (seq !== detailPreviewSeq) return;
-        if (vid.currentTime >= 45) {
+        if (vid.currentTime >= 40) {
           stopDetailHeroPreview();
         }
       };
@@ -171,9 +171,15 @@
         if (seq === detailPreviewSeq) stopDetailHeroPreview();
       };
       vid.load();
-      setDetailPreviewMuteIcon(true);
       const p = vid.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          vid.muted = true;
+          vid.volume = 0;
+          setDetailPreviewMuteIcon(true);
+          vid.play().catch(() => {});
+        });
+      }
     } catch (e) {}
   }
 
