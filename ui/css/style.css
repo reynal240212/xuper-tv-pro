@@ -569,6 +569,48 @@ div, section, span { outline: none; }
 }
 .live-row.is-focused .row-icon { background-color: transparent; }
 
+/* Mobile presentation: preserve the TV layout hierarchy without forcing the
+   1920px canvas to be squeezed into a phone viewport. */
+@media (max-width: 760px) {
+  html, body { width: 100%; min-width: 0; overflow-x: hidden; background: #050608; }
+  #app, .screen { width: 100vw; min-width: 0; }
+
+  #screen-player { position: fixed; inset: 0; z-index: 100; background: #000 !important; }
+  .player-stage { position: absolute; inset: 0; width: 100vw; height: 100vh; background: #000 !important; }
+  .player-frame, .player-video, .next-episode-loading { width: 100vw !important; height: 100vh !important; }
+  .player-video.aspect-4-3 { width: 100vw !important; height: 100vh !important; left: 0 !important; object-fit: contain; }
+  .player-status.is-active { padding: 0 24px; font-size: 18px; text-align: center; }
+  .player-osd-icon { width: 72px; height: 72px; margin-left: -36px; margin-top: -36px; }
+
+  .player-vod-infobar { height: 235px; background: linear-gradient(to top, rgba(0,0,0,.98), rgba(0,0,0,.74) 62%, transparent); }
+  .vod-infobar-poster { display: none; }
+  .vod-infobar-content { left: 16px; right: 16px; bottom: 18px; height: auto; }
+  .vod-seekbar-row { margin-bottom: 14px; }
+  .vod-time-current, .vod-time-total { width: auto; font-size: 12px; line-height: 18px; }
+  .vod-seekbar { height: 5px; margin: 0 10px; }
+  .vod-seek-thumb { width: 14px; height: 14px; margin-left: -7px; margin-top: -7px; }
+  .vod-infobar-title { max-width: 62vw; font-size: 18px; line-height: 24px; }
+  .vod-infobar-tips { gap: 10px; }
+  .vod-tip { margin-left: 0; }
+  .vod-tip img { width: 24px; height: 18px; }
+  .vod-tip span { display: none; }
+
+  .live-main { width: 100vw !important; height: auto !important; min-height: 100vh; }
+  .live-preview, .live-focus { position: relative; left: 0; top: 0; width: 100vw !important; height: 56.25vw !important; }
+  .live-info { position: relative; left: 0; top: auto; width: 100vw; height: 54px; padding: 0 16px; box-sizing: border-box; background: linear-gradient(to top, #101216, transparent); }
+  .live-info .live-channel { left: 16px; right: 54px; top: 20px; max-width: none; text-align: left; font-size: 15px; line-height: 22px; }
+  .live-info .live-fullscreen { right: 16px; top: 18px; width: 24px; height: 24px; }
+  .live-list { position: relative; right: auto; top: auto; width: 100vw; height: auto; max-height: 42vh; padding: 10px 12px 22px; box-sizing: border-box; overflow-y: auto; background: #0b0d12; }
+  .live-row { height: 58px; margin-bottom: 8px; padding-left: 10px; border-radius: 9px; background: #151922; }
+  .live-row .row-icon { width: 42px; height: 42px; border-radius: 8px; }
+  .live-row .row-name { margin-left: 10px; font-size: 14px; line-height: 20px; }
+  .live-row .row-play { margin-left: 8px; }
+  .live-row.is-focused, .live-row.is-current { background: linear-gradient(90deg, #262b37, #b5111f); }
+  .live-fast { position: relative; left: auto; bottom: auto; display: flex; justify-content: center; gap: 18px; height: auto; padding: 14px 0; background: #0b0d12; }
+  .live-fast .fast-btn { width: 42px; height: 42px; margin-right: 0; background-size: 42px 42px; }
+  .live-arrow-up, .live-arrow-down { display: none; }
+}
+
 /* =============================================================================
    HOME / POSTER GRIDS
    ============================================================================= */

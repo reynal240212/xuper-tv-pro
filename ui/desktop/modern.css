@@ -2185,3 +2185,21 @@ body.is-history-drawer-open .history-drawer-backdrop { opacity: 1; pointer-event
   .desktop .netflix-card { flex-basis: 150px; min-width: 150px; }
   .desktop .netflix-row-title { font-size: 21px; }
 }
+/* Cinematic player skin: controls recede until needed, like a streaming app. */
+#screen-player .player-vod-infobar,
+#screen-player .player-infobar {
+  background: linear-gradient(to top, rgba(0,0,0,.96) 0%, rgba(0,0,0,.68) 48%, transparent 100%);
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+#screen-player .vod-seekbar { height: 6px; background: rgba(255,255,255,.28); box-shadow: 0 1px 8px rgba(0,0,0,.5); }
+#screen-player .vod-seek-progress { background: #e50914; }
+#screen-player .vod-seek-thumb { width: 16px; height: 16px; margin-left: -8px; margin-top: -8px; background: #fff; }
+#screen-player .vod-infobar-title { letter-spacing: -.02em; text-shadow: 0 2px 12px #000; }
+#screen-player .vod-tip { opacity: .8; transition: opacity .18s ease, transform .18s ease; }
+#screen-player .vod-tip:hover { opacity: 1; transform: translateY(-2px); }
+#screen-player .player-status.is-active { background: rgba(3,5,10,.72); backdrop-filter: blur(3px); }
+
+@media (max-width: 760px) {
+  #screen-player .player-vod-infobar { border-top: 0; }
+  #screen-player .vod-infobar-title { font-weight: 700; }
+}
