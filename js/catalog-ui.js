@@ -1021,10 +1021,12 @@
         return (/drama coreano|dorama|k-drama|novela|telenovela|corea|seúl|seoul|turc|turqu|asian/i.test(txt) || (/romance/i.test(txt) && c.isSeries)) && c.isVod && !isAnimeItem(c);
       }));
       pushRow("Documentales y Naturaleza", state.allChannels.filter((c) => {
-        const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
-        return c.isVod &&
-          !isAnimeItem(c) &&
-          /documental|documentary|naturaleza|nature|historia real|historia natural|biograf|biography|ciencia y tecnología|science documentary|educativo/i.test(txt);
+        // Clasificar por metadatos de género/grupo, nunca por el título:
+        // nombres como "El puente..." o "Don't Look Up" no son documentales.
+        const meta = `${c.row || ""} ${(c.genres || []).join(" ")} ${c.group || ""}`.toLowerCase();
+        const documentaryMeta = /documental|documentary|biograf|biography|naturaleza|nature|educativ|historia real|historia natural/i.test(meta);
+        const fictionMeta = /acción|accion|aventura|animación|animacion|anime|ciencia ficción|ciencia ficcion|comedia|terror|thriller|romance|drama/i.test(meta);
+        return c.isVod && !isAnimeItem(c) && documentaryMeta && !fictionMeta;
       }));
       pushRow("Música, Conciertos y Stand-Up", state.allChannels.filter((c) => {
         const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
