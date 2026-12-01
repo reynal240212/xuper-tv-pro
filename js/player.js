@@ -202,8 +202,8 @@
               return;
             }
             showPlayerError(
-              "Señal No Disponible o Con Restricción Regional",
-              "El servidor externo de este canal no respondió o bloquea conexiones directas desde el navegador. Puedes pasar al siguiente canal.",
+              "Señal no disponible",
+              "No pudimos abrir esta señal. Puedes reintentar o pasar al siguiente canal.",
               `Detalle HLS: ${data.details || "NETWORK_ERROR"} (${originalUrl})`
             );
             break;

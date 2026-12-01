@@ -2157,14 +2157,14 @@ body[data-section="featured"] #filter-bar {
   width: 14px !important;
   height: 14px !important;
   border-radius: 50% !important;
-  background: #e50914 !important;
-  border: 0 !important;
-  box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.25) !important;
+  background: #3b82f6 !important;
+  border: 2px solid #dbeafe !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28) !important;
 }
 
 .player-overlay .osd-seek-input:hover::-webkit-slider-thumb,
 .player-overlay .osd-seek-input:focus::-webkit-slider-thumb {
-  background: #e50914 !important;
+  background: #60a5fa !important;
 }
 
 .player-overlay .osd-controls {

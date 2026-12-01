@@ -23,7 +23,7 @@
     totalPages: 1,
     renderedEndIdx: 0,
 
-    corsMode: "off",
+    corsMode: "auto",
     usingProxyForCurrentStream: false,
     hasLoadedMegaCatalog: false,
 
