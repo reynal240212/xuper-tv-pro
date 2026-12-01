@@ -588,7 +588,7 @@ div, section, span { outline: none; }
   .vod-seekbar-row { margin-bottom: 14px; }
   .vod-time-current, .vod-time-total { width: auto; font-size: 12px; line-height: 18px; }
   .vod-seekbar { height: 5px; margin: 0 10px; }
-  .vod-seek-thumb { width: 14px; height: 14px; margin-left: -7px; margin-top: -7px; }
+  .vod-seek-thumb { width: 14px; height: 14px; margin-left: -7px; margin-top: 0; transform: translateY(-50%); }
   .vod-infobar-title { max-width: 62vw; font-size: 18px; line-height: 24px; }
   .vod-infobar-tips { gap: 10px; }
   .vod-tip { margin-left: 0; }
@@ -2240,7 +2240,8 @@ div, section, span { outline: none; }
   width: 28px;
   height: 28px;
   margin-left: -14px;
-  margin-top: -14px;
+  margin-top: 0;
+  transform: translateY(-50%);
 }
 
 .vod-seek-buffered {
@@ -2268,12 +2269,14 @@ div, section, span { outline: none; }
   top: 50%;
   left: 0%;
   margin-left: -10px;
-  margin-top: -10px;
+  margin-top: 0;
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #ffffff;
+  background: #3b82f6;
+  border: 2px solid #dbeafe;
   box-shadow: 0 0 8px rgba(0,0,0,0.8);
+  transform: translateY(-50%);
 }
 
 .vod-bottom-row {

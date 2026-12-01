@@ -2193,7 +2193,7 @@ body.is-history-drawer-open .history-drawer-backdrop { opacity: 1; pointer-event
 }
 #screen-player .vod-seekbar { height: 6px; background: rgba(255,255,255,.28); box-shadow: 0 1px 8px rgba(0,0,0,.5); }
 #screen-player .vod-seek-progress { background: #e50914; }
-#screen-player .vod-seek-thumb { width: 16px; height: 16px; margin-left: -8px; margin-top: -8px; background: #fff; }
+#screen-player .vod-seek-thumb { width: 16px; height: 16px; margin-left: -8px; margin-top: 0; background: #3b82f6; border: 2px solid #dbeafe; transform: translateY(-50%); }
 #screen-player .vod-infobar-title { letter-spacing: -.02em; text-shadow: 0 2px 12px #000; }
 #screen-player .vod-tip { opacity: .8; transition: opacity .18s ease, transform .18s ease; }
 #screen-player .vod-tip:hover { opacity: 1; transform: translateY(-2px); }
