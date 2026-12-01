@@ -134,8 +134,10 @@
         previewUrl += (previewUrl.includes("?") ? "&" : "?") + "start=" + jumpSec;
       }
 
-      vid.muted = false;
-      vid.volume = 0.85;
+      // El preview debe poder iniciar automáticamente en navegador móvil y
+      // escritorio; el sonido se activa únicamente desde el botón de audio.
+      vid.muted = true;
+      vid.volume = 0;
       vid.src = previewUrl;
       vid.onplaying = () => {
         if (seq !== detailPreviewSeq) return;
@@ -169,14 +171,9 @@
         if (seq === detailPreviewSeq) stopDetailHeroPreview();
       };
       vid.load();
+      setDetailPreviewMuteIcon(true);
       const p = vid.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
-          vid.muted = true;
-          setDetailPreviewMuteIcon(true);
-          vid.play().catch(() => {});
-        });
-      }
+      if (p && typeof p.catch === "function") p.catch(() => {});
     } catch (e) {}
   }
 
