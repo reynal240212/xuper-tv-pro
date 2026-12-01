@@ -955,7 +955,9 @@
     const pushRow = (title, items) => {
       if (!items || items.length === 0) return;
       const fresh = items.filter((it) => !usedIds.has(it.id));
-      const picked = fresh.length >= 6 ? fresh.slice(0, 18) : [...fresh, ...items.filter((it) => usedIds.has(it.id))].slice(0, 18);
+      // Nunca rellenar una fila temática con títulos ya usados en otra fila:
+      // eso mezclaba Anime dentro de Documentales cuando había pocos resultados.
+      const picked = fresh.slice(0, 18);
       if (picked.length > 0) {
         picked.forEach((it) => usedIds.add(it.id));
         rows.push({ title, items: picked });
@@ -1020,7 +1022,9 @@
       }));
       pushRow("Documentales y Naturaleza", state.allChannels.filter((c) => {
         const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
-        return /documental|documentary|naturaleza|historia|biograf|biography|ciencia|science/i.test(txt) && c.isVod;
+        return c.isVod &&
+          !isAnimeItem(c) &&
+          /documental|documentary|naturaleza|nature|historia real|historia natural|biograf|biography|ciencia y tecnología|science documentary|educativo/i.test(txt);
       }));
       pushRow("Música, Conciertos y Stand-Up", state.allChannels.filter((c) => {
         const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")}`.toLowerCase();
