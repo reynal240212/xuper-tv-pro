@@ -376,6 +376,16 @@
   }
 }
 
+/* El reproductor comunica su estado con imagen/controles, no con texto técnico. */
+#player-loading #loading-text,
+#live-preview-status {
+  display: none !important;
+}
+
+.player-loading {
+  gap: 0 !important;
+}
+
 
 /* ==========================================================================
    MODAL DE DETALLE ESTILO NETFLIX (CON COLORES XUPER TV PRO)
