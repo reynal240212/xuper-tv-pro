@@ -1679,3 +1679,119 @@ body[data-section="featured"] #filter-bar {
     display: none !important;
   }
 }
+
+
+/* ── Netflix Top 10 Rank, Triple Hero Scrim, Hover Mini-Actions & 10-Foot UI ─ */
+@media (min-width: 641px) {
+  .home-hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(9, 9, 11, 0.85) 0%, transparent 24%),
+      linear-gradient(90deg, rgba(9, 9, 11, 0.94) 0%, rgba(9, 9, 11, 0.62) 44%, rgba(9, 9, 11, 0.14) 100%),
+      linear-gradient(0deg, #09090b 0%, rgba(9, 9, 11, 0.72) 24%, transparent 62%) !important;
+  }
+
+  .netflix-row-track {
+    padding: 18px 8px !important;
+  }
+
+  .netflix-card:hover,
+  .netflix-card:focus {
+    transform: scale(1.13) !important;
+    z-index: 25 !important;
+  }
+}
+
+.nf-hover-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+  z-index: 8;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.netflix-card:hover .nf-hover-actions,
+.netflix-card:focus-within .nf-hover-actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.nf-mini-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: rgba(9, 9, 11, 0.78);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.nf-mini-btn.is-play {
+  background: #ffffff;
+  color: #09090b;
+  border-color: #ffffff;
+}
+
+.nf-mini-btn.is-fav.active {
+  background: rgba(237, 183, 9, 0.25);
+  border-color: #edb709;
+  color: #edb709;
+}
+
+.nf-mini-btn:hover {
+  transform: scale(1.12);
+  border-color: #007aff;
+}
+
+/* Top 10 Giant Outlined Rank Numbers */
+.is-top10-card {
+  margin-left: 38px !important;
+  overflow: visible !important;
+}
+
+.top10-rank {
+  position: absolute;
+  left: -46px;
+  bottom: -10px;
+  font-size: 6.4rem;
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.06em;
+  color: #09090b;
+  -webkit-text-stroke: 2.5px rgba(255, 255, 255, 0.65);
+  text-shadow: 0 8px 24px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  z-index: 2;
+  user-select: none;
+}
+
+.is-top10-card:hover .top10-rank {
+  -webkit-text-stroke: 2.5px #007aff;
+}
+
+/* 10-Foot UI Readability Boost on Large Screens / TVs */
+@media (min-width: 1280px) {
+  .netflix-row-title {
+    font-size: 1.32rem !important;
+    letter-spacing: -0.01em;
+  }
+
+  .home-hero-synopsis {
+    font-size: 1.06rem !important;
+  }
+
+  .home-hero-play,
+  .home-hero-info {
+    font-size: 1rem !important;
+  }
+}

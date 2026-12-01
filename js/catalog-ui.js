@@ -995,6 +995,16 @@
       }
     }
 
+    if (state.currentSection === "featured") {
+      const top10Items = state.allChannels
+        .filter((c) => c.isVod && c.isPortalVod && (c.poster || c.backdrop))
+        .sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0))
+        .slice(0, 10);
+      if (top10Items.length >= 6) {
+        rows.push({ title: "Top 10 Hoy en Xuper", items: top10Items, isTop10: true });
+      }
+    }
+
     pushRow("Tendencias y Destacados", all.slice(0, 14));
 
     if (state.currentSection === "featured") {
@@ -1078,7 +1088,41 @@
           globalIdx = all.length - 1;
         }
         const card = createBentoCardElement(ch, idx + 6, globalIdx);
-        card.className = "xuper-card card-poster is-vertical-poster netflix-card focusable";
+        card.className = `xuper-card card-poster is-vertical-poster netflix-card focusable ${row.isTop10 ? "is-top10-card" : ""}`;
+
+        if (row.isTop10) {
+          const rankEl = document.createElement("span");
+          rankEl.className = "top10-rank";
+          rankEl.textContent = String(idx + 1);
+          card.prepend(rankEl);
+        }
+
+        const isFavNow = state.favorites.includes(ch.id);
+        const hoverActions = document.createElement("div");
+        hoverActions.className = "nf-hover-actions";
+        hoverActions.innerHTML = `
+          <button type="button" class="nf-mini-btn is-play" title="Reproducir">▶</button>
+          <button type="button" class="nf-mini-btn is-fav ${isFavNow ? "active" : ""}" title="Favoritos">${isFavNow ? "✓" : "+"}</button>
+          <button type="button" class="nf-mini-btn is-info" title="Más información">ℹ</button>
+        `;
+        hoverActions.querySelector(".is-play").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (ch.isPortalVod) playPortalVodItem(ch);
+          else openPlayer(globalIdx);
+        });
+        hoverActions.querySelector(".is-fav").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          toggleFavorite(ch.id);
+          const nowFav = state.favorites.includes(ch.id);
+          ev.currentTarget.textContent = nowFav ? "✓" : "+";
+          ev.currentTarget.classList.toggle("active", nowFav);
+        });
+        hoverActions.querySelector(".is-info").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          handleCardActivation(globalIdx);
+        });
+        card.appendChild(hoverActions);
+
         const prog = state.playbackProgress && state.playbackProgress[ch.id];
         if (prog && prog.timeSec > 5) {
           const pct = prog.durationSec > 0 ? Math.min(98, Math.max(6, Math.round((prog.timeSec / prog.durationSec) * 100))) : 25;
