@@ -58,4 +58,4 @@ jobs:
           VERSION="1.0.${{ github.run_number }}"
           gh release create "v${VERSION}" android/app/build/outputs/apk/debug/app-debug.apk \
             --title "Xuper TV Pro Android TV ${VERSION}" \
-            --notes "## Xuper TV Pro Android TV\n\n- Icono oficial de Xuper TV Pro en todas las densidades Android.\n- Banner optimizado para Android TV / Leanback.\n- Interfaz móvil inspirada en plataformas de streaming.\n- Catálogo con diseño tipo Netflix: hero, carruseles y navegación por categorías.\n- Reproductor HLS y navegación optimizada para control remoto y pantallas táctiles.\n\nAPK de prueba para Android TV."
+            --notes "## Xuper TV Pro\n\nAplicación multimedia independiente para Android TV y dispositivos móviles.\n\n- Acceso a canales, películas, series y programación deportiva.\n- Interfaz adaptable para televisión, móvil y escritorio.\n- Búsqueda, favoritos e historial de reproducción.\n- Reproductor integrado para las fuentes disponibles.\n\nLa disponibilidad de cada contenido depende de la fuente configurada por el usuario."
