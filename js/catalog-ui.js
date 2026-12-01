@@ -318,6 +318,18 @@
       list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "es"));
     } else if (state.sortBy === "live") {
       list.sort((a, b) => Number(Boolean(a.isVod)) - Number(Boolean(b.isVod)));
+    } else {
+      // El portal remoto no garantiza el orden de respuesta. Mantener un
+      // orden determinista evita que todas las tarjetas cambien al recargar.
+      list.sort((a, b) => {
+        const featuredDiff = Number(Boolean(b.featured)) - Number(Boolean(a.featured));
+        if (featuredDiff !== 0) return featuredDiff;
+        const scoreDiff = (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0);
+        if (scoreDiff !== 0) return scoreDiff;
+        const typeDiff = Number(Boolean(b.isVod)) - Number(Boolean(a.isVod));
+        if (typeDiff !== 0) return typeDiff;
+        return String(a.name || "").localeCompare(String(b.name || ""), "es");
+      });
     }
 
     state.filteredChannels = list;
