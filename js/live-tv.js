@@ -383,6 +383,11 @@
 
       dom.livePreviewVideo.onplaying = hideStatus;
       dom.livePreviewVideo.oncanplay = hideStatus;
+      dom.livePreviewVideo.onerror = () => {
+        if (mySeq !== livePreviewSeq || !dom.livePreviewStatus) return;
+        dom.livePreviewStatus.textContent = `La señal de ${ch.name} no entregó video`;
+        dom.livePreviewStatus.classList.remove("hidden");
+      };
 
       if (window.Hls && window.Hls.isSupported() && /\.m3u8(\?|$)/i.test(streamUrl)) {
         const hls = new window.Hls({
@@ -400,7 +405,6 @@
         hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
           if (mySeq !== livePreviewSeq) return;
           tryPlayPreview();
-          hideStatus();
         });
         let recoveryAttempts = 0;
         hls.on(window.Hls.Events.ERROR, (_e, data) => {
