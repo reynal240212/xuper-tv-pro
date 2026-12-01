@@ -2350,3 +2350,39 @@ body[data-section="featured"] #filter-bar {
 .player-overlay .osd-bottom {
   padding-bottom: 18px !important;
 }
+.xuper-topbar {
+  background: linear-gradient(180deg, rgba(5, 7, 12, .96), rgba(5, 7, 12, .72) 72%, transparent) !important;
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+#home-hero {
+  min-height: min(68vh, 720px);
+  border-radius: 0 0 24px 24px;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(0,0,0,.35);
+}
+#home-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(5,7,12,.92) 0%, rgba(5,7,12,.52) 38%, transparent 72%), linear-gradient(0deg, #0b0f17 0%, transparent 26%);
+}
+.home-hero-content { position: relative; z-index: 2; max-width: 620px; }
+.home-hero-title { font-size: clamp(2.4rem, 5vw, 5.4rem); letter-spacing: -.045em; text-shadow: 0 5px 25px rgba(0,0,0,.65); }
+.home-hero-synopsis { max-width: 560px; color: rgba(255,255,255,.78); }
+.netflix-row-title { letter-spacing: -.025em; }
+.netflix-row-track { padding: 18px 8px 28px; }
+.netflix-card { border: 1px solid rgba(255,255,255,.08); box-shadow: 0 8px 22px rgba(0,0,0,.24); }
+.netflix-card:hover, .netflix-card:focus-within { transform: translateY(-8px) scale(1.045); border-color: rgba(255,255,255,.38); box-shadow: 0 18px 34px rgba(0,0,0,.55); }
+.netflix-card img { transition: transform .28s ease, filter .28s ease; }
+.netflix-card:hover img, .netflix-card:focus-within img { transform: scale(1.04); filter: saturate(1.08) contrast(1.04); }
+.nf-hover-actions { backdrop-filter: blur(10px); }
+.nf-mini-btn { width: 38px; height: 38px; border: 1px solid rgba(255,255,255,.22); }
+@media (max-width: 760px) {
+  #home-hero { min-height: 420px; border-radius: 0 0 16px 16px; }
+  .home-hero-title { font-size: 2.1rem; }
+  .home-hero-synopsis { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .netflix-row-track { padding-bottom: 20px; }
+  .netflix-card:hover, .netflix-card:focus-within { transform: translateY(-4px) scale(1.02); }
+}
