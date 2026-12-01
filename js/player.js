@@ -17,6 +17,54 @@
     return `${CORS_PROXY_PREFIX}${encodeURIComponent(rawUrl)}`;
   }
 
+  // -------------------------------------------------------------------------
+  // Modo de imagen: Ajustar (contain) / Rellenar (cover) / Estirar (fill)
+  // Muchos canales y series antiguas son 4:3; con "Ajustar" aparecen barras
+  // negras a los lados. "Rellenar" ocupa toda la pantalla recortando bordes.
+  // -------------------------------------------------------------------------
+  const FIT_MODES = [
+    { id: "contain", label: "AJUSTAR", hint: "Ajustar imagen: respeta el formato original (puede dejar barras)" },
+    { id: "cover", label: "RELLENAR", hint: "Rellenar pantalla: ocupa todo el ancho recortando arriba y abajo" },
+    { id: "fill", label: "ESTIRAR", hint: "Estirar imagen: ocupa toda la pantalla deformando el formato" }
+  ];
+  const FIT_STORAGE_KEY = "xuper_fit_mode_v1";
+  let fitBadgeTimer = null;
+
+  function getFitModeIndex() {
+    try {
+      const saved = localStorage.getItem(FIT_STORAGE_KEY);
+      const idx = FIT_MODES.findIndex((mode) => mode.id === saved);
+      if (idx >= 0) return idx;
+    } catch (e) { /* almacenamiento no disponible */ }
+    return 0;
+  }
+
+  function applyFitMode(index, showBadge) {
+    const mode = FIT_MODES[index] || FIT_MODES[0];
+    if (dom.video) {
+      dom.video.classList.toggle("fit-cover", mode.id === "cover");
+      dom.video.classList.toggle("fit-fill", mode.id === "fill");
+    }
+    const badge = document.getElementById("osd-fit-badge");
+    if (badge) {
+      badge.textContent = mode.label;
+      if (showBadge) {
+        badge.classList.remove("hidden");
+        if (fitBadgeTimer) clearTimeout(fitBadgeTimer);
+        fitBadgeTimer = setTimeout(() => badge.classList.add("hidden"), 2200);
+      }
+    }
+    const btn = document.getElementById("btn-fit-mode");
+    if (btn) btn.title = mode.hint;
+    try { localStorage.setItem(FIT_STORAGE_KEY, mode.id); } catch (e) { /* ignore */ }
+    return mode;
+  }
+
+  function cycleFitMode() {
+    applyFitMode((getFitModeIndex() + 1) % FIT_MODES.length, true);
+    showOsdTemporarily();
+  }
+
   function openPlayer(globalIndex) {
     if (globalIndex < 0 || globalIndex >= state.filteredChannels.length) return;
     dom.playerOverlay.classList.remove("hidden");
@@ -607,6 +655,9 @@
       case "force-proxy-current":
         playChannelAtGlobalIndex(state.currentChannelGlobalIndex, !state.usingProxyForCurrentStream);
         break;
+      case "cycle-fit":
+        cycleFitMode();
+        break;
       case "toggle-fullscreen":
         toggleFullscreen();
         break;
@@ -672,4 +723,7 @@
     renderCurrentBentoPage();
     goToGlobalGridIndex(returnGlobalIdx);
   }
+
+  // Aplica al arrancar el modo de imagen guardado (Ajustar / Rellenar / Estirar).
+  applyFitMode(getFitModeIndex(), false);
 

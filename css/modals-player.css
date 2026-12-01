@@ -152,6 +152,30 @@
   background: #000;
 }
 
+/* Modo de imagen del reproductor (botón "Ajustar imagen"):
+   contain = Ajustar (respeta formato, puede dejar barras)
+   cover   = Rellenar (llena la pantalla recortando bordes)
+   fill    = Estirar (llena la pantalla deformando) */
+.video-element.fit-cover {
+  object-fit: cover;
+}
+
+.video-element.fit-fill {
+  object-fit: fill;
+}
+
+.osd-fit-pill {
+  background: rgba(0, 122, 255, 0.22);
+  border: 2px solid var(--xuper-orange-light);
+  color: #bfe9ff;
+  font-weight: 800;
+  font-size: 0.92rem;
+  letter-spacing: 0.5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
 .player-loading {
   position: absolute;
   inset: 0;

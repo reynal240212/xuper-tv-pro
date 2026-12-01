@@ -406,6 +406,7 @@
           </div>
         </div>
         <div class="osd-top-right">
+          <span id="osd-fit-badge" class="osd-fit-pill hidden">AJUSTAR</span>
           <span id="osd-proxy-badge" class="osd-proxy-pill hidden">PROXY ACTIVO</span>
           <div class="osd-status-pill" id="osd-live-badge">● EN DIRECTO</div>
         </div>
@@ -451,10 +452,13 @@
           <button type="button" id="btn-proxy-player" class="player-btn player-icon-btn focusable" data-zone="player" data-index="9" data-action="force-proxy-current" title="Alternar Proxy" aria-label="Alternar Proxy">
             <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
           </button>
-          <button type="button" id="btn-fullscreen" class="player-btn player-icon-btn focusable" data-zone="player" data-index="10" data-action="toggle-fullscreen" title="Pantalla Completa" aria-label="Pantalla Completa">
+          <button type="button" id="btn-fit-mode" class="player-btn player-icon-btn focusable" data-zone="player" data-index="10" data-action="cycle-fit" title="Ajustar imagen (Ajustar / Rellenar / Estirar)" aria-label="Ajustar imagen">
+            <svg class="ui-svg" viewBox="0 0 24 24"><path d="M2 5h20v14H2V5zm2 2v10h16V7H4zm2 2h4v6H6V9zm8 0h4v6h-4V9z"/></svg>
+          </button>
+          <button type="button" id="btn-fullscreen" class="player-btn player-icon-btn focusable" data-zone="player" data-index="11" data-action="toggle-fullscreen" title="Pantalla Completa" aria-label="Pantalla Completa">
             <svg class="ui-svg" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
           </button>
-          <button type="button" id="btn-close-player" class="player-btn player-btn-danger player-icon-btn focusable" data-zone="player" data-index="11" data-action="close-player" title="Volver al Catálogo" aria-label="Volver">
+          <button type="button" id="btn-close-player" class="player-btn player-btn-danger player-icon-btn focusable" data-zone="player" data-index="12" data-action="close-player" title="Volver al Catálogo" aria-label="Volver">
             <svg class="ui-svg" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
         </div>

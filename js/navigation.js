@@ -120,8 +120,9 @@
       const isPageNext = key === "PageDown" || key === "ChannelDown" || code === 34 || code === 428;
       const isPagePrev = key === "PageUp" || key === "ChannelUp" || code === 33 || code === 427;
       const isFavoriteShortcut = key === "f" || key === "F" || key === "ColorF0Red" || code === 403;
+      const isFitShortcut = key === "z" || key === "Z";
 
-      if (isLeft || isRight || isUp || isDown || isEnter || isBack || isPageNext || isPagePrev || isFavoriteShortcut) {
+      if (isLeft || isRight || isUp || isDown || isEnter || isBack || isPageNext || isPagePrev || isFavoriteShortcut || isFitShortcut) {
         event.preventDefault();
       }
 
@@ -132,6 +133,11 @@
 
       if (isFavoriteShortcut) {
         handleQuickFavorite();
+        return;
+      }
+
+      if (isFitShortcut && state.activeZone === "player") {
+        cycleFitMode();
         return;
       }
 
