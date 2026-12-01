@@ -695,6 +695,11 @@ function portalServiceCall(method, params, done, customTimeout) {
           applyPortalRefresh(fresh);
         } else {
           portalState.error = portalState.error || 'No se pudo actualizar el catálogo del servicio';
+          /* Only use the bundled snapshot after the live request has failed.
+             This prevents old titles from flashing before the real catalogue. */
+          if (portalState.fallbackSnapshot && portalState.fallbackSnapshot.length) {
+            replaceVod(portalState.fallbackSnapshot, 'portal-snapshot-fallback', true);
+          }
         }
         return;
       }
@@ -730,11 +735,10 @@ function portalServiceCall(method, params, done, customTimeout) {
   function loadPortalCatalog() {
     startDailyCatalogRefresh();
     var snap = portalSnapshot();
-    if (snap.length) {
-      replaceVod(snap, 'portal-snapshot', true);
-    }
+    portalState.fallbackSnapshot = snap;
     if (vodApi.refresh === false) {
-      if (!snap.length) { vodApiState.error = 'Sin snapshot del portal'; }
+      if (snap.length) { replaceVod(snap, 'portal-snapshot', true); }
+      else { vodApiState.error = 'Sin snapshot del portal'; }
       return;
     }
     refreshPortalCatalog();
@@ -1887,6 +1891,13 @@ function portalServiceCall(method, params, done, customTimeout) {
   }
 
   function finishWelcome() {
+    /* Keep provisional snapshot titles off-screen while Render finishes the
+       portal request. If the service fails, refreshPortalCatalog applies the
+       snapshot fallback before this gate opens. */
+    if (vodApi.mode === 'portal' && portalState.refreshing && !portalState.lastSync && !portalState.error) {
+      setTimeout(finishWelcome, 250);
+      return;
+    }
     if (welcomeTimer) { clearInterval(welcomeTimer); welcomeTimer = null; }
     if (!homeBuilt) { buildHome(); }
     showScreen('home');
