@@ -1704,13 +1704,18 @@ body[data-section="featured"] #filter-bar {
 .nf-hover-actions {
   position: absolute;
   top: 10px;
-  right: 10px;
+  left: 10px;
   display: flex;
   gap: 6px;
   z-index: 8;
   opacity: 0;
   transform: translateY(-4px);
   transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.netflix-card:hover .card-top-badges,
+.netflix-card:focus-within .card-top-badges {
+  opacity: 0 !important;
 }
 
 .netflix-card:hover .nf-hover-actions,
