@@ -1800,3 +1800,198 @@ body[data-section="featured"] #filter-bar {
     font-size: 1rem !important;
   }
 }
+
+
+/* ── Redesigned Netflix / Apple TV Player OSD (All Screens) ───────────────── */
+.player-osd-top {
+  background: linear-gradient(180deg, rgba(7, 8, 12, 0.92) 0%, rgba(7, 8, 12, 0.55) 60%, transparent 100%) !important;
+  padding: 20px 28px 34px !important;
+}
+
+.player-osd-bottom {
+  background: linear-gradient(0deg, rgba(7, 8, 12, 0.96) 0%, rgba(7, 8, 12, 0.78) 52%, transparent 100%) !important;
+  padding: 28px 28px 18px !important;
+}
+
+.osd-progress-row {
+  max-width: 1080px;
+  margin: 0 auto 12px !important;
+  gap: 12px !important;
+}
+
+.osd-time {
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  min-width: 52px !important;
+  letter-spacing: 0.02em;
+}
+
+.osd-progress-track {
+  height: 4px !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-radius: 999px !important;
+  transition: height 0.15s ease;
+}
+
+.osd-progress-row:hover .osd-progress-track {
+  height: 6px !important;
+}
+
+.osd-progress-fill {
+  background: #007aff !important;
+  box-shadow: 0 0 10px rgba(0, 122, 255, 0.55) !important;
+}
+
+.osd-seek-input {
+  height: 22px !important;
+  margin-top: -9px !important;
+}
+
+.osd-seek-input::-webkit-slider-thumb {
+  width: 13px !important;
+  height: 13px !important;
+  background: #ffffff !important;
+  border: 2px solid #007aff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65) !important;
+}
+
+.player-overlay .osd-controls {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 7px 12px !important;
+  margin: 0 auto 4px !important;
+  max-width: calc(100vw - 24px);
+  background: rgba(15, 17, 24, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 999px !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.player-overlay .player-icon-btn {
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  padding: 0 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease !important;
+}
+
+.player-overlay .player-icon-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+  flex-shrink: 0;
+}
+
+.player-overlay .btn-mini-tag {
+  font-size: 0.66rem !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em;
+}
+
+.player-overlay #btn-seek-back-60,
+.player-overlay #btn-seek-back,
+.player-overlay #btn-seek-forward,
+.player-overlay #btn-seek-forward-60 {
+  width: auto !important;
+  min-width: 50px !important;
+  padding: 0 10px !important;
+}
+
+.player-overlay #btn-play-pause {
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 48px !important;
+  background: #ffffff !important;
+  color: #09090b !important;
+  border: none !important;
+  box-shadow: 0 4px 16px rgba(255, 255, 255, 0.25);
+}
+
+.player-overlay #btn-play-pause svg {
+  width: 22px !important;
+  height: 22px !important;
+  fill: #09090b !important;
+}
+
+.player-overlay .player-icon-btn:hover,
+.player-overlay .player-icon-btn:focus {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: #007aff !important;
+  transform: scale(1.06);
+  outline: none;
+}
+
+.player-overlay #btn-play-pause:hover,
+.player-overlay #btn-play-pause:focus {
+  background: #e4e4e7 !important;
+  transform: scale(1.08);
+}
+
+@media (max-width: 640px) {
+  .player-osd-top {
+    padding: 12px 14px 24px !important;
+  }
+
+  .player-osd-bottom {
+    padding: 18px 10px 14px !important;
+  }
+
+  .osd-progress-row {
+    gap: 8px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .osd-time {
+    font-size: 0.72rem !important;
+    min-width: 44px !important;
+  }
+
+  .player-overlay .osd-controls {
+    gap: 5px !important;
+    padding: 5px 8px !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .player-overlay .osd-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .player-overlay .player-icon-btn {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    padding: 0 6px !important;
+  }
+
+  .player-overlay #btn-seek-back-60,
+  .player-overlay #btn-seek-forward-60 {
+    display: none !important;
+  }
+
+  .player-overlay #btn-seek-back,
+  .player-overlay #btn-seek-forward {
+    min-width: 44px !important;
+    padding: 0 7px !important;
+  }
+
+  .player-overlay #btn-play-pause {
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+  }
+}
