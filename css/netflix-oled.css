@@ -2764,3 +2764,70 @@ body[data-section="featured"] #filter-bar {
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) 4px !important;
   }
 }
+
+
+/* ── Native Mobile App Polish (Netflix Mobile Look <= 640px) ──────────────── */
+@media (max-width: 640px) {
+  .xuper-topbar {
+    flex-wrap: nowrap !important;
+    padding: 8px 12px !important;
+    min-height: 52px !important;
+    background: linear-gradient(180deg, rgba(9, 9, 11, 0.96) 0%, rgba(9, 9, 11, 0.8) 100%) !important;
+  }
+
+  .brand-text-stack .status-label {
+    display: none !important;
+  }
+
+  .brand-main,
+  .brand-accent {
+    font-size: 0.92rem !important;
+  }
+
+  .topbar-right {
+    width: auto !important;
+    flex: 1 1 auto !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+  }
+
+  .search-box-wrap {
+    max-width: 150px !important;
+  }
+
+  .pill-btn span,
+  .icon-circle-btn span {
+    display: none !important;
+  }
+
+  .pill-btn,
+  .icon-circle-btn {
+    width: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+
+  /* Clean Netflix-style vertical posters on mobile (3 across, no cluttered text) */
+  .netflix-card {
+    flex: 0 0 112px !important;
+    width: 112px !important;
+    height: 168px !important;
+    border-radius: 8px !important;
+  }
+
+  .netflix-card .card-overlay,
+  .netflix-card .nf-hover-actions {
+    display: none !important;
+  }
+
+  .netflix-row-title {
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+  }
+
+  .netflix-row-track {
+    gap: 8px !important;
+    padding: 6px 0 14px 0 !important;
+  }
+}
