@@ -67,6 +67,18 @@
 
   function openPlayer(globalIndex) {
     if (globalIndex < 0 || globalIndex >= state.filteredChannels.length) return;
+    if (!state.catalogReturnState) {
+      state.catalogReturnState = {
+        currentSection: state.currentSection,
+        currentPage: state.currentPage,
+        viewMode: state.viewMode,
+        searchQuery: state.searchQuery,
+        activeGenre: state.activeGenre,
+        activeYear: state.activeYear,
+        sortBy: state.sortBy,
+        scrollTop: dom.contentScroll ? dom.contentScroll.scrollTop : 0,
+      };
+    }
     dom.playerOverlay.classList.remove("hidden");
     dom.playerOverlay.setAttribute("aria-hidden", "false");
     playChannelAtGlobalIndex(globalIndex, state.corsMode === "always");
@@ -722,6 +734,18 @@
     dom.playerOverlay.classList.add("hidden");
     dom.playerOverlay.setAttribute("aria-hidden", "true");
 
+    const returnState = state.catalogReturnState;
+    state.catalogReturnState = null;
+    if (returnState) {
+      state.currentSection = returnState.currentSection;
+      state.currentPage = returnState.currentPage;
+      state.viewMode = returnState.viewMode;
+      state.searchQuery = returnState.searchQuery;
+      state.activeGenre = returnState.activeGenre;
+      state.activeYear = returnState.activeYear;
+      state.sortBy = returnState.sortBy;
+    }
+
     if (state.currentSection === "tv" && !state.searchQuery) {
       playChannelInLivePreview(state.currentLivePanelIdx || 0);
       setFocus("live", state.currentLivePanelIdx || 0);
@@ -730,6 +754,7 @@
 
     const returnGlobalIdx = Math.max(0, state.currentChannelGlobalIndex);
     renderCurrentBentoPage();
+    if (returnState && dom.contentScroll) dom.contentScroll.scrollTop = returnState.scrollTop || 0;
     goToGlobalGridIndex(returnGlobalIdx);
   }
 

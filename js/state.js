@@ -57,6 +57,8 @@
     },
 
     currentChannelGlobalIndex: -1,
+    // Snapshot of the catalog view used to restore the exact layout after playback.
+    catalogReturnState: null,
     hlsInstance: null,
     osdTimer: null,
     isOsdVisible: true,
