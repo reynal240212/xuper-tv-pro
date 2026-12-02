@@ -2046,6 +2046,10 @@ body[data-section="featured"] #filter-bar {
   overflow: visible !important;
 }
 
+.is-top10-card:first-child {
+  margin-left: 48px !important;
+}
+
 .top10-rank {
   position: absolute;
   left: -46px;
