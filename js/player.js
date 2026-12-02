@@ -385,6 +385,7 @@
     try {
       localStorage.setItem("xuper_vidaa_progress_v1", JSON.stringify(state.playbackProgress));
     } catch (e) {}
+    if (typeof window.syncProfileToCloud === "function") window.syncProfileToCloud();
   }
 
   function clearPlaybackProgress(ctx) {
@@ -403,6 +404,7 @@
     try {
       localStorage.setItem("xuper_vidaa_progress_v1", JSON.stringify(state.playbackProgress));
     } catch (e) {}
+    if (typeof window.syncProfileToCloud === "function") window.syncProfileToCloud();
   }
 
   function applyPendingResumeIfAny() {

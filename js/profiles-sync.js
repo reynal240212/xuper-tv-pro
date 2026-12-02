@@ -1,0 +1,292 @@
+"use strict";
+
+// ============================================================================
+// XUPER TV PRO - Perfiles tipo Netflix y Sincronización en la Nube (Supabase)
+// ============================================================================
+(function () {
+  const SUPABASE_URL = "https://rjdipuwequtdwfslqsea.supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJqZGlwdXdlcXV0ZHdmc2xxc2VhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxODIzNTAsImV4cCI6MjExMTc1ODM1MH0.gXIBHCQbLhKHKQbgVy_WcGthxOmwJoZEuIZdk84EITA";
+
+  const STORAGE_SYNC_CODE = "xuper_sync_code_v1";
+  const STORAGE_PROFILE_ID = "xuper_active_profile_id_v1";
+
+  let currentAccount = null;
+  let profilesList = [];
+  let activeProfile = null;
+  let syncTimer = null;
+
+  async function sbFetch(path, opts = {}) {
+    const headers = Object.assign({
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${SUPABASE_KEY}`,
+      "Content-Type": "application/json",
+      "Prefer": "return=representation"
+    }, opts.headers || {});
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+    if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
+    const txt = await res.text();
+    return txt ? JSON.parse(txt) : null;
+  }
+
+  function genSyncCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  function applyProfileToAppState(prof) {
+    if (!prof || typeof state === "undefined") return;
+    activeProfile = prof;
+    try { localStorage.setItem(STORAGE_PROFILE_ID, prof.id); } catch (e) {}
+
+    if (Array.isArray(prof.favorites)) {
+      state.favorites = prof.favorites;
+      try { localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(state.favorites)); } catch (e) {}
+    }
+    if (Array.isArray(prof.history_ids)) {
+      state.historyIds = prof.history_ids;
+      try { localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.historyIds)); } catch (e) {}
+    }
+    if (prof.playback_progress && typeof prof.playback_progress === "object") {
+      state.playbackProgress = prof.playback_progress;
+      try { localStorage.setItem("xuper_vidaa_progress_v1", JSON.stringify(state.playbackProgress)); } catch (e) {}
+    }
+    if (prof.watched_episodes && typeof prof.watched_episodes === "object") {
+      state.watchedEpisodes = prof.watched_episodes;
+      try { localStorage.setItem("xuper_vidaa_watched_eps_v1", JSON.stringify(state.watchedEpisodes)); } catch (e) {}
+    }
+
+    if (typeof updateBadges === "function") updateBadges();
+    updateProfileButtonUI();
+    if (typeof filterAndRenderBento === "function" && state.currentSection !== "tv") {
+      filterAndRenderBento();
+    }
+  }
+
+  function updateProfileButtonUI() {
+    const btn = document.getElementById("btn-profile-switcher");
+    if (!btn) return;
+    const nameEl = btn.querySelector(".profile-btn-name");
+    const dotEl = btn.querySelector(".profile-btn-dot");
+    if (activeProfile) {
+      if (nameEl) nameEl.textContent = activeProfile.name;
+      if (dotEl) dotEl.style.background = activeProfile.avatar_color || "#007aff";
+    } else {
+      if (nameEl) nameEl.textContent = "Perfiles";
+    }
+  }
+
+  async function loadOrCreateAccount(forcedCode = null) {
+    let code = forcedCode || "";
+    if (!code) {
+      try { code = localStorage.getItem(STORAGE_SYNC_CODE) || ""; } catch (e) {}
+    }
+    code = String(code || "").trim().toUpperCase();
+
+    if (code) {
+      const found = await sbFetch(`xuper_accounts?sync_code=eq.${encodeURIComponent(code)}&select=*`);
+      if (Array.isArray(found) && found[0]) {
+        currentAccount = found[0];
+        try { localStorage.setItem(STORAGE_SYNC_CODE, currentAccount.sync_code); } catch (e) {}
+        profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=created_at.asc&select=*`) || [];
+        return true;
+      }
+      if (forcedCode) return false;
+    }
+
+    // Crear cuenta nueva con código de 6 dígitos + 2 perfiles iniciales
+    const newCode = genSyncCode();
+    const createdAcc = await sbFetch("xuper_accounts", {
+      method: "POST",
+      body: { sync_code: newCode, label: "Mi Hogar" }
+    });
+    currentAccount = Array.isArray(createdAcc) ? createdAcc[0] : createdAcc;
+    try { localStorage.setItem(STORAGE_SYNC_CODE, currentAccount.sync_code); } catch (e) {}
+
+    const initialProfiles = await sbFetch("xuper_profiles", {
+      method: "POST",
+      body: [
+        {
+          account_id: currentAccount.id,
+          name: "Principal",
+          avatar_color: "#007aff",
+          is_kids: false,
+          favorites: (typeof state !== "undefined" && state.favorites) || [],
+          history_ids: (typeof state !== "undefined" && state.historyIds) || [],
+          playback_progress: (typeof state !== "undefined" && state.playbackProgress) || {},
+          watched_episodes: (typeof state !== "undefined" && state.watchedEpisodes) || {}
+        },
+        {
+          account_id: currentAccount.id,
+          name: "Niños",
+          avatar_color: "#edb709",
+          is_kids: true
+        }
+      ]
+    });
+    profilesList = Array.isArray(initialProfiles) ? initialProfiles : [];
+    return true;
+  }
+
+  window.syncProfileToCloud = function () {
+    if (!activeProfile || typeof state === "undefined") return;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+      try {
+        await sbFetch(`xuper_profiles?id=eq.${activeProfile.id}`, {
+          method: "PATCH",
+          body: {
+            favorites: state.favorites || [],
+            history_ids: state.historyIds || [],
+            playback_progress: state.playbackProgress || {},
+            watched_episodes: state.watchedEpisodes || {},
+            updated_at: new Date().toISOString()
+          }
+        });
+      } catch (e) {}
+    }, 1500);
+  };
+
+  function openProfilesModal() {
+    let modal = document.getElementById("xuper-profiles-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "xuper-profiles-modal";
+      modal.className = "modal-overlay hidden";
+      modal.innerHTML = `
+        <div class="profiles-modal-box">
+          <div class="profiles-modal-head">
+            <h2>¿Quién está viendo ahora?</h2>
+            <button type="button" id="profiles-close-btn" class="detail-nf-close" aria-label="Cerrar">✕</button>
+          </div>
+          <div id="profiles-grid" class="profiles-grid"></div>
+          <div class="profiles-sync-panel">
+            <div class="profiles-sync-code-box">
+              <span>Código para vincular tu TV o Celular:</span>
+              <strong id="profiles-sync-code-val">------</strong>
+            </div>
+            <div class="profiles-link-row">
+              <input type="text" id="profiles-link-input" maxlength="6" placeholder="Código de otro dispositivo (ej. XUP482)" />
+              <button type="button" id="profiles-link-btn" class="player-btn player-btn-orange">Vincular</button>
+            </div>
+            <div class="profiles-add-row">
+              <input type="text" id="profiles-new-name" maxlength="18" placeholder="Nuevo perfil (ej. Invitado)" />
+              <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary">+ Crear Perfil</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.add("hidden");
+      });
+      modal.querySelector("#profiles-close-btn").addEventListener("click", () => {
+        modal.classList.add("hidden");
+      });
+      modal.querySelector("#profiles-link-btn").addEventListener("click", async () => {
+        const inp = modal.querySelector("#profiles-link-input");
+        const code = (inp && inp.value || "").trim().toUpperCase();
+        if (code.length < 4) return;
+        const ok = await loadOrCreateAccount(code);
+        if (ok && profilesList[0]) {
+          applyProfileToAppState(profilesList[0]);
+          renderProfilesGrid(modal);
+          if (inp) inp.value = "";
+        } else {
+          alert("No se encontró ninguna cuenta con ese código.");
+        }
+      });
+      modal.querySelector("#profiles-add-btn").addEventListener("click", async () => {
+        const inp = modal.querySelector("#profiles-new-name");
+        const name = (inp && inp.value || "").trim();
+        if (!name || !currentAccount) return;
+        try {
+          const created = await sbFetch("xuper_profiles", {
+            method: "POST",
+            body: {
+              account_id: currentAccount.id,
+              name,
+              avatar_color: "#22c55e",
+              is_kids: /niñ|kid/i.test(name)
+            }
+          });
+          if (Array.isArray(created) && created[0]) {
+            profilesList.push(created[0]);
+            if (inp) inp.value = "";
+            renderProfilesGrid(modal);
+          }
+        } catch (e) {}
+      });
+    }
+    renderProfilesGrid(modal);
+    modal.classList.remove("hidden");
+  }
+
+  function renderProfilesGrid(modal) {
+    const grid = modal.querySelector("#profiles-grid");
+    const codeEl = modal.querySelector("#profiles-sync-code-val");
+    if (codeEl) codeEl.textContent = (currentAccount && currentAccount.sync_code) || "------";
+    if (!grid) return;
+    grid.innerHTML = "";
+
+    profilesList.forEach((p) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `profile-card-btn ${activeProfile && activeProfile.id === p.id ? "is-active" : ""}`;
+      const initial = String(p.name || "U").trim().charAt(0).toUpperCase();
+      card.innerHTML = `
+        <div class="profile-avatar-box" style="background:${p.avatar_color || "#007aff"};">${initial}</div>
+        <span>${p.name}</span>
+      `;
+      card.addEventListener("click", () => {
+        applyProfileToAppState(p);
+        modal.classList.add("hidden");
+        if (p.is_kids && typeof selectSection === "function") {
+          selectSection("kids");
+        }
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function injectProfileButton() {
+    const topRight = document.querySelector(".topbar-right");
+    if (!topRight || document.getElementById("btn-profile-switcher")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btn-profile-switcher";
+    btn.className = "pill-btn profile-switcher-btn focusable";
+    btn.title = "Perfiles y Sincronización";
+    btn.innerHTML = `<span class="profile-btn-dot"></span><span class="profile-btn-name">Perfiles</span>`;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openProfilesModal();
+    });
+    const clock = topRight.querySelector(".topbar-clock");
+    if (clock) topRight.insertBefore(btn, clock);
+    else topRight.appendChild(btn);
+    updateProfileButtonUI();
+  }
+
+  async function initProfilesSync() {
+    injectProfileButton();
+    try {
+      await loadOrCreateAccount();
+      let savedProfId = "";
+      try { savedProfId = localStorage.getItem(STORAGE_PROFILE_ID) || ""; } catch (e) {}
+      const picked = profilesList.find((p) => p.id === savedProfId) || profilesList[0];
+      if (picked) applyProfileToAppState(picked);
+    } catch (e) {}
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initProfilesSync, 400));
+  } else {
+    setTimeout(initProfilesSync, 400);
+  }
+})();

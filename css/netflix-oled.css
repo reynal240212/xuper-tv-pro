@@ -2995,3 +2995,132 @@ body[data-section="featured"] #filter-bar {
     box-shadow: 0 0 10px rgba(0, 122, 255, 0.75);
   }
 }
+
+
+/* ── Netflix-Style Profiles & Cloud Sync Modal ────────────────────────────── */
+.profile-switcher-btn {
+  gap: 7px !important;
+}
+
+.profile-btn-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #007aff;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.profiles-modal-box {
+  width: min(560px, 94vw);
+  background: #111115;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9);
+  color: #ffffff;
+}
+
+.profiles-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.profiles-modal-head h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.profiles-modal-head .detail-nf-close {
+  position: static;
+}
+
+.profiles-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.profile-card-btn {
+  background: transparent;
+  border: none;
+  color: #a1a1aa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-weight: 700;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.profile-card-btn:hover,
+.profile-card-btn.is-active {
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+.profile-avatar-box {
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.1rem;
+  font-weight: 900;
+  color: #ffffff;
+  border: 2px solid transparent;
+}
+
+.profile-card-btn.is-active .profile-avatar-box {
+  border-color: #ffffff;
+  box-shadow: 0 0 20px rgba(0, 122, 255, 0.55);
+}
+
+.profiles-sync-panel {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profiles-sync-code-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #181a24;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: #a1a1aa;
+}
+
+.profiles-sync-code-box strong {
+  font-size: 1.15rem;
+  letter-spacing: 0.16em;
+  color: #edb709;
+}
+
+.profiles-link-row,
+.profiles-add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.profiles-link-row input,
+.profiles-add-row input {
+  flex: 1;
+  background: #09090b;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #ffffff;
+  font-size: 0.86rem;
+}
