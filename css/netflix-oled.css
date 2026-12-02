@@ -2888,3 +2888,9 @@ body[data-section="featured"] #filter-bar {
   border-color: #007aff !important;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(0, 122, 255, 0.55) !important;
 }
+
+
+/* Force Top 10 track left padding so rank 1 is 100% visible */
+.netflix-row-track.is-top10-track {
+  padding-left: 64px !important;
+}
