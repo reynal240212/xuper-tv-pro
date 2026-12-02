@@ -1109,7 +1109,7 @@
       `;
 
       const track = document.createElement("div");
-      track.className = "netflix-row-track";
+      track.className = `netflix-row-track ${row.isTop10 ? "is-top10-track" : ""}`;
 
       row.items.forEach((ch, idx) => {
         let globalIdx = all.indexOf(ch);

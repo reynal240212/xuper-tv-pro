@@ -2046,8 +2046,12 @@ body[data-section="featured"] #filter-bar {
   overflow: visible !important;
 }
 
+.is-top10-track {
+  padding-left: 56px !important;
+}
+
 .is-top10-card:first-child {
-  margin-left: 60px !important;
+  margin-left: 0 !important;
 }
 
 .top10-rank {
