@@ -243,10 +243,10 @@ function resolveStream(e, r) {
         });
       }
     };
-    if (moviezone && moviezone.isMovieZoneId && moviezone.isMovieZoneId(a.contentId)) {
+    if (moviezone && moviezone.resolve) {
       moviezone.resolve(a.contentId, a.seriesContentId, s, handleResolved);
     } else {
-      magis.resolve(a.contentId, a.seriesContentId, s, handleResolved);
+      fail(e, new Error("MovieZone no disponible"));
     }
   }
 }
@@ -482,63 +482,51 @@ function startHttpApi() {
     });
   }),
   service.register("home", function (e) {
-    if (needModule(e, magis, "./magis")) {
-      var r = (e.payload && e.payload.root) || "movies";
-      var pg = (e.payload && e.payload.pageNum) || 1;
-      magis.home(r, function (err, res) {
-        if (!err && res && Array.isArray(res.items) && res.items.length > 0) {
-          return respond(e, null, res);
+    var r = (e.payload && e.payload.root) || "movies";
+    var pg = (e.payload && e.payload.pageNum) || 1;
+    if (moviezone && moviezone.home) {
+      return moviezone.home(r, pg, function (mzErr, mzRes) {
+        if (!mzErr && mzRes && Array.isArray(mzRes.items) && mzRes.items.length > 0) {
+          return respond(e, null, mzRes);
         }
-        if (moviezone && moviezone.home) {
-          return moviezone.home(r, pg, function (mzErr, mzRes) {
-            if (!mzErr && mzRes && Array.isArray(mzRes.items) && mzRes.items.length > 0) {
-              return respond(e, null, mzRes);
-            }
-            if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
-              return tmdb.getHome(r, pg).then(function (tRes) { respond(e, null, tRes); }).catch(function () { respond(e, err, res); });
-            }
-            respond(e, err, res);
-          });
+        if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
+          return tmdb.getHome(r, pg).then(function (tRes) { respond(e, null, tRes); }).catch(function () { respond(e, mzErr, mzRes); });
         }
-        respond(e, err, res);
+        respond(e, mzErr, mzRes);
       });
     }
+    if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
+      return tmdb.getHome(r, pg).then(function (tRes) { respond(e, null, tRes); }).catch(function (err) { fail(e, err); });
+    }
+    fail(e, new Error("MovieZone/TMDB no disponible"));
   }),
   service.register("search", function (e) {
-    if (needModule(e, magis, "./magis")) {
-      var r = (e.payload && e.payload.value) || "",
-        p = (e.payload && e.payload.pageNum) || 1;
-      magis.search(r, p, function (err, a) {
-        if (!err && a && Array.isArray(a.items) && a.items.length > 0) {
-          return respond(e, null, a);
+    var r = (e.payload && e.payload.value) || "",
+      p = (e.payload && e.payload.pageNum) || 1;
+    if (moviezone && moviezone.search) {
+      return moviezone.search(r, p, function (mzErr, mzRes) {
+        if (!mzErr && mzRes && Array.isArray(mzRes.items) && mzRes.items.length > 0) {
+          return respond(e, null, mzRes);
         }
-        if (moviezone && moviezone.search) {
-          return moviezone.search(r, p, function (mzErr, mzRes) {
-            if (!mzErr && mzRes && Array.isArray(mzRes.items) && mzRes.items.length > 0) {
-              return respond(e, null, mzRes);
-            }
-            if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
-              return tmdb.search(r, p).then(function (tRes) { respond(e, null, tRes); }).catch(function () { respond(e, err, a); });
-            }
-            respond(e, err, a);
-          });
+        if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
+          return tmdb.search(r, p).then(function (tRes) { respond(e, null, tRes); }).catch(function () { respond(e, mzErr, mzRes); });
         }
-        respond(e, err, a);
+        respond(e, mzErr, mzRes);
       });
     }
+    if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
+      return tmdb.search(r, p).then(function (tRes) { respond(e, null, tRes); }).catch(function (err) { fail(e, err); });
+    }
+    fail(e, new Error("MovieZone/TMDB no disponible"));
   }),
   service.register("detail", function (e) {
-    if (needModule(e, magis, "./magis")) {
-      var r = e.payload && e.payload.contentId;
-      if (moviezone && moviezone.isMovieZoneId && moviezone.isMovieZoneId(r)) {
-        return moviezone.detail(r, function (mzErr, mzRes) {
-          respond(e, mzErr, mzRes);
-        });
-      }
-      magis.detail(r, function (err, a) {
-        respond(e, err, a);
+    var r = e.payload && e.payload.contentId;
+    if (moviezone && moviezone.detail) {
+      return moviezone.detail(r, function (mzErr, mzRes) {
+        respond(e, mzErr, mzRes);
       });
     }
+    fail(e, new Error("MovieZone no disponible"));
   }),
   service.register("resolve", function (e) {
     resolveStream(e, !1);

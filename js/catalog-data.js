@@ -369,9 +369,8 @@
   }
 
   function buildInitialRichCatalog() {
-    const portalItems = extractBestFromXuperPortal();
     const xuperLiveChannels = extractAllLiveChannelsFromXuperExe();
-    return groupSeriesAndDeduplicateVod([...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels, ...portalItems]);
+    return groupSeriesAndDeduplicateVod([...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels]);
   }
 
   const PAGE_SIZE = 16;
