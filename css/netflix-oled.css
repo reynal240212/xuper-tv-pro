@@ -2934,3 +2934,59 @@ body[data-section="featured"] #filter-bar {
     transform: scale(1) translateY(0);
   }
 }
+
+
+/* ── Shimmer Loading, Tactile Press & Sleek Active Tab Underline ──────────── */
+@keyframes xuperShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.card-backdrop {
+  background: linear-gradient(110deg, #0d0f17 25%, #161a28 45%, #0d0f17 65%) !important;
+  background-size: 200% 100% !important;
+  animation: xuperShimmer 2.2s ease-in-out infinite;
+}
+
+.netflix-card:active,
+.sports-match-card:active {
+  transform: scale(0.97) !important;
+}
+
+@media (min-width: 641px) {
+  .topbar-search {
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+  }
+
+  .topbar-search:focus {
+    background: rgba(15, 17, 24, 0.95) !important;
+    border-color: #007aff !important;
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2) !important;
+  }
+
+  .xuper-sidebar .side-item {
+    position: relative;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
+  .xuper-sidebar .side-item.active-section {
+    background: transparent !important;
+    color: #ffffff !important;
+  }
+
+  .xuper-sidebar .side-item.active-section::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 3px;
+    border-radius: 999px;
+    background: #007aff;
+    box-shadow: 0 0 10px rgba(0, 122, 255, 0.75);
+  }
+}
