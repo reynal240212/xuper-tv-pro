@@ -125,7 +125,11 @@
           account_id: currentAccount.id,
           name: "Niños",
           avatar_color: "#edb709",
-          is_kids: true
+          is_kids: true,
+          favorites: [],
+          history_ids: [],
+          playback_progress: {},
+          watched_episodes: {}
         }
       ]
     });
