@@ -2047,7 +2047,7 @@ body[data-section="featured"] #filter-bar {
 }
 
 .is-top10-card:first-child {
-  margin-left: 48px !important;
+  margin-left: 60px !important;
 }
 
 .top10-rank {
@@ -2742,8 +2742,9 @@ body[data-section="featured"] #filter-bar {
     margin: 0 0 14px 0 !important;
     border-radius: 0 !important;
     border: none !important;
-    height: 520px !important;
-    min-height: 520px !important;
+    height: 460px !important;
+    min-height: 460px !important;
+    max-height: none !important;
   }
 
   .home-hero-backdrop {
@@ -2808,11 +2809,13 @@ body[data-section="featured"] #filter-bar {
     justify-content: center !important;
   }
 
-  /* Clean Netflix-style vertical posters on mobile (3 across, no cluttered text) */
+  /* Clean Netflix-style vertical posters on mobile (3 across, 2:3 ratio) */
   .netflix-card {
     flex: 0 0 112px !important;
     width: 112px !important;
     height: 168px !important;
+    min-height: 168px !important;
+    max-height: 168px !important;
     border-radius: 8px !important;
   }
 
