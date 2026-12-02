@@ -2851,3 +2851,33 @@ body[data-section="featured"] #filter-bar {
     height: 0 !important;
   }
 }
+
+
+/* ── Xuper Dark Card Style (Tarjetas Negras Limpias) ───────────────────────── */
+.netflix-card {
+  background: #0b0c10 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65) !important;
+}
+
+.netflix-card .card-overlay {
+  background: linear-gradient(180deg, transparent 48%, rgba(9, 10, 14, 0.92) 86%, #0b0c10 100%) !important;
+}
+
+.netflix-card .card-title {
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  color: #f4f4f5 !important;
+}
+
+.netflix-card .card-subtitle {
+  font-size: 0.72rem !important;
+  color: #9ca3af !important;
+}
+
+.netflix-card:hover,
+.netflix-card:focus {
+  border-color: #007aff !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(0, 122, 255, 0.55) !important;
+}
