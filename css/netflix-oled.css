@@ -3165,3 +3165,55 @@ body[data-section="featured"] #filter-bar {
   font-size: 0.8rem;
   min-height: 16px;
 }
+
+/* Mobile Touch-Friendly Buttons (max-width: 640px) */
+@media (max-width: 640px) {
+  button,
+  .btn-pill,
+  .btn-primary,
+  .btn-secondary,
+  .nav-tab,
+  .osd-btn,
+  .osd-chip,
+  .profile-chip-btn {
+    min-height: 44px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hero-actions .btn-primary,
+  .hero-actions .btn-secondary {
+    flex: 1 1 140px;
+    justify-content: center;
+    padding: 12px 16px;
+    font-size: 0.95rem;
+  }
+
+  .osd-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .osd-btn {
+    min-width: 44px;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+  }
+
+  .profiles-auth-btns {
+    flex-direction: column;
+  }
+
+  .profiles-auth-btns button {
+    width: 100%;
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+}
