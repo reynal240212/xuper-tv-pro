@@ -541,6 +541,13 @@
 
   function showLoading(message) {
     dom.loadingText.textContent = message || "Cargando...";
+    const ch = state.currentChannel || state.currentVodItem;
+    const bgUrl = ch && (ch.backdrop || ch.poster || ch.logo);
+    if (bgUrl) {
+      dom.playerLoading.style.setProperty("--loading-bg", `url("${bgUrl}")`);
+    } else {
+      dom.playerLoading.style.removeProperty("--loading-bg");
+    }
     dom.playerLoading.classList.remove("hidden");
   }
 
