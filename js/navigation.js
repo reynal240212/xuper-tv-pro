@@ -43,6 +43,21 @@
   });
 
   function setupKeyboardNavigation() {
+    // Mouse and touch scrolling must not be hijacked by the TV/D-pad focus.
+    // Keep spatial focus for keyboard/remote navigation, but let pointer users
+    // scroll the catalog naturally after leaving the player.
+    if (!window.__xuperPointerFocusReleased) {
+      const releaseSpatialFocus = (event) => {
+        const scrollHost = dom.contentScroll;
+        if (!scrollHost || !scrollHost.contains(event.target)) return;
+        document.querySelectorAll(".tv-focused").forEach((el) => el.classList.remove("tv-focused"));
+        state.activeZone = null;
+      };
+      dom.contentScroll?.addEventListener("pointerdown", releaseSpatialFocus, { passive: true });
+      dom.contentScroll?.addEventListener("wheel", releaseSpatialFocus, { passive: true });
+      window.__xuperPointerFocusReleased = true;
+    }
+
     window.addEventListener("keydown", (event) => {
       const key = event.key;
       const code = event.keyCode || event.which;
