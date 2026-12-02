@@ -2738,8 +2738,12 @@ body[data-section="featured"] #filter-bar {
     margin: 0 0 14px 0 !important;
     border-radius: 0 !important;
     border: none !important;
-    height: 430px !important;
-    min-height: 430px !important;
+    height: 520px !important;
+    min-height: 520px !important;
+  }
+
+  .home-hero-backdrop {
+    object-position: center top !important;
   }
 
   .home-hero-scrim {
