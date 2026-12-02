@@ -9,11 +9,28 @@
 
   const STORAGE_SYNC_CODE = "xuper_sync_code_v1";
   const STORAGE_PROFILE_ID = "xuper_active_profile_id_v1";
+  const STORAGE_AUTH_EMAIL = "xuper_auth_email_v1";
 
   let currentAccount = null;
   let profilesList = [];
   let activeProfile = null;
   let syncTimer = null;
+
+  async function sbAuthFetch(endpoint, body) {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/${endpoint}`, {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.msg || data.error_description || data.message || `Auth HTTP ${res.status}`);
+    }
+    return data;
+  }
 
   async function sbFetch(path, opts = {}) {
     const headers = Object.assign({
@@ -174,6 +191,19 @@
               <span>Código para vincular tu TV o Celular:</span>
               <strong id="profiles-sync-code-val">------</strong>
             </div>
+            <div id="profiles-auth-status" class="profiles-auth-status hidden">
+              <span>Cuenta: <strong id="profiles-auth-email-label"></strong></span>
+              <button type="button" id="profiles-logout-btn" class="player-btn player-btn-danger" style="padding:4px 10px;font-size:0.78rem;">Cerrar sesión</button>
+            </div>
+            <div id="profiles-auth-form" class="profiles-auth-form">
+              <input type="email" id="profiles-auth-email" placeholder="Correo electrónico" autocomplete="email" />
+              <input type="password" id="profiles-auth-pass" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="current-password" />
+              <div class="profiles-auth-btns">
+                <button type="button" id="profiles-login-btn" class="player-btn player-btn-orange">Iniciar sesión</button>
+                <button type="button" id="profiles-signup-btn" class="player-btn player-btn-secondary">Crear cuenta</button>
+              </div>
+              <div id="profiles-auth-msg" class="profiles-auth-msg"></div>
+            </div>
             <div class="profiles-link-row">
               <input type="text" id="profiles-link-input" maxlength="6" placeholder="Código de otro dispositivo (ej. XUP482)" />
               <button type="button" id="profiles-link-btn" class="player-btn player-btn-orange">Vincular</button>
@@ -192,6 +222,96 @@
       modal.querySelector("#profiles-close-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
       });
+
+      const setAuthMsg = (txt, isErr = false) => {
+        const msgEl = modal.querySelector("#profiles-auth-msg");
+        if (!msgEl) return;
+        msgEl.textContent = txt || "";
+        msgEl.style.color = isErr ? "#f87171" : "#34d399";
+      };
+
+      const refreshAuthUI = () => {
+        const email = (currentAccount && currentAccount.email) || localStorage.getItem(STORAGE_AUTH_EMAIL) || "";
+        const stEl = modal.querySelector("#profiles-auth-status");
+        const fmEl = modal.querySelector("#profiles-auth-form");
+        const lbl = modal.querySelector("#profiles-auth-email-label");
+        if (email) {
+          if (stEl) stEl.classList.remove("hidden");
+          if (fmEl) fmEl.classList.add("hidden");
+          if (lbl) lbl.textContent = email;
+        } else {
+          if (stEl) stEl.classList.add("hidden");
+          if (fmEl) fmEl.classList.remove("hidden");
+        }
+      };
+
+      modal.querySelector("#profiles-login-btn").addEventListener("click", async () => {
+        const email = (modal.querySelector("#profiles-auth-email").value || "").trim().toLowerCase();
+        const password = modal.querySelector("#profiles-auth-pass").value || "";
+        if (!email || password.length < 6) return setAuthMsg("Ingresa correo y contraseña (mín. 6 caracteres).", true);
+        setAuthMsg("Iniciando sesión...");
+        try {
+          const authRes = await sbAuthFetch("token?grant_type=password", { email, password });
+          const uid = authRes && authRes.user && authRes.user.id;
+          if (!uid) throw new Error("No se pudo verificar el usuario.");
+          const accs = await sbFetch(`xuper_accounts?auth_user_id=eq.${uid}&select=*`);
+          if (Array.isArray(accs) && accs[0]) {
+            currentAccount = accs[0];
+            try {
+              localStorage.setItem(STORAGE_SYNC_CODE, currentAccount.sync_code);
+              localStorage.setItem(STORAGE_AUTH_EMAIL, email);
+            } catch (e) {}
+            profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=created_at.asc&select=*`) || [];
+            if (profilesList[0]) applyProfileToAppState(profilesList[0]);
+          } else if (currentAccount) {
+            await sbFetch(`xuper_accounts?id=eq.${currentAccount.id}`, {
+              method: "PATCH",
+              body: { auth_user_id: uid, email }
+            });
+            currentAccount.auth_user_id = uid;
+            currentAccount.email = email;
+            try { localStorage.setItem(STORAGE_AUTH_EMAIL, email); } catch (e) {}
+          }
+          setAuthMsg("Sesión iniciada correctamente.");
+          refreshAuthUI();
+          renderProfilesGrid(modal);
+        } catch (err) {
+          setAuthMsg(err.message || "Error al iniciar sesión.", true);
+        }
+      });
+
+      modal.querySelector("#profiles-signup-btn").addEventListener("click", async () => {
+        const email = (modal.querySelector("#profiles-auth-email").value || "").trim().toLowerCase();
+        const password = modal.querySelector("#profiles-auth-pass").value || "";
+        if (!email || password.length < 6) return setAuthMsg("Ingresa correo y contraseña (mín. 6 caracteres).", true);
+        setAuthMsg("Creando cuenta...");
+        try {
+          const authRes = await sbAuthFetch("signup", { email, password });
+          const uid = authRes && authRes.user && authRes.user.id;
+          if (uid && currentAccount) {
+            await sbFetch(`xuper_accounts?id=eq.${currentAccount.id}`, {
+              method: "PATCH",
+              body: { auth_user_id: uid, email }
+            });
+            currentAccount.auth_user_id = uid;
+            currentAccount.email = email;
+            try { localStorage.setItem(STORAGE_AUTH_EMAIL, email); } catch (e) {}
+          }
+          setAuthMsg("Cuenta creada y vinculada.");
+          refreshAuthUI();
+        } catch (err) {
+          setAuthMsg(err.message || "Error al crear cuenta.", true);
+        }
+      });
+
+      modal.querySelector("#profiles-logout-btn").addEventListener("click", () => {
+        try { localStorage.removeItem(STORAGE_AUTH_EMAIL); } catch (e) {}
+        if (currentAccount) currentAccount.email = "";
+        setAuthMsg("");
+        refreshAuthUI();
+      });
+
+      refreshAuthUI();
       modal.querySelector("#profiles-link-btn").addEventListener("click", async () => {
         const inp = modal.querySelector("#profiles-link-input");
         const code = (inp && inp.value || "").trim().toUpperCase();

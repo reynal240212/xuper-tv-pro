@@ -3124,3 +3124,44 @@ body[data-section="featured"] #filter-bar {
   color: #ffffff;
   font-size: 0.86rem;
 }
+
+
+.profiles-auth-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 122, 255, 0.12);
+  border: 1px solid rgba(0, 122, 255, 0.35);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+}
+
+.profiles-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profiles-auth-form input {
+  background: #09090b;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #ffffff;
+  font-size: 0.86rem;
+}
+
+.profiles-auth-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.profiles-auth-btns button {
+  flex: 1;
+}
+
+.profiles-auth-msg {
+  font-size: 0.8rem;
+  min-height: 16px;
+}
