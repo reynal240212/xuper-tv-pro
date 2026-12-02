@@ -191,6 +191,86 @@
   }
 }
 
+/* Cabecera de escritorio: compacta, clara y con mejor jerarquía visual. */
+@media (min-width: 641px) {
+  .xuper-topbar {
+    min-height: 68px !important;
+    height: 68px !important;
+    padding: 8px 18px !important;
+    gap: 24px !important;
+    background: rgba(9, 10, 14, .96) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .08) !important;
+  }
+
+  .brand-home-btn {
+    min-height: 50px !important;
+    padding: 5px 12px 5px 6px !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, .045) !important;
+    border: 1px solid rgba(255, 255, 255, .07) !important;
+  }
+
+  .brand-logo-img {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 11px !important;
+  }
+
+  .brand-main,
+  .brand-accent {
+    font-size: 1.05rem !important;
+    letter-spacing: -.02em !important;
+  }
+
+  .topbar-right {
+    gap: 10px !important;
+  }
+
+  .search-box-wrap {
+    width: clamp(250px, 25vw, 360px) !important;
+  }
+
+  .topbar-search {
+    height: 40px !important;
+    border-radius: 999px !important;
+    background: #191a20 !important;
+    border: 1px solid rgba(255, 255, 255, .13) !important;
+  }
+
+  .pill-btn,
+  .icon-circle-btn {
+    height: 40px !important;
+    border-radius: 999px !important;
+    padding: 0 14px !important;
+  }
+
+  .xuper-body {
+    min-height: calc(100vh - 68px) !important;
+  }
+
+  .xuper-sidebar {
+    top: 68px !important;
+    height: 54px !important;
+    padding: 6px 18px !important;
+    gap: 4px !important;
+    background: rgba(9, 10, 14, .94) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .06) !important;
+  }
+
+  .xuper-sidebar .side-item {
+    min-height: 40px !important;
+    padding: 8px 13px !important;
+    border-radius: 10px !important;
+    font-size: .82rem !important;
+  }
+
+  .xuper-sidebar .side-item.active-section {
+    background: rgba(236, 72, 153, .12) !important;
+    border-bottom: 2px solid #ec4899 !important;
+    color: #fff !important;
+  }
+}
+
 /* ── Mobile app shell: compact header + five-tab navigation ── */
 @media (max-width: 640px) {
   html,
