@@ -3335,6 +3335,7 @@ body[data-section="featured"] #filter-bar {
 .focusable:focus-visible { outline-color: var(--xuper-cyan) !important; }
 .netflix-row-title::before { background: linear-gradient(180deg,var(--xuper-cyan),var(--xuper-magenta)); }
 .profile-avatar-option.is-selected { outline-color: var(--xuper-cyan); box-shadow: 0 0 20px rgba(69,231,255,.22); }
+.profile-avatar-option img { display:block; width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:center; }
 .profiles-modal-kicker { color: var(--xuper-cyan); }
 .profile-avatar-picker { background: linear-gradient(145deg,#151a35,#1b1730); }
 .profiles-modal-box { background: radial-gradient(ellipse at 85% 0%,rgba(44,83,190,.13),transparent 44%),#11131d; }
