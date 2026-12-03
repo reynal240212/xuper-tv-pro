@@ -525,9 +525,27 @@
   }
 
   if (dom.contentScroll) {
+    let previousNavScrollTop = dom.contentScroll.scrollTop;
+    let navScrollFrame = 0;
     dom.contentScroll.addEventListener("scroll", () => {
       const shell = document.getElementById("app-container");
-      if (shell) shell.classList.toggle("is-scrolled", dom.contentScroll.scrollTop > 20);
+      const currentScrollTop = Math.max(0, dom.contentScroll.scrollTop);
+      if (shell) {
+        shell.classList.toggle("is-scrolled", currentScrollTop > 20);
+        if (window.innerWidth <= 760 && !navScrollFrame) {
+          navScrollFrame = window.requestAnimationFrame(() => {
+            const delta = currentScrollTop - previousNavScrollTop;
+            if (currentScrollTop <= 48 || delta < -6) shell.classList.remove("is-nav-hidden");
+            else if (delta > 8 && currentScrollTop > 120) shell.classList.add("is-nav-hidden");
+            previousNavScrollTop = currentScrollTop;
+            navScrollFrame = 0;
+          });
+        }
+      }
+    }, { passive: true });
+    window.addEventListener("resize", () => {
+      const shell = document.getElementById("app-container");
+      if (window.innerWidth > 760 && shell) shell.classList.remove("is-nav-hidden");
     }, { passive: true });
   }
 

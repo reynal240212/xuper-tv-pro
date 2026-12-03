@@ -3747,6 +3747,17 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
 @media(max-width:700px) { #home-hero { width:calc(100% + 24px) !important;margin:-12px -12px 0 !important;min-height:62vh !important; }.home-hero-content { padding:100px 20px 88px !important; }.home-hero-dots { bottom:72px; }.top10-item { flex-basis:148px; }.is-top10-track { padding-left:52px !important;gap:14px !important; }.top10-rank { font-size:5.2rem !important;left:-24px !important; }.netflix-scroll-btn { display:none !important; } }
 @media(max-width:620px) { .xuper-topbar { top:6px;min-height:58px;width:calc(100% - 12px);gap:4px;padding:5px !important; }.xuper-topbar .brand-logo-img { width:34px;height:34px; }.xuper-topbar .brand-title-row { font-size:.78rem; }.xuper-topbar .xuper-sidebar { gap:0; }.xuper-topbar .xuper-sidebar .side-item { padding:0 5px !important;min-height:38px; }.xuper-topbar .xuper-sidebar .side-item .side-icon { display:none !important; }.xuper-topbar .xuper-sidebar .side-item .side-label { font-size:.66rem; }.xuper-topbar .topbar-right { gap:3px; }.xuper-topbar .kids-mode-btn { display:none !important; }.xuper-topbar .search-box-wrap.is-open { position:absolute;top:calc(100% + 7px);right:0;width:min(90vw,330px) !important;flex-basis:min(90vw,330px) !important;background:#171a24;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:3px; } }
 @media(max-width:760px) { .osd-volume-control { display:none; } }
+@media (max-width: 760px) {
+  .xuper-topbar {
+    transition: transform .24s ease, opacity .2s ease, background .2s ease !important;
+    will-change: transform;
+  }
+  .xuper-shell.is-nav-hidden .xuper-topbar {
+    transform: translate(-50%, calc(-100% - 14px)) !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 /* Player layouts respond to orientation as well as viewport width. */
 @media (orientation: portrait) {
   .player-overlay .osd-top { padding: max(16px, env(safe-area-inset-top)) 16px 42px !important; }
