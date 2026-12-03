@@ -191,6 +191,108 @@
   }
 }
 
+/* Final responsive polish: stable cards, softer surfaces and touch-friendly rows. */
+.xuper-content {
+  overflow-x: clip;
+}
+
+.netflix-row-track {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.24) transparent;
+}
+
+.netflix-card,
+.xuper-card {
+  border-color: rgba(255,255,255,.12);
+  box-shadow: 0 8px 22px rgba(0,0,0,.16);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.netflix-card:hover,
+.netflix-card.tv-focused,
+.xuper-card:hover,
+.xuper-card.tv-focused {
+  border-color: rgba(0,122,255,.82);
+  box-shadow: 0 12px 28px rgba(0,122,255,.16);
+  transform: translateY(-3px);
+}
+
+.card-overlay {
+  background: linear-gradient(180deg, transparent 34%, rgba(10,11,17,.72) 72%, rgba(10,11,17,.94) 100%);
+}
+
+.detail-nf-box {
+  border-color: rgba(255,255,255,.14);
+  box-shadow: 0 24px 70px rgba(0,0,0,.42);
+}
+
+@media (max-width: 768px) {
+  .xuper-content {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .netflix-row-track {
+    margin-left: -4px;
+    margin-right: -4px;
+    padding: 10px 4px 20px;
+    scroll-padding-inline: 4px;
+  }
+
+  .netflix-row-title {
+    font-size: 1.05rem;
+  }
+
+  .netflix-card {
+    flex-basis: clamp(142px, 42vw, 188px);
+  }
+
+  .home-hero-content {
+    padding: 22px 18px;
+  }
+
+  .home-hero-title {
+    font-size: clamp(1.75rem, 8vw, 2.6rem);
+    line-height: 1.05;
+  }
+
+  .detail-nf-box {
+    width: min(100% - 20px, 900px);
+    max-height: calc(100dvh - 20px);
+    border-radius: 16px;
+  }
+
+  .detail-nf-body {
+    gap: 18px;
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .netflix-card {
+    flex-basis: 148px;
+  }
+
+  .netflix-row-track {
+    gap: 10px;
+  }
+
+  .home-hero {
+    min-height: 270px;
+    height: 270px;
+  }
+
+  .home-hero-synopsis {
+    font-size: .9rem;
+    -webkit-line-clamp: 2;
+  }
+
+  .detail-nf-title {
+    font-size: 1.65rem;
+  }
+}
+
 /* Cabecera de escritorio: compacta, clara y con mejor jerarquía visual. */
 @media (min-width: 641px) {
   .xuper-topbar {
