@@ -221,14 +221,14 @@
   };
 
   const profileAvatarCollections = {
-    "Favoritos Xuper": ["Órbita", "Cometa", "Nebulosa", "Aurora"],
-    "Aventura": ["Explorador", "Viajero", "Pionero", "Nómada"],
+    "Héroes Xúper": ["Xúper 1", "Xúper 2", "Xúper 3", "Xúper 4", "Xúper 5", "Xúper 6", "Xúper 7", "Xúper 8"],
+    "Aventura": ["Órbita", "Cometa", "Nebulosa", "Aurora", "Explorador", "Viajero", "Pionero", "Nómada"],
     "Naturaleza": ["Océano", "Bosque", "Sol", "Nube"],
   };
   const profileAvatarNames = Object.values(profileAvatarCollections).flat();
-  const profileAvatarFiles = ["orbita", "cometa", "nebulosa", "aurora", "explorador", "viajero", "pionero", "nomada", "oceano", "bosque", "sol", "nube"];
+  const profileAvatarFiles = ["xuper-1", "xuper-2", "xuper-3", "xuper-4", "xuper-5", "xuper-6", "xuper-7", "xuper-8", "orbita", "cometa", "nebulosa", "aurora", "explorador", "viajero", "pionero", "nomada", "oceano", "bosque", "sol", "nube"];
   function profileAvatarGraphic(value) {
-    const index = /^avatar-(?:[0-9]|1[01])$/.test(value || "") ? Number(value.slice(7)) : 0;
+    const index = /^avatar-(?:[0-9]|1[0-9])$/.test(value || "") ? Number(value.slice(7)) : 0;
     return `<img src="profile-avatars/${profileAvatarFiles[index]}.webp" alt="" loading="lazy" />`;
   }
 

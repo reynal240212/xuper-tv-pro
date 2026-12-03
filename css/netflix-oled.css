@@ -3305,6 +3305,39 @@ body[data-section="featured"] #filter-bar {
 .profile-avatar-option.is-selected { outline: 3px solid #fff; outline-offset: 3px; }
 #profile-avatar-confirm { width: 100%; min-height: 48px; margin-top: 8px; }
 .profile-avatar-box { border-radius: 50%; }
+
+/* Xuper identity: deep space blue, electric cyan and restrained magenta. */
+:root {
+  --xuper-orange: #3978ff;
+  --xuper-orange-light: #55e6ff;
+  --xuper-orange-glow: rgba(48, 112, 255, .28);
+  --accent-blue: #3978ff;
+  --xuper-cyan: #45e7ff;
+  --xuper-magenta: #df58d6;
+}
+.xuper-sidebar .side-item.active-section,
+.nav-tab.active,
+.topbar .active {
+  background: linear-gradient(120deg, rgba(54,115,255,.2), rgba(220,72,211,.11));
+  border-color: rgba(69,231,255,.55);
+}
+.xuper-sidebar .side-item.active-section { box-shadow: 0 0 18px rgba(58,133,255,.16); }
+.cat-dd-trigger.has-active,
+.profile-btn-dot { border-color: var(--xuper-cyan); }
+.btn-primary,
+.player-btn-orange,
+.home-hero-play {
+  background: linear-gradient(110deg, #3475ff, #3159d8) !important;
+  border-color: #4b94ff !important;
+}
+.xuper-card.tv-focused,
+.netflix-card.tv-focused,
+.focusable:focus-visible { outline-color: var(--xuper-cyan) !important; }
+.netflix-row-title::before { background: linear-gradient(180deg,var(--xuper-cyan),var(--xuper-magenta)); }
+.profile-avatar-option.is-selected { outline-color: var(--xuper-cyan); box-shadow: 0 0 20px rgba(69,231,255,.22); }
+.profiles-modal-kicker { color: var(--xuper-cyan); }
+.profile-avatar-picker { background: linear-gradient(145deg,#151a35,#1b1730); }
+.profiles-modal-box { background: radial-gradient(ellipse at 85% 0%,rgba(44,83,190,.13),transparent 44%),#11131d; }
 .profiles-modal-head { align-items: flex-start; gap: 16px; }
 .profiles-modal-head .detail-nf-close { flex-shrink: 0; }
 .profiles-sync-panel { gap: 14px; }
