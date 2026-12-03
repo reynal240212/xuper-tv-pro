@@ -84,6 +84,33 @@
     playChannelAtGlobalIndex(globalIndex, state.corsMode === "always");
   }
 
+  function suggestNextTitle(watchedItem, watchedSeconds) {
+    if (!watchedItem || watchedSeconds < 90 || !Array.isArray(state.allChannels)) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const promptKey = `xuper-recommendation-prompt:${today}`;
+    try {
+      if (localStorage.getItem(promptKey)) return;
+    } catch (e) {}
+
+    const watchedGenres = new Set(Array.isArray(watchedItem.genres) ? watchedItem.genres : []);
+    const candidates = state.allChannels
+      .filter((item) => item.isVod && item.id !== watchedItem.id && (item.poster || item.backdrop))
+      .map((item) => {
+        const matchingGenres = (Array.isArray(item.genres) ? item.genres : [])
+          .filter((genre) => watchedGenres.has(genre)).length;
+        const sameType = Boolean(item.isSeries) === Boolean(watchedItem.isSeries) ? 15 : 0;
+        return { item, score: matchingGenres * 100 + sameType + (parseFloat(item.score) || 0) };
+      })
+      .sort((a, b) => b.score - a.score)[0];
+    if (!candidates) return;
+
+    try { localStorage.setItem(promptKey, candidates.item.id); } catch (e) {}
+    const globalIndex = state.filteredChannels.indexOf(candidates.item);
+    if (globalIndex >= 0) {
+      setTimeout(() => openDetailModal(candidates.item, globalIndex), 900);
+    }
+  }
+
   async function playChannelAtGlobalIndex(globalIndex, forceProxy) {
     const channel = state.filteredChannels[globalIndex];
     if (!channel) return;
@@ -721,6 +748,8 @@
   }
 
   function closePlayer() {
+    const watchedItem = state.currentPlaybackContext && state.currentPlaybackContext.item;
+    const watchedSeconds = getEffectiveVodCurrentTime();
     savePlaybackProgress(true);
     state.currentPlaybackContext = null;
     state.pendingResumeSec = 0;
@@ -756,6 +785,7 @@
     renderCurrentBentoPage();
     if (returnState && dom.contentScroll) dom.contentScroll.scrollTop = returnState.scrollTop || 0;
     goToGlobalGridIndex(returnGlobalIdx);
+    suggestNextTitle(watchedItem, watchedSeconds);
   }
 
   // Aplica al arrancar el modo de imagen guardado (Ajustar / Rellenar / Estirar).
