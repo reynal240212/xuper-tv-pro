@@ -193,7 +193,9 @@
   function profileAvatarGraphic(value) {
     const index = /^avatar-[0-5]$/.test(value || "") ? Number(value.slice(-1)) : 0;
     const colors = ["#526dff", "#16a6a1", "#a26be8", "#df7953", "#cf578c", "#418abd"];
-    return `<svg viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" rx="18" fill="${colors[index]}"/><circle cx="${22 + index * 5}" cy="18" r="30" fill="#fff" opacity=".1"/><path d="M14 80c0-21 12-32 26-32s26 11 26 32" fill="#101827" opacity=".65"/><circle cx="40" cy="33" r="17" fill="#f1f5ff"/><path d="M31 36q9 9 18 0" fill="none" stroke="${colors[index]}" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="29" r="2" fill="#18243e"/><circle cx="46" cy="29" r="2" fill="#18243e"/></svg>`;
+    const col = index % 4;
+    const row = Math.floor(index / 4);
+    return `<img src="profile-avatars-sheet.png" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;object-position:${(col / 3) * 100}% ${(row / 2) * 100}%" />`;
   }
 
   function openProfilesModal() {
