@@ -3291,8 +3291,7 @@ body[data-section="featured"] #filter-bar {
 .profile-avatar-option { width: 48px; height: 48px; border-radius: 12px; }
 .profiles-modal-box.is-choosing-avatar .profiles-modal-head,
 .profiles-modal-box.is-choosing-avatar > #profiles-grid,
-.profiles-modal-box.is-choosing-avatar > .profiles-guest-btn,
-.profiles-modal-box.is-choosing-avatar > .profiles-sync-panel { display: none; }
+.profiles-modal-box.is-choosing-avatar > .profiles-guest-btn { display: none; }
 .profiles-modal-box.is-choosing-avatar { width: min(760px, 94vw); }
 .profile-avatar-picker { display: block; max-height: 75dvh; overflow: auto; }
 .profile-avatar-picker.hidden { display: none; }

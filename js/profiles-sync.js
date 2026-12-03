@@ -215,7 +215,7 @@
           </div>
           <div id="profiles-grid" class="profiles-grid"></div>
           <button type="button" id="profiles-guest-btn" class="profiles-guest-btn">Continuar sin iniciar sesión</button>
-          <div class="profiles-sync-panel">
+          <div class="profiles-sync-panel" id="profiles-sync-panel">
             <div class="profiles-sync-code-box">
               <span>Código para vincular tu TV o Celular:</span>
               <strong id="profiles-sync-code-val">------</strong>
@@ -240,15 +240,15 @@
               <input type="text" id="profiles-new-name" maxlength="18" placeholder="Nuevo perfil (ej. Invitado)" />
               <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary">Elegir avatar</button>
             </div>
-            <div class="profile-avatar-picker hidden" id="profile-avatar-picker" aria-label="Elegir avatar">
+          </div>
+          <section class="profile-avatar-picker hidden" id="profile-avatar-picker" aria-label="Elegir avatar">
               <div class="profile-avatar-picker-head"><button type="button" class="profile-avatar-back" id="profile-avatar-back" aria-label="Volver">‹</button><h3>Elige un avatar</h3><span></span></div>
               ${Object.entries(profileAvatarCollections).map(([collection, names], groupIndex) => `<section class="profile-avatar-collection"><h4>${collection}</h4><div class="profile-avatar-options">${names.map((name, localIndex) => {
                 const i = Object.keys(profileAvatarCollections).slice(0, groupIndex).reduce((n, key) => n + profileAvatarCollections[key].length, 0) + localIndex;
                 return `<button type="button" class="profile-avatar-option ${i === 0 ? "is-selected" : ""}" data-avatar="avatar-${i}" aria-label="${name}" title="${name}" aria-pressed="${i === 0}">${profileAvatarGraphic(`avatar-${i}`)}</button>`;
               }).join("")}</div></section>`).join("")}
               <button type="button" id="profile-avatar-confirm" class="player-btn player-btn-orange">Usar este avatar y crear perfil</button>
-            </div>
-          </div>
+          </section>
         </div>
       `;
       document.body.appendChild(modal);
@@ -257,10 +257,6 @@
       });
       modal.querySelector("#profiles-close-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
-      });
-      modal.querySelector("#profile-avatar-back").addEventListener("click", () => {
-        modal.querySelector("#profile-avatar-picker").classList.add("hidden");
-        modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
       });
       modal.querySelector("#profiles-guest-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
@@ -346,10 +342,12 @@
       });
       modal.querySelector("#profiles-add-btn").addEventListener("click", () => {
         modal.querySelector("#profile-avatar-picker").classList.remove("hidden");
+        modal.querySelector("#profiles-sync-panel").classList.add("hidden");
         modal.querySelector(".profiles-modal-box").classList.add("is-choosing-avatar");
       });
       modal.querySelector("#profile-avatar-back").addEventListener("click", () => {
         modal.querySelector("#profile-avatar-picker").classList.add("hidden");
+        modal.querySelector("#profiles-sync-panel").classList.remove("hidden");
         modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
       });
       modal.querySelector("#profile-avatar-confirm").addEventListener("click", async () => {
