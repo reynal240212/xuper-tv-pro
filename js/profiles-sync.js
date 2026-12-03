@@ -16,8 +16,10 @@
   let profilesList = [];
   let activeProfile = null;
   let syncTimer = null;
+  let accountLoadPromise = null;
   let authAccessToken = "";
   try { authAccessToken = localStorage.getItem(STORAGE_AUTH_TOKEN) || ""; } catch (e) {}
+  window.xuperActiveProfileId = () => activeProfile ? String(activeProfile.id || "") : "";
 
   async function sbAuthFetch(endpoint, body) {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/${endpoint}`, {
@@ -74,6 +76,18 @@
     if (!prof || typeof state === "undefined") return;
     activeProfile = prof;
     try { localStorage.setItem(STORAGE_PROFILE_ID, prof.id); } catch (e) {}
+    if (typeof STORAGE_KEYS !== "undefined") {
+      let profileList = null;
+      try { profileList = localStorage.getItem(`${STORAGE_KEYS.MY_LIST}:${prof.id}`); } catch (e) {}
+      if (profileList !== null) {
+        try { state.myList = JSON.parse(profileList).map(String); } catch (e) { state.myList = []; }
+      } else if (Array.isArray(prof.my_list)) {
+        state.myList = prof.my_list.map(String);
+      } else {
+        state.myList = [];
+      }
+      try { localStorage.setItem(STORAGE_KEYS.MY_LIST, JSON.stringify(state.myList)); } catch (e) {}
+    }
 
     if (Array.isArray(prof.favorites)) {
       state.favorites = prof.favorites;
@@ -103,12 +117,13 @@
     const btn = document.getElementById("btn-profile-switcher");
     if (!btn) return;
     const nameEl = btn.querySelector(".profile-btn-name");
-    const dotEl = btn.querySelector(".profile-btn-dot");
+    const avatarEl = btn.querySelector(".profile-btn-avatar");
     if (activeProfile) {
       if (nameEl) nameEl.textContent = activeProfile.name;
-      if (dotEl) dotEl.style.background = activeProfile.avatar_color || "#007aff";
+      if (avatarEl) avatarEl.innerHTML = profileAvatarGraphic(activeProfile.avatar_url);
     } else {
       if (nameEl) nameEl.textContent = "Perfiles";
+      if (avatarEl) avatarEl.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
     }
   }
 
@@ -126,11 +141,6 @@
         try { localStorage.setItem(STORAGE_SYNC_CODE, currentAccount.sync_code); } catch (e) {}
         profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
         return true;
-      }
-      if (authAccessToken) {
-        sbFetch(`xuper_profile_preferences?profile_id=eq.${prof.id}&select=preferences`)
-          .then((rows) => { if (rows && rows[0] && rows[0].preferences) prof.recommendation_preferences = rows[0].preferences; })
-          .catch((err) => console.warn("No se pudieron cargar preferencias", err));
       }
       if (forcedCode) return false;
     }
@@ -173,6 +183,15 @@
     return true;
   }
 
+  function ensureAccountLoaded() {
+    if (accountLoadPromise) return accountLoadPromise;
+    if (currentAccount) return Promise.resolve(true);
+    if (!accountLoadPromise) {
+      accountLoadPromise = loadOrCreateAccount().finally(() => { accountLoadPromise = null; });
+    }
+    return accountLoadPromise;
+  }
+
   window.syncProfileToCloud = function () {
     if (!activeProfile || typeof state === "undefined") return;
     if (syncTimer) clearTimeout(syncTimer);
@@ -192,6 +211,8 @@
     }, 1500);
   };
 
+  window.xuperProfileIsAuthenticated = () => Boolean(authAccessToken && activeProfile);
+
   window.xuperCloud = {
     async recordEvent(item, eventType, progressSeconds = 0, durationSeconds = 0) {
       if (!activeProfile || !authAccessToken || !item) return;
@@ -208,13 +229,13 @@
       if (!activeProfile || !authAccessToken) return;
       try { await sbFetch(`xuper_profile_preferences?profile_id=eq.${activeProfile.id}`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: { profile_id: activeProfile.id, preferences, updated_at: new Date().toISOString() } }); } catch (err) { console.warn("No se pudieron sincronizar preferencias", err); }
     },
-    async toggleWatchlist(item, listName = "Ver después") {
+    async setWatchlistItem(item, listName = "Ver después", shouldExist = true) {
       if (!activeProfile || !authAccessToken || !item) return false;
       const contentId = String(item.id || item.portalId || item.name);
       try {
         const existing = await sbFetch(`xuper_watchlist?profile_id=eq.${activeProfile.id}&content_id=eq.${encodeURIComponent(contentId)}&list_name=eq.${encodeURIComponent(listName)}&select=id`);
-        if (existing && existing.length) await sbFetch(`xuper_watchlist?id=eq.${existing[0].id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
-        else await sbFetch("xuper_watchlist", { method: "POST", headers: { Prefer: "return=minimal" }, body: { profile_id: activeProfile.id, content_id: contentId, content_title: item.name || "", list_name: listName } });
+        if (!shouldExist && existing && existing.length) await sbFetch(`xuper_watchlist?id=eq.${existing[0].id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+        else if (shouldExist && !(existing && existing.length)) await sbFetch("xuper_watchlist", { method: "POST", headers: { Prefer: "return=minimal" }, body: { profile_id: activeProfile.id, content_id: contentId, content_title: item.name || "", list_name: listName } });
         return true;
       } catch (err) { console.warn("No se pudo actualizar la lista", err); return false; }
     }
@@ -272,6 +293,11 @@
               <input type="text" id="profiles-link-input" maxlength="6" placeholder="Código de otro dispositivo (ej. XUP482)" />
               <button type="button" id="profiles-link-btn" class="player-btn player-btn-orange">Vincular</button>
             </div>
+            <div class="profiles-quick-links" aria-label="Más opciones">
+              <button type="button" id="profiles-open-explore" class="profiles-quick-link">Explorar catálogo</button>
+              <button type="button" id="profiles-open-history" class="profiles-quick-link">Historial</button>
+              <button type="button" id="profiles-open-m3u" class="profiles-quick-link">Importar lista M3U</button>
+            </div>
             <div class="profiles-add-row">
               <input type="text" id="profiles-new-name" maxlength="18" placeholder="Nuevo perfil (ej. Invitado)" />
               <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary">Elegir avatar</button>
@@ -279,6 +305,7 @@
           </div>
           <section class="profile-avatar-picker hidden" id="profile-avatar-picker" aria-label="Elegir avatar">
               <div class="profile-avatar-picker-head"><button type="button" class="profile-avatar-back" id="profile-avatar-back" aria-label="Volver">‹</button><h3>Elige un avatar</h3><span></span></div>
+              <div id="profile-avatar-feedback" class="profile-avatar-feedback" role="status" aria-live="polite"></div>
               ${Object.entries(profileAvatarCollections).map(([collection, names], groupIndex) => `<section class="profile-avatar-collection"><h4>${collection}</h4><div class="profile-avatar-options">${names.map((name, localIndex) => {
                 const i = Object.keys(profileAvatarCollections).slice(0, groupIndex).reduce((n, key) => n + profileAvatarCollections[key].length, 0) + localIndex;
                 return `<button type="button" class="profile-avatar-option ${i === 0 ? "is-selected" : ""}" data-avatar="avatar-${i}" aria-label="${name}" title="${name}" aria-pressed="${i === 0}">${profileAvatarGraphic(`avatar-${i}`)}</button>`;
@@ -296,6 +323,9 @@
       });
       modal.querySelector("#profiles-guest-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
+      });
+      modal.querySelector("#profiles-grid").addEventListener("click", (event) => {
+        if (event.target.closest(".profile-card-btn")) modal.classList.add("hidden");
       });
 
       const setAuthMsg = (txt, isErr = false) => {
@@ -340,7 +370,7 @@
             } catch (e) {}
             profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
             if (profilesList[0]) applyProfileToAppState(profilesList[0]);
-          else if (currentAccount) {
+          } else if (currentAccount) {
             const syncCode = (localStorage.getItem(STORAGE_SYNC_CODE) || "").toUpperCase();
             if (syncCode) {
               const linked = await sbFetch(`xuper_accounts?sync_code=eq.${encodeURIComponent(syncCode)}&select=id`);
@@ -352,15 +382,7 @@
               }
             }
           }
-          } else if (currentAccount) {
-            await sbFetch(`xuper_accounts?id=eq.${currentAccount.id}`, {
-              method: "PATCH",
-              body: { auth_user_id: uid, email }
-            });
-            currentAccount.auth_user_id = uid;
-            currentAccount.email = email;
-            try { localStorage.setItem(STORAGE_AUTH_EMAIL, email); } catch (e) {}
-          }
+          if (!currentAccount) throw new Error("No se encontró la cuenta vinculada a este correo. Vincula primero el código de tu TV.");
           setAuthMsg("Sesión iniciada correctamente.");
           refreshAuthUI();
           renderProfilesGrid(modal);
@@ -392,10 +414,42 @@
           alert("No se encontró ninguna cuenta con ese código.");
         }
       });
+      modal.querySelector("#profiles-open-explore").addEventListener("click", () => {
+        modal.classList.add("hidden");
+        if (typeof selectSection === "function") selectSection("explore");
+      });
+      modal.querySelector("#profiles-open-history").addEventListener("click", () => {
+        modal.classList.add("hidden");
+        if (typeof selectSection === "function") selectSection("history");
+      });
+      modal.querySelector("#profiles-open-m3u").addEventListener("click", () => {
+        modal.classList.add("hidden");
+        if (typeof window.openXuperM3uModal === "function") window.openXuperM3uModal();
+      });
       modal.querySelector("#profiles-add-btn").addEventListener("click", () => {
+        const feedback = modal.querySelector("#profile-avatar-feedback");
+        if (feedback) { feedback.textContent = ""; feedback.className = "profile-avatar-feedback"; }
+        const inp = modal.querySelector("#profiles-new-name");
+        if (inp && !inp.value.trim()) {
+          inp.focus();
+          const authMsg = modal.querySelector("#profiles-auth-msg");
+          if (authMsg) { authMsg.textContent = "Escribe un nombre para el perfil y luego elige su avatar."; authMsg.style.color = "#fbbf24"; }
+          return;
+        }
+        const accountEmail = currentAccount && (currentAccount.email || localStorage.getItem(STORAGE_AUTH_EMAIL));
+        if (!authAccessToken || !accountEmail) {
+          const authMsg = modal.querySelector("#profiles-auth-msg");
+          if (authMsg) {
+            authMsg.textContent = "Inicia sesión para guardar perfiles y elegir su avatar. Puedes continuar como invitado sin crear uno.";
+            authMsg.style.color = "#fbbf24";
+          }
+          modal.querySelector("#profiles-auth-email").focus();
+          return;
+        }
         modal.querySelector("#profile-avatar-picker").classList.remove("hidden");
         modal.querySelector("#profiles-sync-panel").classList.add("hidden");
         modal.querySelector(".profiles-modal-box").classList.add("is-choosing-avatar");
+        modal.querySelector(".profile-avatar-option")?.focus();
       });
       modal.querySelector("#profile-avatar-back").addEventListener("click", () => {
         modal.querySelector("#profile-avatar-picker").classList.add("hidden");
@@ -405,7 +459,28 @@
       modal.querySelector("#profile-avatar-confirm").addEventListener("click", async () => {
         const inp = modal.querySelector("#profiles-new-name");
         const name = (inp && inp.value || "").trim();
-        if (!name || !currentAccount) return;
+        const feedback = modal.querySelector("#profile-avatar-feedback");
+        const confirm = modal.querySelector("#profile-avatar-confirm");
+        const showFeedback = (message, isError = false) => {
+          if (!feedback) return;
+          feedback.textContent = message;
+          feedback.className = `profile-avatar-feedback${isError ? " is-error" : " is-success"}`;
+        };
+        if (!name) {
+          showFeedback("Vuelve y escribe un nombre para el perfil.", true);
+          modal.querySelector("#profile-avatar-back").focus();
+          return;
+        }
+        if (!currentAccount || !authAccessToken) {
+          showFeedback("Inicia sesión para guardar este perfil y su avatar.", true);
+          return;
+        }
+        if (profilesList.some((profile) => String(profile.name || "").toLocaleLowerCase() === name.toLocaleLowerCase())) {
+          showFeedback("Ya existe un perfil con ese nombre. Elige otro.", true);
+          return;
+        }
+        if (confirm) { confirm.disabled = true; confirm.textContent = "Creando perfil…"; }
+        showFeedback("Guardando tu perfil…");
         try {
           const created = await sbFetch("xuper_profiles", {
             method: "POST",
@@ -418,11 +493,36 @@
             }
           });
           if (Array.isArray(created) && created[0]) {
-            profilesList.push(created[0]);
+            const profile = created[0];
+            profilesList.push(profile);
+            if (Array.isArray(state.favorites)) profile.favorites = state.favorites.slice();
+            if (Array.isArray(state.historyIds)) profile.history_ids = state.historyIds.slice();
+            if (state.playbackProgress && typeof state.playbackProgress === "object") profile.playback_progress = Object.assign({}, state.playbackProgress);
+            if (state.watchedEpisodes && typeof state.watchedEpisodes === "object") profile.watched_episodes = Object.assign({}, state.watchedEpisodes);
+            try { localStorage.setItem(`${STORAGE_KEYS.MY_LIST}:${profile.id}`, JSON.stringify(state.myList || [])); } catch (e) {}
+            applyProfileToAppState(profile);
             if (inp) inp.value = "";
+            modal.querySelector("#profile-avatar-picker").classList.add("hidden");
+            modal.querySelector("#profiles-sync-panel").classList.remove("hidden");
+            modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
             renderProfilesGrid(modal);
+            const authMsg = modal.querySelector("#profiles-auth-msg");
+            if (authMsg) { authMsg.textContent = `Perfil «${profile.name}» creado y seleccionado.`; authMsg.style.color = "#34d399"; }
+          } else {
+            showFeedback("No se recibió confirmación al guardar. Revisa la conexión e inténtalo de nuevo.", true);
           }
-        } catch (e) {}
+        } catch (e) {
+          const detail = String(e && e.message || "");
+          const friendly = /row-level security|violates row|permission denied/i.test(detail)
+            ? "Supabase no permitió crear el perfil. Revisa las políticas de acceso de xuper_profiles."
+            : /duplicate|unique/i.test(detail)
+              ? "Ya existe un perfil con ese nombre. Elige otro."
+              : "No se pudo guardar el perfil. Comprueba la conexión e inténtalo de nuevo.";
+          showFeedback(friendly, true);
+          console.error("No se pudo crear el perfil", e);
+        } finally {
+          if (confirm) { confirm.disabled = false; confirm.textContent = "Usar este avatar y crear perfil"; }
+        }
       });
       modal.querySelectorAll(".profile-avatar-option").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -435,6 +535,7 @@
     renderProfilesGrid(modal);
     modal.classList.remove("hidden");
   }
+  window.openXuperProfilesModal = openProfilesModal;
 
   function renderProfilesGrid(modal) {
     const grid = modal.querySelector("#profiles-grid");
@@ -471,22 +572,20 @@
     btn.type = "button";
     btn.id = "btn-profile-switcher";
     btn.className = "pill-btn profile-switcher-btn focusable";
+    btn.dataset.zone = "header";
+    btn.dataset.index = "3";
+    btn.dataset.action = "open-profiles-modal";
     btn.title = "Perfiles y Sincronización";
-    btn.innerHTML = `<span class="profile-btn-dot"></span><span class="profile-btn-name">Perfiles</span>`;
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      openProfilesModal();
-    });
-    const clock = topRight.querySelector(".topbar-clock");
-    if (clock) topRight.insertBefore(btn, clock);
-    else topRight.appendChild(btn);
+    btn.innerHTML = `<span class="profile-btn-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></span><span class="profile-btn-name">Perfiles</span>`;
+    topRight.appendChild(btn);
+    document.querySelectorAll('.xuper-topbar .focusable[data-zone="header"]').forEach((el, index) => { el.dataset.index = String(index); });
     updateProfileButtonUI();
   }
 
   async function initProfilesSync() {
     injectProfileButton();
     try {
-      await loadOrCreateAccount();
+      await ensureAccountLoaded();
       let savedProfId = "";
       try { savedProfId = localStorage.getItem(STORAGE_PROFILE_ID) || ""; } catch (e) {}
       const picked = profilesList.find((p) => p.id === savedProfId) || profilesList[0];

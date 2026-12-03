@@ -161,6 +161,7 @@
     dom.m3uModal.setAttribute("aria-hidden", "false");
     setFocus("modal", 0);
   }
+  window.openXuperM3uModal = openM3uModal;
 
   function closeM3uModal() {
     dom.m3uModal.classList.add("hidden");
@@ -468,7 +469,12 @@
 
       const zone = focusable.dataset.zone;
       const idx = parseInt(focusable.dataset.index || "0", 10);
-      if (zone) setFocus(zone, idx);
+      if (zone === "player") {
+        state.activeZone = "player";
+        state.focusIndex.player = getZoneElements("player").indexOf(focusable);
+        document.querySelectorAll(".tv-focused").forEach((el) => el.classList.remove("tv-focused"));
+        focusable.classList.add("tv-focused");
+      } else if (zone) setFocus(zone, idx);
 
       if (zone === "grid") {
         const globalIdx = focusable.dataset.globalIndex

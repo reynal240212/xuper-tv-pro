@@ -234,12 +234,26 @@
       selectSection("history");
     } else if (action === "go-favorites") {
       selectSection("favorites");
+    } else if (action === "go-my-list") {
+      selectSection("myList");
     } else if (action === "toggle-view-mode") {
       toggleViewMode();
     } else if (action === "toggle-cors-mode") {
       cycleCorsMode();
     } else if (action === "open-m3u-modal") {
       openM3uModal();
+    } else if (action === "open-profiles-modal") {
+      if (typeof window.openXuperProfilesModal === "function") window.openXuperProfilesModal();
+    } else if (action === "toggle-search") {
+      const wrap = document.getElementById("search-box-wrap");
+      const input = document.getElementById("search-input");
+      if (wrap) {
+        const opening = !wrap.classList.contains("is-open");
+        wrap.classList.toggle("is-open", opening);
+        if (opening && input) input.focus();
+      }
+    } else if (action === "go-kids") {
+      selectSection("kids");
     }
   }
 
@@ -446,7 +460,8 @@
 
   function handleDetailNavigation({ isLeft, isRight, isEnter }) {
     const items = getZoneElements("detail");
-    let idx = state.focusIndex.detail;
+    let idx = items.indexOf(document.activeElement);
+    if (idx < 0) idx = state.focusIndex.detail;
 
     if (isLeft && idx > 0) setFocus("detail", idx - 1);
     else if (isRight && idx < items.length - 1) setFocus("detail", idx + 1);
@@ -466,6 +481,14 @@
         dom.btnDetailFav.textContent = isFav ? "✓" : "+";
         dom.btnDetailFav.classList.toggle("is-fav", isFav);
         renderCurrentBentoPage();
+      }
+    } else if (action === "list-detail-item") {
+      if (state.detailItem) {
+        toggleMyList(state.detailItem.id);
+        const inList = state.myList.includes(String(state.detailItem.id));
+        dom.btnDetailList.textContent = inList ? "✓" : "+";
+        dom.btnDetailList.classList.toggle("is-fav", inList);
+        dom.btnDetailList.title = inList ? "Quitar de Mi Lista" : "Agregar a Mi Lista";
       }
     } else if (action === "close-detail-modal") {
       closeDetailModal();

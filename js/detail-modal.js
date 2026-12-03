@@ -189,18 +189,44 @@
     state.detailSeasons = [];
 
     dom.detailPoster.src = item.backdrop || item.poster || "";
-    dom.detailKindBadge.textContent = (item.kind || "PELÍCULA").toUpperCase();
-    dom.detailScoreBadge.textContent = `${item.score || "8.0"}`;
-    dom.detailDurationBadge.textContent = item.duration || (item.isSeries ? "SERIE HD" : "FULL HD");
-    dom.detailTitle.textContent = item.name;
-    dom.detailGenres.innerHTML = `<strong>Géneros:</strong> ${escapeHtml(Array.isArray(item.genres) ? item.genres.join(", ") : item.group || "Estreno")}`;
-    dom.detailCast.innerHTML = `<strong>Elenco:</strong> ${escapeHtml(item.actors || "No especificado")}`;
-    dom.detailDirector.innerHTML = `<strong>Director:</strong> ${escapeHtml(item.director || "No especificado")}`;
+    const cleanName = String(item.name || "Título").replace(/\s*\(\d{4}\)\s*$/, "").trim();
+    dom.detailTitle.textContent = cleanName;
+    const metaParts = [];
+    const score = parseFloat(item.score);
+    if (Number.isFinite(score) && score > 0) metaParts.push(`★ ${score.toFixed(1)}`);
+    const year = String(item.year || (String(item.name || "").match(/\((\d{4})\)\s*$/) || [])[1] || "");
+    if (/^(19|20)\d{2}$/.test(year)) metaParts.push(year);
+    const duration = String(item.duration || "").trim();
+    if (duration && !/^(serie|full hd|hd)$/i.test(duration)) metaParts.push(duration);
+    if (item.isPortalVod || item.isVod) metaParts.push("HD");
+    if (dom.detailMetadataLine) dom.detailMetadataLine.textContent = metaParts.join(" • ");
+    if (dom.detailGenres) {
+      const genres = Array.isArray(item.genres) ? item.genres.filter(Boolean).join(", ") : item.group || "";
+      dom.detailGenres.textContent = genres;
+      dom.detailGenres.classList.toggle("hidden", !genres || /^(no especificado|reparto principal|general)$/i.test(genres.trim()));
+    }
+    const setMeta = (el, label, value) => {
+      if (!el) return;
+      const clean = String(value || "").trim();
+      const visible = Boolean(clean) && !/^(no especificado|reparto principal|n\/a|[-–—])$/i.test(clean);
+      el.innerHTML = visible ? `<strong>${label}:</strong> ${escapeHtml(clean)}` : "";
+      el.classList.toggle("hidden", !visible);
+    };
+    setMeta(dom.detailCast, "Elenco", item.actors);
+    setMeta(dom.detailDirector, "Dirección", item.director);
+    setMeta(dom.detailAudio, "Audio", item.audio || item.audioLanguages);
+    setMeta(dom.detailSubtitles, "Subtítulos", item.subtitles || item.subtitleLanguages);
     dom.detailSynopsis.textContent = item.synopsis || "Sin descripción disponible.";
 
     const isFav = state.favorites.includes(item.id);
     dom.btnDetailFav.textContent = isFav ? "✓" : "+";
     dom.btnDetailFav.classList.toggle("is-fav", isFav);
+    if (dom.btnDetailList) {
+      const inList = state.myList.includes(String(item.id));
+      dom.btnDetailList.textContent = inList ? "✓" : "+";
+      dom.btnDetailList.classList.toggle("is-fav", inList);
+      dom.btnDetailList.title = inList ? "Quitar de Mi Lista" : "Agregar a Mi Lista";
+    }
     const savedProg = state.playbackProgress && state.playbackProgress[item.id];
     if (savedProg && savedProg.timeSec > 10 && (!savedProg.durationSec || savedProg.timeSec < savedProg.durationSec - 20)) {
       item._resumeSaved = savedProg;
@@ -332,11 +358,10 @@
       card.innerHTML = `
         <div class="detail-related-thumb">
           <img src="${escapeHtml(thumb)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='${escapeHtml(fallbackThumb)}';" />
-          <span class="detail-related-badge">${escapeHtml(ch.year || (ch.isSeries ? "SERIE" : "HD"))}</span>
         </div>
         <div class="detail-related-meta">
           <strong>${escapeHtml(ch.name)}</strong>
-          <p>${escapeHtml((ch.synopsis || ch.group || "").slice(0, 88))}</p>
+          <small>${escapeHtml(ch.year || (ch.isSeries ? "Serie" : "Película"))}</small>
         </div>
       `;
       card.addEventListener("click", () => {
@@ -463,6 +488,11 @@
     let displayTitle = episodeLabel ? `${item.name} (${episodeLabel})` : item.name;
     dom.osdChannelNumber.textContent = item.number || "VOD";
     dom.osdChannelTitle.textContent = displayTitle;
+    if (typeof window.syncPlayerOsdMetadata === "function") window.syncPlayerOsdMetadata(displayTitle, item);
+    else {
+      if (dom.osdTopTitle) dom.osdTopTitle.textContent = displayTitle || "";
+      if (dom.osdChannelTitle) dom.osdChannelTitle.textContent = displayTitle || "";
+    }
     dom.osdChannelGroup.innerHTML = `${escapeHtml(item.group || "Película")} • <span>XUPER VOD HD</span>`;
     if (dom.osdLiveBadge) dom.osdLiveBadge.textContent = "● VOD HD";
     updateOsdFavoriteButton(item.id);
@@ -470,7 +500,7 @@
 
     showLoading(`Preparando reproducción HD de "${displayTitle}"...`);
     showOsdTemporarily();
-    setFocus("player", 0);
+    setFocus("player", 6);
 
     try {
       if (item.isAnimeFlv) {
@@ -481,14 +511,14 @@
           if (firstEp && firstEp.episodeUrl) {
             epUrl = firstEp.episodeUrl;
             displayTitle = `${item.name} (Ep. ${firstEp.number || 1})`;
-            dom.osdChannelTitle.textContent = displayTitle;
+            if (typeof window.syncPlayerOsdMetadata === "function") window.syncPlayerOsdMetadata(displayTitle, item);
           } else {
             const det = await callLocalXuperService("animeDetail", { slug: item.slug });
             const ep1 = det && Array.isArray(det.episodes) && det.episodes[0];
             if (ep1 && ep1.episodeUrl) {
               epUrl = ep1.episodeUrl;
               displayTitle = `${item.name} (Ep. ${ep1.episodeNum || 1})`;
-              dom.osdChannelTitle.textContent = displayTitle;
+              if (typeof window.syncPlayerOsdMetadata === "function") window.syncPlayerOsdMetadata(displayTitle, item);
             }
           }
         }

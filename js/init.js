@@ -185,6 +185,9 @@
       const savedFavs = localStorage.getItem(STORAGE_KEYS.FAVORITES);
       state.favorites = savedFavs ? JSON.parse(savedFavs) : [];
 
+      const savedList = localStorage.getItem(STORAGE_KEYS.MY_LIST);
+      state.myList = savedList ? JSON.parse(savedList) : [];
+
       const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
       state.historyIds = savedHistory ? JSON.parse(savedHistory) : [];
 
@@ -216,7 +219,7 @@
   }
 
   function updateBadges() {
-    if (dom.favCount) dom.favCount.textContent = state.favorites.length;
+    if (dom.favCount) dom.favCount.textContent = state.myList.length;
     const liveCount = state.allChannels.filter((c) => !c.isVod).length;
     const vodCount = state.allChannels.filter((c) => c.isVod).length;
     if (dom.catalogStatusText) {
@@ -235,7 +238,8 @@
       anime: 0,
       sports: 0,
       explore: state.allChannels.length,
-      history: state.historyIds.length
+      history: state.historyIds.length,
+      myList: state.myList.length
     };
 
     state.allChannels.forEach((ch) => {

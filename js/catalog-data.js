@@ -378,6 +378,7 @@
 
   const STORAGE_KEYS = {
     FAVORITES: "xuper_vidaa_favorites_v7",
+    MY_LIST: "xuper_vidaa_my_list_v1",
     HISTORY: "xuper_vidaa_history_v7",
     LAST_WATCHED: "xuper_vidaa_last_channel_v7",
     CUSTOM_CHANNELS: "xuper_vidaa_custom_channels_v7",

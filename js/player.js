@@ -81,6 +81,7 @@
     }
     dom.playerOverlay.classList.remove("hidden");
     dom.playerOverlay.setAttribute("aria-hidden", "false");
+    setFocus("player", 6);
     playChannelAtGlobalIndex(globalIndex, state.corsMode === "always");
   }
 
@@ -137,13 +138,15 @@
     if (channel.isPortalLive && channel.channelCode && !channel.url) {
       dom.osdChannelNumber.textContent = channel.number || String(globalIndex + 1).padStart(2, "0");
       dom.osdChannelTitle.textContent = channel.name;
+      syncPlayerOsdMetadata(channel.name, channel);
+      if (dom.osdTopYear) dom.osdTopYear.classList.add("hidden");
       dom.osdChannelGroup.innerHTML = `${escapeHtml(channel.group || "TV en Vivo")} • <span>XUPER LIVE HD</span>`;
       if (dom.osdLiveBadge) dom.osdLiveBadge.textContent = "● EN DIRECTO";
       updateOsdFavoriteButton(channel.id);
       dom.playerError.classList.add("hidden");
       showLoading(`Sintonizando canal "${channel.name}"...`);
       showOsdTemporarily();
-      setFocus("player", 0);
+      setFocus("player", 6);
 
       try {
         const res = await callLocalXuperService("resolveLive", { channelCode: channel.channelCode });
@@ -164,6 +167,7 @@
     const streamType = detectStreamType(channel.url);
     dom.osdChannelNumber.textContent = channel.number || String(globalIndex + 1).padStart(2, "0");
     dom.osdChannelTitle.textContent = channel.name;
+    syncPlayerOsdMetadata(channel.name, channel);
     dom.osdChannelGroup.innerHTML = `${escapeHtml(channel.group || "General")} • <span>${streamType.toUpperCase()}</span>`;
     if (dom.osdLiveBadge) {
       dom.osdLiveBadge.textContent = channel.isVod ? "● VOD HD" : "● EN DIRECTO";
@@ -178,7 +182,7 @@
         : "Iniciando reproducción HD..."
     );
     showOsdTemporarily();
-    setFocus("player", 0);
+    setFocus("player", 6);
 
     destroyHlsInstance();
     dom.video.pause();
@@ -359,13 +363,14 @@
     const dur = getEffectiveVodDuration();
     const isVodFinite = !isLive && dur > 0;
     if (dom.playerTimeCurrent) {
-      dom.playerTimeCurrent.textContent = isLive ? "● EN VIVO" : formatMediaTime(cur);
+      dom.playerTimeCurrent.textContent = isLive ? "00:00" : formatMediaTime(cur);
     }
     if (dom.playerTimeTotal) {
       if (isLive) {
-        dom.playerTimeTotal.textContent = "DIRECTO";
+        dom.playerTimeTotal.textContent = "EN VIVO";
       } else if (state.vodBaseUrl && state.vodBaseUrl.includes("/s/") && !(state.vodDurationSec > 0)) {
-        dom.playerTimeTotal.textContent = "VOD HD";
+        const remaining = isVodFinite ? Math.max(0, dur - cur) : 0;
+        dom.playerTimeTotal.textContent = `-${formatMediaTime(remaining)}`;
       } else {
         dom.playerTimeTotal.textContent = isVodFinite ? formatMediaTime(dur) : "EN VIVO";
       }
@@ -385,6 +390,8 @@
     dom.btnPlayPause.innerHTML = isPlaying
       ? '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'
       : '<svg class="ui-svg" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    dom.btnPlayPause.setAttribute("aria-label", isPlaying ? "Pausar" : "Reproducir");
+    dom.btnPlayPause.setAttribute("title", isPlaying ? "Pausar" : "Reproducir");
   }
 
   function setMuteIcon(isMuted) {
@@ -520,6 +527,19 @@
       applyPendingResumeIfAny();
       updatePlayerProgressUI();
     });
+    if (dom.playerVolume) {
+      dom.video.volume = Number(dom.playerVolume.value || 1);
+      dom.playerVolume.addEventListener("input", () => {
+        dom.video.volume = Number(dom.playerVolume.value);
+        if (dom.video.volume > 0 && dom.video.muted) {
+          dom.video.muted = false;
+          setMuteIcon(false);
+        }
+      });
+      dom.video.addEventListener("volumechange", () => {
+        dom.playerVolume.value = String(dom.video.muted ? 0 : dom.video.volume);
+      });
+    }
     dom.video.addEventListener("ended", () => {
       const ctx = state.currentPlaybackContext;
       clearPlaybackProgress(ctx);
@@ -627,7 +647,8 @@
 
   function handlePlayerNavigation({ isLeft, isRight, isUp, isDown, isEnter }) {
     const items = getZoneElements("player");
-    let idx = state.focusIndex.player;
+    let idx = items.indexOf(document.activeElement);
+    if (idx < 0) idx = state.focusIndex.player;
 
     if (!state.isOsdVisible) {
       showOsdTemporarily();
@@ -715,8 +736,44 @@
       case "close-player":
         closePlayer();
         break;
+      case "toggle-captions": {
+        const tracks = dom.video && dom.video.textTracks;
+        if (!tracks || !tracks.length) {
+          const button = document.getElementById("btn-captions-player");
+          if (button) button.title = "Este video no ofrece subtítulos";
+          break;
+        }
+        const showing = Array.from(tracks).some((track) => track.mode === "showing");
+        for (let i = 0; i < tracks.length; i += 1) tracks[i].mode = "disabled";
+        if (!showing) {
+          const preferredTrack = Array.from(tracks).find((track) => track.kind === "captions" || track.kind === "subtitles") || tracks[0];
+          if (preferredTrack) preferredTrack.mode = "showing";
+        }
+        const button = document.getElementById("btn-captions-player");
+        if (button) {
+          button.classList.toggle("is-active", !showing);
+          button.title = showing ? "Activar subtítulos" : "Desactivar subtítulos";
+        }
+        break;
+      }
     }
   }
+
+  function syncPlayerOsdMetadata(title, item) {
+    const titleText = String(title || item?.name || "").trim();
+    const titleEl = document.getElementById("osd-top-title");
+    const yearEl = document.getElementById("osd-top-year");
+    const inlineTitle = document.getElementById("osd-channel-title");
+    if (titleEl) titleEl.textContent = titleText;
+    if (inlineTitle) inlineTitle.textContent = titleText;
+    const year = (item && item.year) || (titleText.match(/\((\d{4})\)\s*$/) || [])[1] || "";
+    if (yearEl) {
+      yearEl.textContent = year;
+      yearEl.classList.toggle("hidden", !year);
+    }
+  }
+
+  window.syncPlayerOsdMetadata = syncPlayerOsdMetadata;
 
   function changeChannelRelative(delta) {
     const total = state.filteredChannels.length;
@@ -730,6 +787,7 @@
     if (idx >= 0) state.favorites.splice(idx, 1);
     else state.favorites.push(channelId);
     saveFavorites();
+    if (typeof window.syncProfileToCloud === "function") window.syncProfileToCloud();
   }
 
   function updateOsdFavoriteButton(channelId) {

@@ -517,6 +517,14 @@
       clearSearchInput(false);
     }
     state.currentSection = sectionId;
+    const sectionAliases = { kids: "kids", anime: "anime", movies: "movies", tv: "tv", series: "series", sports: "sports", featured: "featured", history: "", explore: "" };
+    document.querySelectorAll('.xuper-sidebar [data-section]').forEach((button) => {
+      button.classList.toggle("active-section", button.dataset.section === (sectionAliases[sectionId] || sectionId));
+    });
+    document.querySelectorAll('.topbar-right [data-zone="header"]').forEach((button) => {
+      if (button.dataset.action === "go-my-list") button.classList.toggle("active-section", sectionId === "myList");
+      if (button.dataset.action === "go-kids") button.classList.toggle("active-section", sectionId === "kids");
+    });
     state.activeGenre = "ALL";
     state.activeYear = "ALL";
     state.openFilterDropdown = "";

@@ -13,8 +13,42 @@
     sports: "Deportes",
     explore: "Explorar Todo",
     history: "Historial",
-    favorites: "Mis Favoritos"
+    favorites: "Mis Favoritos",
+    myList: "Mi Lista"
   };
+
+  function toggleFavorite(channelId) {
+    if (channelId === undefined || channelId === null) return;
+    const id = String(channelId);
+    const index = state.favorites.indexOf(id);
+    if (index >= 0) state.favorites.splice(index, 1);
+    else state.favorites.push(id);
+    saveFavorites();
+    if (typeof window.syncProfileToCloud === "function") window.syncProfileToCloud();
+    filterAndRenderBento();
+    return state.favorites.includes(id);
+  }
+
+  function toggleMyList(channelId) {
+    if (channelId === undefined || channelId === null) return;
+    const id = String(channelId);
+    const index = state.myList.indexOf(id);
+    if (index >= 0) state.myList.splice(index, 1);
+    else state.myList.push(id);
+    try { localStorage.setItem(STORAGE_KEYS.MY_LIST, JSON.stringify(state.myList)); } catch (e) {}
+    if (window.xuperActiveProfileId) {
+      const profileId = window.xuperActiveProfileId();
+      if (profileId) {
+        try { localStorage.setItem(`${STORAGE_KEYS.MY_LIST}:${profileId}`, JSON.stringify(state.myList)); } catch (e) {}
+      }
+    }
+    const item = state.allChannels.find((entry) => String(entry.id) === id);
+    if (item && window.xuperCloud && window.xuperProfileIsAuthenticated && window.xuperProfileIsAuthenticated() && typeof window.xuperCloud.setWatchlistItem === "function") {
+      window.xuperCloud.setWatchlistItem(item, "Mi Lista", state.myList.includes(id));
+    }
+    if (state.currentSection === "myList") filterAndRenderBento();
+    return state.myList.includes(id);
+  }
 
   function classifyChannelSection(ch) {
     if (ch.section) return ch.section;
@@ -53,6 +87,8 @@
         return state.allChannels.filter((c) => !c.isVod);
       case "favorites":
         return state.allChannels.filter((c) => state.favorites.includes(c.id));
+      case "myList":
+        return state.allChannels.filter((c) => state.myList.includes(String(c.id)));
       case "history":
         return state.historyIds
           .map((id) => state.allChannels.find((c) => c.id === id))
@@ -473,7 +509,7 @@
         state.currentSection !== "tv" &&
         total > 0;
       if (showHero) {
-        const heroCandidates = state.filteredChannels.filter((c) => c.isVod && (c.poster || c.backdrop));
+        const heroCandidates = (state.currentSection === "featured" ? state.allChannels : state.filteredChannels).filter((c) => c.isVod && (c.poster || c.backdrop));
         // El orden del portal remoto puede cambiar entre recargas. Elegir por
         // prioridad/puntuación evita que el hero salte aleatoriamente.
         heroCandidates.sort((a, b) => {
@@ -492,22 +528,38 @@
           const synEl = document.getElementById("hero-synopsis");
           const btnWatch = document.getElementById("btn-hero-watch");
           const btnInfo = document.getElementById("btn-hero-info");
+          const btnList = document.getElementById("btn-hero-list");
+          const dots = document.getElementById("home-hero-dots");
           if (kindEl) kindEl.textContent = heroItem.isVod ? (heroItem.kind || "ESTRENO").toUpperCase() : "EN VIVO";
-          if (scoreEl) scoreEl.textContent = heroItem.score || "8.5";
+          if (scoreEl) scoreEl.textContent = `${heroItem.score ? `★ ${heroItem.score}` : "DESTACADO"}${heroItem.year ? ` • ${heroItem.year}` : ""}`;
           if (titleEl) titleEl.textContent = heroItem.name;
           if (synEl) synEl.textContent = heroItem.synopsis || heroItem.group || "Disponible en reproducción HD.";
           const heroGlobalIdx = state.filteredChannels.indexOf(heroItem);
-          if (btnWatch) {
-            btnWatch.onclick = () => {
-              if (heroItem.isPortalVod) playPortalVodItem(heroItem);
-              else openPlayer(heroGlobalIdx);
-            };
-          }
-          if (btnInfo) {
-            btnInfo.onclick = () => {
-              if (heroItem.isPortalVod) openDetailModal(heroItem, heroGlobalIdx);
-              else openPlayer(heroGlobalIdx);
-            };
+          const setHeroItem = (item, index) => {
+            heroEl.style.backgroundImage = `url('${item.backdrop || item.poster || ""}')`;
+            if (kindEl) kindEl.textContent = (item.kind || "ESTRENO").toUpperCase();
+            if (scoreEl) scoreEl.textContent = `${item.score ? `★ ${item.score}` : "DESTACADO"}${item.year ? ` • ${item.year}` : ""}`;
+            if (titleEl) titleEl.textContent = item.name || "";
+            if (synEl) synEl.textContent = item.synopsis || item.group || "Disponible en reproducción HD.";
+            if (btnWatch) btnWatch.onclick = () => item.isPortalVod ? playPortalVodItem(item) : openPlayer(index);
+            if (btnInfo) btnInfo.onclick = () => item.isPortalVod ? openDetailModal(item, index) : openPlayer(index);
+            if (btnList) {
+              const inList = state.myList.includes(String(item.id));
+              btnList.innerHTML = `<span class="ui-icon" aria-hidden="true">${inList ? "✓" : "+"}</span><span>${inList ? "En Mi Lista" : "Mi Lista"}</span>`;
+              btnList.onclick = () => {
+                const added = toggleMyList(item.id);
+                btnList.innerHTML = `<span class="ui-icon" aria-hidden="true">${added ? "✓" : "+"}</span><span>${added ? "En Mi Lista" : "Mi Lista"}</span>`;
+              };
+            }
+            if (dots) dots.querySelectorAll("button").forEach((dot, dotIndex) => dot.setAttribute("aria-current", String(dotItems[dotIndex] === item)));
+          };
+          const dotItems = heroCandidates.slice(0, 5);
+          if (dots) {
+            dots.innerHTML = dotItems.map((candidate, idx) => `<button type="button" aria-label="Destacado ${idx + 1}: ${escapeHtml(candidate.name || "Título")}" aria-current="${candidate.id === heroItem.id ? "true" : "false"}"></button>`).join("");
+            dots.querySelectorAll("button").forEach((dot, idx) => dot.addEventListener("click", () => {
+              const item = dotItems[idx];
+              if (item) setHeroItem(item, state.filteredChannels.indexOf(item));
+            }));
           }
           heroEl.classList.remove("hidden");
         } else {
@@ -937,7 +989,8 @@
     // Same order for the whole day, different order/selection on the next day.
     // This avoids a different catalog on every reload while keeping the section fresh.
     const now = new Date();
-    const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+    const dayKey = `${parts.find((part) => part.type === "year")?.value || now.getFullYear()}-${parts.find((part) => part.type === "month")?.value || "01"}-${parts.find((part) => part.type === "day")?.value || "01"}`;
     const hash = (value) => {
       let result = 2166136261;
       for (let i = 0; i < value.length; i += 1) {
@@ -1077,8 +1130,7 @@
     if (state.currentSection === "featured") {
       const top10Candidates = state.allChannels
         .filter((c) => c.isVod && c.isPortalVod && (c.poster || c.backdrop))
-        .sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0))
-        .slice(0, 30);
+        .sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0));
       const top10Items = dailyFeaturedRotation(top10Candidates, 10);
       if (top10Items.length >= 6) {
         rows.push({ title: "Destacados del día · Top 10", items: top10Items, isTop10: true });
@@ -1164,6 +1216,7 @@
 
       const track = document.createElement("div");
       track.className = `netflix-row-track ${row.isTop10 ? "is-top10-track" : ""}`;
+      if (row.isTop10) track.classList.add("top10-hover-arrows");
 
       row.items.forEach((ch, idx) => {
         let globalIdx = all.indexOf(ch);
@@ -1173,17 +1226,22 @@
         }
         const card = createBentoCardElement(ch, idx + 6, globalIdx);
         card.className = `xuper-card card-poster is-vertical-poster netflix-card focusable ${row.isTop10 ? "is-top10-card" : ""}`;
+        if (row.isTop10) {
+          card.setAttribute("aria-label", `${idx + 1}. ${ch.name || "Título"}`);
+          card.style.setProperty("--top10-rank", `"${idx + 1}"`);
+        }
 
         if (row.isTop10) {
           const rankEl = document.createElement("span");
           rankEl.className = "top10-rank";
-          rankEl.textContent = String(idx + 1).padStart(2, "0");
+          rankEl.textContent = String(idx + 1);
           card.prepend(rankEl);
         }
 
         const isFavNow = state.favorites.includes(ch.id);
         const hoverActions = document.createElement("div");
         hoverActions.className = "nf-hover-actions";
+        if (row.isTop10) hoverActions.classList.add("top10-hover-actions");
         hoverActions.innerHTML = `
           <button type="button" class="nf-mini-btn is-play" title="Reproducir">▶</button>
           <button type="button" class="nf-mini-btn is-fav ${isFavNow ? "active" : ""}" title="Favoritos">${isFavNow ? "✓" : "+"}</button>
@@ -1215,7 +1273,17 @@
           bar.innerHTML = `<div class="nf-progress-fill" style="width:${pct}%"></div>`;
           card.appendChild(bar);
         }
-        track.appendChild(card);
+        if (row.isTop10) {
+          const itemWrap = document.createElement("div");
+          itemWrap.className = "top10-item";
+          itemWrap.appendChild(card);
+          const titleMeta = document.createElement("div");
+          titleMeta.className = "top10-item-meta";
+          const section = ch.section === "anime" || ch.isAnimeFlv ? "Anime" : ch.isSeries ? "Series" : "Película";
+          titleMeta.innerHTML = `<strong>${escapeHtml(ch.name || "Sin título")}</strong><span>${section}</span>`;
+          itemWrap.appendChild(titleMeta);
+          track.appendChild(itemWrap);
+        } else track.appendChild(card);
       });
 
       head.querySelectorAll(".netflix-scroll-btn").forEach((btn) => {
@@ -1225,6 +1293,13 @@
           track.scrollBy({ left: dir * Math.max(320, track.clientWidth * 0.78), behavior: "smooth" });
         });
       });
+
+      if (row.isTop10) {
+        const previous = head.querySelector('[data-dir="-1"]');
+        const next = head.querySelector('[data-dir="1"]');
+        if (previous) previous.setAttribute("aria-label", "Destacados anteriores");
+        if (next) next.setAttribute("aria-label", "Más destacados");
+      }
 
       sec.appendChild(head);
       sec.appendChild(track);

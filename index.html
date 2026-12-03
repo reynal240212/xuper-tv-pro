@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/base.css?v=hero-light-1" />
   <link rel="stylesheet" href="css/catalog-live.css?v=hero-light-1" />
   <link rel="stylesheet" href="css/modals-player.css?v=hero-light-1" />
-  <link rel="stylesheet" href="css/netflix-oled.css?v=header-polish-1" />
+  <link rel="stylesheet" href="css/netflix-oled.css?v=cinema-player-detail-5" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -48,8 +48,10 @@
 
       <div class="topbar-right">
         <!-- Buscador Principal -->
-        <div class="search-box-wrap">
-          <svg class="search-icon-inside" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <div class="search-box-wrap" id="search-box-wrap">
+          <button type="button" id="btn-search-toggle" class="search-icon-toggle focusable" data-zone="header" data-action="toggle-search" title="Buscar" aria-label="Abrir búsqueda">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          </button>
           <input
             type="search"
             id="search-input"
@@ -68,21 +70,14 @@
           </button>
         </div>
 
-        <button type="button" class="pill-btn focusable" data-zone="header" data-index="2" data-action="go-favorites">
-          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-          <span>Favoritos <strong id="fav-count">0</strong></span>
+        <button type="button" class="pill-btn focusable" data-zone="header" data-action="go-my-list" title="Mi Lista" aria-label="Mi Lista">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v16l-8-4.5L4 21V5a2 2 0 0 1 2-2zm0 2v12.6l6-3.4 6 3.4V5H6z"/></svg>
+          <span>Mi Lista <strong id="fav-count">0</strong></span>
         </button>
 
-        <button
-          type="button"
-          class="icon-circle-btn icon-circle-accent focusable"
-          data-zone="header"
-          data-index="3"
-          data-action="open-m3u-modal"
-          title="Listas M3U"
-        >
-          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
-          <span>Listas</span>
+        <button type="button" id="btn-kids-mode" class="pill-btn kids-mode-btn focusable" data-zone="header" data-action="go-kids" title="Abrir sección infantil" aria-label="Niños">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-3 7a1.25 1.25 0 1 1 0-2.5A1.25 1.25 0 0 1 9 10zm6 0a1.25 1.25 0 1 1 0-2.5A1.25 1.25 0 0 1 15 10zm-3 7a5 5 0 0 1-4.33-2.5h8.66A5 5 0 0 1 12 17z"/></svg>
+          <span>Niños</span>
         </button>
 
         <div class="topbar-clock">
@@ -99,7 +94,7 @@
           <span class="side-icon">
             <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
           </span>
-          <span class="side-label">Destacados</span>
+          <span class="side-label">Inicio</span>
           <span class="side-count" data-count-for="featured">0</span>
         </button>
 
@@ -131,7 +126,7 @@
           <span class="side-icon">
             <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-2-9.5c.83 0 1.5-.67 1.5-1.5S10.83 7.5 10 7.5 8.5 8.17 8.5 9s.67 1.5 1.5 1.5zm4 0c.83 0 1.5-.67 1.5-1.5s-.67-1.5-1.5-1.5-1.5.67-1.5 1.5.67 1.5 1.5 1.5zm-2 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/></svg>
           </span>
-          <span class="side-label">Infantil</span>
+          <span class="side-label">Niños</span>
           <span class="side-count" data-count-for="kids">0</span>
         </button>
 
@@ -267,13 +262,18 @@
             <p id="hero-synopsis" class="home-hero-synopsis">Sinopsis del título...</p>
             <div class="home-hero-actions">
               <button type="button" id="btn-hero-watch" class="player-btn player-btn-orange">
-                Reproducir ahora
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg> Reproducir
               </button>
-              <button type="button" id="btn-hero-info" class="player-btn player-btn-secondary">
-                Más detalles
+              <button type="button" id="btn-hero-list" class="player-btn player-btn-secondary" title="Agregar a Mi Lista" aria-label="Agregar a Mi Lista">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5a2 2 0 0 0-2 2v16l9-4 9 4V5a2 2 0 0 0-2-2zm0 14.95-7-3.11-7 3.11V5h14v12.95z"/></svg>
+                <span>Mi Lista</span>
+              </button>
+              <button type="button" id="btn-hero-info" class="player-btn player-btn-secondary hero-info-button" title="Más información" aria-label="Más información">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>
               </button>
             </div>
           </div>
+          <div id="home-hero-dots" class="home-hero-dots" role="group" aria-label="Títulos destacados"></div>
         </section>
 
         <!-- FILAS HORIZONTALES ESTILO NETFLIX -->
@@ -320,6 +320,7 @@
         </button>
         <div class="detail-nf-hero-content">
           <h2 id="detail-title" class="detail-nf-title">Título</h2>
+          <p id="detail-metadata-line" class="detail-metadata-line"></p>
           <div class="detail-actions detail-nf-actions">
             <button type="button" id="btn-detail-play" class="player-btn detail-nf-play focusable" data-zone="detail" data-index="0" data-action="play-detail-item">
               ▶ Reproducir
@@ -327,23 +328,21 @@
             <button type="button" id="btn-detail-fav" class="detail-nf-circle-btn focusable" data-zone="detail" data-index="1" data-action="fav-detail-item" title="Agregar a Favoritos" aria-label="Favorito">
               +
             </button>
+            <button type="button" id="btn-detail-list" class="detail-nf-circle-btn detail-nf-list-btn focusable" data-zone="detail" data-index="2" data-action="list-detail-item" title="Agregar a Mi Lista" aria-label="Mi Lista">＋</button>
           </div>
         </div>
       </div>
 
       <div class="detail-nf-body">
         <div class="detail-nf-left">
-          <div class="detail-badges">
-            <span id="detail-kind-badge" class="chip-vod">PELÍCULA</span>
-            <span id="detail-score-badge" class="chip-score">8.0</span>
-            <span id="detail-duration-badge" class="chip-type">FULL HD</span>
-          </div>
           <p id="detail-synopsis" class="detail-synopsis-text">Sinopsis...</p>
         </div>
         <div class="detail-nf-right">
-          <p id="detail-cast" class="detail-meta-line"><strong>Elenco:</strong> -</p>
-          <p id="detail-director" class="detail-meta-line"><strong>Director:</strong> -</p>
           <p id="detail-genres" class="detail-genres-text">Acción • Aventura</p>
+          <p id="detail-cast" class="detail-meta-line hidden"></p>
+          <p id="detail-director" class="detail-meta-line hidden"></p>
+          <p id="detail-audio" class="detail-meta-line hidden"></p>
+          <p id="detail-subtitles" class="detail-meta-line hidden"></p>
         </div>
       </div>
 
@@ -398,6 +397,11 @@
     <!-- Controles OSD del Reproductor -->
     <div id="player-osd" class="player-osd">
       <div class="osd-top">
+        <div class="osd-top-left">
+          <button type="button" class="osd-back-button focusable" data-zone="player" data-index="0" data-action="close-player" aria-label="Volver al catálogo" title="Volver al catálogo"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+          <strong id="osd-top-title" class="osd-top-title"></strong>
+          <span id="osd-top-year" class="osd-top-year hidden"></span>
+        </div>
         <div class="osd-top-right">
           <span id="osd-fit-badge" class="osd-fit-pill hidden">AJUSTAR</span>
           <span id="osd-proxy-badge" class="osd-proxy-pill hidden">PROXY ACTIVO</span>
@@ -421,9 +425,6 @@
         </div>
         <div class="osd-controls">
           <div class="osd-group osd-group-left">
-            <button type="button" id="btn-play-pause" class="player-btn player-icon-btn focusable" data-zone="player" data-index="0" data-action="toggle-play" title="Pausar / Reproducir" aria-label="Pausar o Reproducir">
-              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-            </button>
             <button type="button" id="btn-seek-back" class="player-btn player-icon-btn focusable" data-zone="player" data-index="1" data-action="seek-back" title="Retroceder 10 segundos" aria-label="Retroceder 10 segundos">
               <svg class="ui-svg" viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg><span class="btn-mini-tag">10</span>
             </button>
@@ -439,9 +440,17 @@
             <button type="button" id="btn-player-mute" class="player-btn player-icon-btn focusable" data-zone="player" data-index="5" data-action="toggle-mute" title="Audio / Silenciar" aria-label="Audio">
               <svg class="ui-svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
             </button>
+            <label class="osd-volume-control" aria-label="Volumen">
+              <input id="player-volume" class="osd-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volumen" />
+            </label>
           </div>
 
-          <h2 id="osd-channel-title" class="osd-title">Nombre de Señal</h2>
+          <div class="osd-center-play">
+            <button type="button" id="btn-play-pause" class="player-btn player-icon-btn focusable" data-zone="player" data-index="0" data-action="toggle-play" title="Pausar / Reproducir" aria-label="Pausar o Reproducir">
+              <svg class="ui-svg" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <h2 id="osd-channel-title" class="osd-title">Nombre de Señal</h2>
+          </div>
 
           <div class="osd-group osd-group-right">
             <button type="button" id="btn-prev-channel" class="player-btn player-icon-btn focusable" data-zone="player" data-index="6" data-action="prev-channel" title="Canal / Título Anterior" aria-label="Anterior">
@@ -459,7 +468,8 @@
             <button type="button" id="btn-fit-mode" class="player-btn player-icon-btn focusable" data-zone="player" data-index="10" data-action="cycle-fit" title="Ajustar imagen (Ajustar / Rellenar / Estirar)" aria-label="Ajustar imagen">
               <svg class="ui-svg" viewBox="0 0 24 24"><path d="M2 5h20v14H2V5zm2 2v10h16V7H4zm2 2h4v6H6V9zm8 0h4v6h-4V9z"/></svg>
             </button>
-            <button type="button" id="btn-fullscreen" class="player-btn player-icon-btn focusable" data-zone="player" data-index="11" data-action="toggle-fullscreen" title="Pantalla Completa" aria-label="Pantalla Completa">
+            <button type="button" id="btn-captions-player" class="player-btn player-icon-btn focusable" data-zone="player" data-index="11" data-action="toggle-captions" title="Subtítulos" aria-label="Subtítulos"><svg class="ui-svg" viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V6h16v12zM6 10h5v2H8v2h3v2H6v-6zm7 0h5v2h-3v2h3v2h-5v-6z"/></svg></button>
+            <button type="button" id="btn-fullscreen" class="player-btn player-icon-btn focusable" data-zone="player" data-index="12" data-action="toggle-fullscreen" title="Pantalla Completa" aria-label="Pantalla Completa">
               <svg class="ui-svg" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
             </button>
           </div>
@@ -472,9 +482,6 @@
         </div>
       </div>
 
-      <button type="button" id="btn-close-player" class="osd-back-btn focusable" data-zone="player" data-index="12" data-action="close-player" title="Volver al Catálogo" aria-label="Volver al Catálogo">
-        <svg class="ui-svg" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-      </button>
     </div>
   </div>
 
@@ -558,15 +565,26 @@
     </div>
   </div>
 
+  <script>
+    (function () {
+      const header = document.querySelector(".xuper-topbar");
+      const menu = document.querySelector(".xuper-sidebar");
+      const actions = document.querySelector(".topbar-right");
+      if (header && menu && actions) header.insertBefore(menu, actions);
+      document.querySelectorAll('.xuper-topbar .focusable[data-zone="header"]').forEach((el, index) => { el.dataset.index = String(index); });
+      document.querySelectorAll('#player-osd .focusable[data-zone="player"]').forEach((el, index) => { el.dataset.index = String(index); });
+      document.querySelectorAll('#detail-modal .focusable[data-zone="detail"]').forEach((el, index) => { el.dataset.index = String(index); });
+    })();
+  </script>
   <script src="js/catalog-data.js"></script>
   <script src="js/state.js"></script>
   <script src="js/init.js"></script>
   <script src="js/live-tv.js?v=live-preview-1"></script>
   <script src="js/catalog-ui.js"></script>
-  <script src="js/detail-modal.js?v=detail-preview-40s"></script>
+  <script src="js/detail-modal.js?v=cinema-player-2"></script>
   <script src="js/navigation.js"></script>
-  <script src="js/player.js?v=vod-error-1"></script>
+  <script src="js/player.js?v=cinema-player-2"></script>
   <script src="js/events.js"></script>
-  <script src="js/profiles-sync.js"></script>
+  <script src="js/profiles-sync.js?v=profile-sync-2"></script>
 </body>
 </html>
