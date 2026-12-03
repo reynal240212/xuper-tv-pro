@@ -105,10 +105,12 @@
     if (!candidates) return;
 
     try { localStorage.setItem(promptKey, candidates.item.id); } catch (e) {}
-    const globalIndex = state.filteredChannels.indexOf(candidates.item);
-    if (globalIndex >= 0) {
-      setTimeout(() => openDetailModal(candidates.item, globalIndex), 900);
+    let globalIndex = state.filteredChannels.indexOf(candidates.item);
+    if (globalIndex < 0) {
+      state.filteredChannels.push(candidates.item);
+      globalIndex = state.filteredChannels.length - 1;
     }
+    setTimeout(() => openDetailModal(candidates.item, globalIndex), 250);
   }
 
   async function playChannelAtGlobalIndex(globalIndex, forceProxy) {
