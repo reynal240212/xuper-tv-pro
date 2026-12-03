@@ -1043,6 +1043,32 @@
       if (recentItems.length > 0) {
         pushRow("Continuar viendo", recentItems);
       }
+
+      // Recommendations learn from favorites and watched titles without
+      // making a network request or changing from one reload to the next.
+      const preferenceIds = new Set([
+        ...(Array.isArray(state.favorites) ? state.favorites : []),
+        ...(Array.isArray(state.historyIds) ? state.historyIds.slice(0, 20) : []),
+      ]);
+      const preferredGenres = new Map();
+      preferenceIds.forEach((id) => {
+        const item = byAllId.get(id);
+        (Array.isArray(item?.genres) ? item.genres : []).forEach((genre) => {
+          preferredGenres.set(genre, (preferredGenres.get(genre) || 0) + 1);
+        });
+      });
+      const recommendations = state.allChannels
+        .filter((c) => c.isVod && (c.poster || c.backdrop) && !preferenceIds.has(c.id))
+        .map((c) => {
+          const genreScore = (Array.isArray(c.genres) ? c.genres : [])
+            .reduce((score, genre) => score + (preferredGenres.get(genre) || 0), 0);
+          return { item: c, score: genreScore * 100 + (parseFloat(c.score) || 0) };
+        })
+        .sort((a, b) => b.score - a.score || String(a.item.name || "").localeCompare(String(b.item.name || "")))
+        .map(({ item }) => item);
+      if (recommendations.length >= 6) {
+        pushRow("Recomendaciones para ti", recommendations.slice(0, 18));
+      }
     }
 
     if (state.currentSection === "featured") {
