@@ -190,12 +190,10 @@
     "Naturaleza": ["Océano", "Bosque", "Sol", "Nube"],
   };
   const profileAvatarNames = Object.values(profileAvatarCollections).flat();
+  const profileAvatarFiles = ["orbita", "cometa", "nebulosa", "aurora", "explorador", "viajero", "pionero", "nomada", "oceano", "bosque", "sol", "nube"];
   function profileAvatarGraphic(value) {
-    const index = /^avatar-[0-5]$/.test(value || "") ? Number(value.slice(-1)) : 0;
-    const colors = ["#526dff", "#16a6a1", "#a26be8", "#df7953", "#cf578c", "#418abd"];
-    const col = index % 4;
-    const row = Math.floor(index / 4);
-    return `<img src="profile-avatars-sheet.png" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;object-position:${(col / 3) * 100}% ${(row / 2) * 100}%" />`;
+    const index = /^avatar-(?:[0-9]|1[01])$/.test(value || "") ? Number(value.slice(7)) : 0;
+    return `<img src="profile-avatars/${profileAvatarFiles[index]}.webp" alt="" loading="lazy" />`;
   }
 
   function openProfilesModal() {

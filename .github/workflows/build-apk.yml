@@ -33,7 +33,8 @@ jobs:
         run: |
           rm -rf www
           mkdir -p www
-          cp index.html manifest.json profile-avatars-sheet.png www/
+          cp index.html manifest.json www/
+          cp -r profile-avatars www/
           cp -r css js ui www/
 
       - name: Sync Capacitor Android
