@@ -213,7 +213,6 @@
               <input type="password" id="profiles-auth-pass" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="current-password" />
               <div class="profiles-auth-btns">
                 <button type="button" id="profiles-login-btn" class="player-btn player-btn-orange">Iniciar sesión</button>
-                <button type="button" id="profiles-signup-btn" class="player-btn player-btn-secondary">Crear cuenta</button>
               </div>
               <div id="profiles-auth-msg" class="profiles-auth-msg"></div>
             </div>
@@ -299,30 +298,6 @@
           renderProfilesGrid(modal);
         } catch (err) {
           setAuthMsg(err.message || "Error al iniciar sesión.", true);
-        }
-      });
-
-      modal.querySelector("#profiles-signup-btn").addEventListener("click", async () => {
-        const email = (modal.querySelector("#profiles-auth-email").value || "").trim().toLowerCase();
-        const password = modal.querySelector("#profiles-auth-pass").value || "";
-        if (!email || password.length < 6) return setAuthMsg("Ingresa correo y contraseña (mín. 6 caracteres).", true);
-        setAuthMsg("Creando cuenta...");
-        try {
-          const authRes = await sbAuthFetch("signup", { email, password });
-          const uid = authRes && authRes.user && authRes.user.id;
-          if (uid && currentAccount) {
-            await sbFetch(`xuper_accounts?id=eq.${currentAccount.id}`, {
-              method: "PATCH",
-              body: { auth_user_id: uid, email }
-            });
-            currentAccount.auth_user_id = uid;
-            currentAccount.email = email;
-            try { localStorage.setItem(STORAGE_AUTH_EMAIL, email); } catch (e) {}
-          }
-          setAuthMsg("Cuenta creada y vinculada.");
-          refreshAuthUI();
-        } catch (err) {
-          setAuthMsg(err.message || "Error al crear cuenta.", true);
         }
       });
 
