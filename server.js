@@ -105,6 +105,7 @@ const PRIVILEGED_METHODS = new Set([
 const STATIC_ALLOWLIST = [
   /^\/index\.html$/i,
   /^\/manifest\.json$/i,
+  /^\/profile-avatars-sheet\.png$/i,
   /^\/tv-ui\.html$/i,
   /^\/styles-tv\.css$/i,
   /^\/(?:js|css)\/[A-Za-z0-9._-]+\.(?:js|css)$/i,
