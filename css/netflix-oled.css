@@ -3194,6 +3194,8 @@ body[data-section="featured"] #filter-bar {
 }
 
 .profiles-modal-box {
+  max-height: 90dvh;
+  overflow-y: auto;
   width: min(560px, 94vw);
   background: #111115;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -3271,6 +3273,7 @@ body[data-section="featured"] #filter-bar {
 }
 
 .profile-avatar-option {
+  overflow: hidden;
   width: 38px;
   height: 38px;
   padding: 0;
@@ -3279,6 +3282,20 @@ body[data-section="featured"] #filter-bar {
   background: #181a24;
   font-size: 1.25rem;
   cursor: pointer;
+}
+
+.profile-avatar-option svg, .profile-avatar-box svg { width: 100%; height: 100%; display: block; }
+.profile-avatar-box { overflow: hidden; }
+.profile-avatar-picker { align-items: flex-start; padding: 16px; background: #181a24; border-radius: 12px; }
+.profile-avatar-options { gap: 10px; }
+.profile-avatar-option { width: 48px; height: 48px; border-radius: 12px; }
+.profiles-modal-head { align-items: flex-start; gap: 16px; }
+.profiles-modal-head .detail-nf-close { flex-shrink: 0; }
+.profiles-sync-panel { gap: 14px; }
+@media (max-width: 540px) {
+  .profiles-modal-box { padding: 20px; }
+  .profile-avatar-picker { flex-direction: column; }
+  .profile-avatar-options { justify-content: flex-start; }
 }
 
 .profile-avatar-option.is-selected,

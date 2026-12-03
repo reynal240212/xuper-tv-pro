@@ -173,10 +173,17 @@
     }, 1500);
   };
 
+  const profileAvatarNames = ["Órbita", "Explorador", "Prisma", "Cosmos", "Aurora", "Océano"];
+  function profileAvatarGraphic(value) {
+    const index = /^avatar-[0-5]$/.test(value || "") ? Number(value.slice(-1)) : 0;
+    const colors = ["#526dff", "#16a6a1", "#a26be8", "#df7953", "#cf578c", "#418abd"];
+    return `<svg viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" rx="18" fill="${colors[index]}"/><circle cx="${22 + index * 5}" cy="18" r="30" fill="#fff" opacity=".1"/><path d="M14 80c0-21 12-32 26-32s26 11 26 32" fill="#101827" opacity=".65"/><circle cx="40" cy="33" r="17" fill="#f1f5ff"/><path d="M31 36q9 9 18 0" fill="none" stroke="${colors[index]}" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="29" r="2" fill="#18243e"/><circle cx="46" cy="29" r="2" fill="#18243e"/></svg>`;
+  }
+
   function openProfilesModal() {
     let modal = document.getElementById("xuper-profiles-modal");
     if (!modal) {
-      let selectedAvatar = "🎬";
+      let selectedAvatar = "avatar-0";
       modal = document.createElement("div");
       modal.id = "xuper-profiles-modal";
       modal.className = "modal-overlay hidden";
@@ -221,7 +228,7 @@
             <div class="profile-avatar-picker" aria-label="Elegir avatar">
               <span>Avatar</span>
               <div class="profile-avatar-options">
-                ${["🎬", "🍿", "🌟", "🦸", "🐉", "🧸"].map((avatar) => `<button type="button" class="profile-avatar-option ${avatar === selectedAvatar ? "is-selected" : ""}" data-avatar="${avatar}" aria-label="Avatar ${avatar}">${avatar}</button>`).join("")}
+                ${profileAvatarNames.map((name, i) => `<button type="button" class="profile-avatar-option ${i === 0 ? "is-selected" : ""}" data-avatar="avatar-${i}" aria-label="${name}" title="${name}" aria-pressed="${i === 0}">${profileAvatarGraphic(`avatar-${i}`)}</button>`).join("")}
               </div>
             </div>
           </div>
@@ -364,7 +371,8 @@
       });
       modal.querySelectorAll(".profile-avatar-option").forEach((btn) => {
         btn.addEventListener("click", () => {
-          selectedAvatar = btn.dataset.avatar || "🎬";
+          selectedAvatar = btn.dataset.avatar || "avatar-0";
+          modal.querySelectorAll(".profile-avatar-option").forEach((option) => option.setAttribute("aria-pressed", String(option === btn)));
           modal.querySelectorAll(".profile-avatar-option").forEach((option) => option.classList.toggle("is-selected", option === btn));
         });
       });
@@ -385,9 +393,9 @@
       card.type = "button";
       card.className = `profile-card-btn ${activeProfile && activeProfile.id === p.id ? "is-active" : ""}`;
       const initial = String(p.name || "U").trim().charAt(0).toUpperCase();
-      const avatar = p.avatar_url || initial;
+      const avatar = profileAvatarGraphic(p.avatar_url);
       card.innerHTML = `
-        <div class="profile-avatar-box" style="background:${p.avatar_color || "#007aff"};">${escapeHtml(String(avatar))}</div>
+        <div class="profile-avatar-box">${avatar}</div>
         <span>${p.name}</span>
       `;
       card.addEventListener("click", () => {
