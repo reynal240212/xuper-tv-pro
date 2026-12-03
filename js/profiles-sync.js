@@ -44,8 +44,19 @@
       headers,
       body: opts.body ? JSON.stringify(opts.body) : undefined
     });
-    if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
     const txt = await res.text();
+    if (!res.ok) {
+      let detail = txt;
+      try {
+        const payload = JSON.parse(txt);
+        detail = payload.message || payload.details || payload.hint || payload.error || txt;
+      } catch (e) {}
+      const error = new Error(`Supabase HTTP ${res.status}: ${detail || res.statusText}`);
+      error.status = res.status;
+      error.path = path;
+      console.error("Supabase request failed", { status: res.status, path, detail });
+      throw error;
+    }
     return txt ? JSON.parse(txt) : null;
   }
 
