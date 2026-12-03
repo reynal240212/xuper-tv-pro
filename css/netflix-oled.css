@@ -3747,3 +3747,33 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
 @media(max-width:700px) { #home-hero { width:calc(100% + 24px) !important;margin:-12px -12px 0 !important;min-height:62vh !important; }.home-hero-content { padding:100px 20px 88px !important; }.home-hero-dots { bottom:72px; }.top10-item { flex-basis:148px; }.is-top10-track { padding-left:52px !important;gap:14px !important; }.top10-rank { font-size:5.2rem !important;left:-24px !important; }.netflix-scroll-btn { display:none !important; } }
 @media(max-width:620px) { .xuper-topbar { top:6px;min-height:58px;width:calc(100% - 12px);gap:4px;padding:5px !important; }.xuper-topbar .brand-logo-img { width:34px;height:34px; }.xuper-topbar .brand-title-row { font-size:.78rem; }.xuper-topbar .xuper-sidebar { gap:0; }.xuper-topbar .xuper-sidebar .side-item { padding:0 5px !important;min-height:38px; }.xuper-topbar .xuper-sidebar .side-item .side-icon { display:none !important; }.xuper-topbar .xuper-sidebar .side-item .side-label { font-size:.66rem; }.xuper-topbar .topbar-right { gap:3px; }.xuper-topbar .kids-mode-btn { display:none !important; }.xuper-topbar .search-box-wrap.is-open { position:absolute;top:calc(100% + 7px);right:0;width:min(90vw,330px) !important;flex-basis:min(90vw,330px) !important;background:#171a24;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:3px; } }
 @media(max-width:760px) { .osd-volume-control { display:none; } }
+/* Player layouts respond to orientation as well as viewport width. */
+@media (orientation: portrait) {
+  .player-overlay .osd-top { padding: max(16px, env(safe-area-inset-top)) 16px 42px !important; }
+  .player-overlay .osd-top-left { gap: 9px; }
+  .player-overlay .osd-top-title { font-size: clamp(.88rem, 3.8vw, 1.15rem); }
+  .player-overlay .osd-top-year { padding: 4px 7px; font-size: .75rem; }
+  .player-overlay .osd-bottom { padding: 50px 14px max(18px, env(safe-area-inset-bottom)) !important; }
+  .player-overlay .osd-controls { grid-template-columns: 1fr !important; gap: 10px !important; }
+  .player-overlay .osd-center-play { grid-column: 1; grid-row: 1; }
+  .player-overlay .osd-center-play #btn-play-pause { width: 58px; height: 58px; }
+  .player-overlay .osd-center-play .osd-title { position: static; width: min(82vw, 420px); max-width: 82vw; }
+  .player-overlay .osd-group-left,
+  .player-overlay .osd-group-right { grid-column: 1; justify-content: center; flex-wrap: wrap; }
+  .player-overlay .osd-group-left { grid-row: 2; }
+  .player-overlay .osd-group-right { grid-row: 3; }
+  .player-overlay .osd-volume-control { display: none; }
+}
+@media (orientation: landscape) and (max-width: 900px) {
+  .player-overlay .osd-top { padding: max(8px, env(safe-area-inset-top)) 18px 28px !important; }
+  .player-overlay .osd-bottom { padding: 38px 20px max(10px, env(safe-area-inset-bottom)) !important; }
+  .player-overlay .osd-controls { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; gap: 8px !important; }
+  .player-overlay .osd-center-play { grid-column: 2; grid-row: 1; min-width: 72px; }
+  .player-overlay .osd-center-play #btn-play-pause { width: 54px; height: 54px; }
+  .player-overlay .osd-center-play .osd-title { position: absolute; width: min(32vw, 320px); max-width: 32vw; font-size: .78rem !important; }
+  .player-overlay .osd-group-left { grid-column: 1; grid-row: 1; justify-content: flex-start; flex-wrap: nowrap; gap: 2px !important; }
+  .player-overlay .osd-group-right { grid-column: 3; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; gap: 2px !important; }
+  .player-overlay .osd-group .player-icon-btn { width: 36px !important; min-width: 36px !important; height: 36px !important; }
+  .player-overlay .osd-group .player-icon-btn .ui-svg { width: 20px !important; height: 20px !important; }
+  .player-overlay .osd-volume-control { display: none; }
+}
