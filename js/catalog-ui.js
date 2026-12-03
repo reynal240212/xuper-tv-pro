@@ -60,8 +60,11 @@
       case "explore":
         return [...state.allChannels];
       default: {
-        // En Películas, Series, Infantil y Anime poner primero las películas/series de Xuper con póster HD y luego los canales 24/7 de esa temática
+        // Las secciones de catálogo son exclusivamente VOD. Los canales 24/7
+        // pertenecen a TV en Vivo y no deben contaminar Películas, Series,
+        // Infantil ni Anime.
         const secItems = state.allChannels.filter((c) => {
+          if (["movies", "series", "kids", "anime"].includes(sectionId) && !c.isVod) return false;
           if (classifyChannelSection(c) === sectionId) return true;
           if (sectionId === "kids" && c.isVod && !c.isAnimeFlv) {
             const gs = Array.isArray(c.genres) ? c.genres : [];
