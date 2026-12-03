@@ -173,7 +173,12 @@
     }, 1500);
   };
 
-  const profileAvatarNames = ["Órbita", "Explorador", "Prisma", "Cosmos", "Aurora", "Océano"];
+  const profileAvatarCollections = {
+    "Favoritos Xuper": ["Órbita", "Cometa", "Nebulosa", "Aurora"],
+    "Aventura": ["Explorador", "Viajero", "Pionero", "Nómada"],
+    "Naturaleza": ["Océano", "Bosque", "Sol", "Nube"],
+  };
+  const profileAvatarNames = Object.values(profileAvatarCollections).flat();
   function profileAvatarGraphic(value) {
     const index = /^avatar-[0-5]$/.test(value || "") ? Number(value.slice(-1)) : 0;
     const colors = ["#526dff", "#16a6a1", "#a26be8", "#df7953", "#cf578c", "#418abd"];
@@ -222,13 +227,15 @@
             </div>
             <div class="profiles-add-row">
               <input type="text" id="profiles-new-name" maxlength="18" placeholder="Nuevo perfil (ej. Invitado)" />
-              <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary">+ Crear Perfil</button>
+              <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary">Elegir avatar</button>
             </div>
-            <div class="profile-avatar-picker" aria-label="Elegir avatar">
-              <span>Avatar</span>
-              <div class="profile-avatar-options">
-                ${profileAvatarNames.map((name, i) => `<button type="button" class="profile-avatar-option ${i === 0 ? "is-selected" : ""}" data-avatar="avatar-${i}" aria-label="${name}" title="${name}" aria-pressed="${i === 0}">${profileAvatarGraphic(`avatar-${i}`)}</button>`).join("")}
-              </div>
+            <div class="profile-avatar-picker hidden" id="profile-avatar-picker" aria-label="Elegir avatar">
+              <div class="profile-avatar-picker-head"><button type="button" class="profile-avatar-back" id="profile-avatar-back" aria-label="Volver">‹</button><h3>Elige un avatar</h3><span></span></div>
+              ${Object.entries(profileAvatarCollections).map(([collection, names], groupIndex) => `<section class="profile-avatar-collection"><h4>${collection}</h4><div class="profile-avatar-options">${names.map((name, localIndex) => {
+                const i = Object.keys(profileAvatarCollections).slice(0, groupIndex).reduce((n, key) => n + profileAvatarCollections[key].length, 0) + localIndex;
+                return `<button type="button" class="profile-avatar-option ${i === 0 ? "is-selected" : ""}" data-avatar="avatar-${i}" aria-label="${name}" title="${name}" aria-pressed="${i === 0}">${profileAvatarGraphic(`avatar-${i}`)}</button>`;
+              }).join("")}</div></section>`).join("")}
+              <button type="button" id="profile-avatar-confirm" class="player-btn player-btn-orange">Usar este avatar y crear perfil</button>
             </div>
           </div>
         </div>
@@ -239,6 +246,10 @@
       });
       modal.querySelector("#profiles-close-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
+      });
+      modal.querySelector("#profile-avatar-back").addEventListener("click", () => {
+        modal.querySelector("#profile-avatar-picker").classList.add("hidden");
+        modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
       });
       modal.querySelector("#profiles-guest-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
@@ -322,7 +333,15 @@
           alert("No se encontró ninguna cuenta con ese código.");
         }
       });
-      modal.querySelector("#profiles-add-btn").addEventListener("click", async () => {
+      modal.querySelector("#profiles-add-btn").addEventListener("click", () => {
+        modal.querySelector("#profile-avatar-picker").classList.remove("hidden");
+        modal.querySelector(".profiles-modal-box").classList.add("is-choosing-avatar");
+      });
+      modal.querySelector("#profile-avatar-back").addEventListener("click", () => {
+        modal.querySelector("#profile-avatar-picker").classList.add("hidden");
+        modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
+      });
+      modal.querySelector("#profile-avatar-confirm").addEventListener("click", async () => {
         const inp = modal.querySelector("#profiles-new-name");
         const name = (inp && inp.value || "").trim();
         if (!name || !currentAccount) return;
