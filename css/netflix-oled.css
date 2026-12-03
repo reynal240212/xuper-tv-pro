@@ -3215,6 +3215,43 @@ body[data-section="featured"] #filter-bar {
   font-weight: 800;
 }
 
+.profiles-modal-kicker {
+  display: block;
+  margin-bottom: 5px;
+  color: #007aff;
+  font-size: .68rem;
+  font-weight: 900;
+  letter-spacing: .16em;
+}
+
+.profiles-modal-intro {
+  max-width: 520px;
+  margin: 7px 0 0;
+  color: #a1a1aa;
+  font-size: .86rem;
+  line-height: 1.45;
+}
+
+.profiles-guest-btn {
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0 18px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 10px;
+  background: rgba(255,255,255,.045);
+  color: #e4e4e7;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.profiles-guest-btn:hover,
+.profiles-guest-btn:focus-visible {
+  border-color: rgba(0,122,255,.7);
+  background: rgba(0,122,255,.12);
+  outline: none;
+}
+
 .profiles-modal-head .detail-nf-close {
   position: static;
 }

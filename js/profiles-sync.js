@@ -182,10 +182,15 @@
       modal.innerHTML = `
         <div class="profiles-modal-box">
           <div class="profiles-modal-head">
-            <h2>¿Quién está viendo ahora?</h2>
+            <div>
+              <span class="profiles-modal-kicker">XUPER TV</span>
+              <h2>¿Quién está viendo ahora?</h2>
+              <p class="profiles-modal-intro">Elige un perfil para personalizar recomendaciones y continuar donde lo dejaste.</p>
+            </div>
             <button type="button" id="profiles-close-btn" class="detail-nf-close" aria-label="Cerrar">✕</button>
           </div>
           <div id="profiles-grid" class="profiles-grid"></div>
+          <button type="button" id="profiles-guest-btn" class="profiles-guest-btn">Continuar sin iniciar sesión</button>
           <div class="profiles-sync-panel">
             <div class="profiles-sync-code-box">
               <span>Código para vincular tu TV o Celular:</span>
@@ -220,6 +225,9 @@
         if (e.target === modal) modal.classList.add("hidden");
       });
       modal.querySelector("#profiles-close-btn").addEventListener("click", () => {
+        modal.classList.add("hidden");
+      });
+      modal.querySelector("#profiles-guest-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
       });
 
