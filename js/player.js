@@ -427,6 +427,7 @@
       localStorage.setItem("xuper_vidaa_progress_v1", JSON.stringify(state.playbackProgress));
     } catch (e) {}
     if (typeof window.syncProfileToCloud === "function") window.syncProfileToCloud();
+    if (window.xuperCloud) window.xuperCloud.recordEvent(ctx.item, cur >= dur - 20 && dur > 60 ? "completed" : "progress", cur, dur);
   }
 
   function clearPlaybackProgress(ctx) {

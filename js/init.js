@@ -302,6 +302,8 @@
     } catch (e) {}
     updateLastWatchedBanner();
     updateSidebarCounts();
+    const watchedItem = state.allChannels.find((item) => item.id === channelId);
+    if (watchedItem && window.xuperCloud) window.xuperCloud.recordEvent(watchedItem, "started");
   }
 
   function updateLastWatchedBanner() {

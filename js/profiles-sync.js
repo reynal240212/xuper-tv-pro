@@ -10,11 +10,14 @@
   const STORAGE_SYNC_CODE = "xuper_sync_code_v1";
   const STORAGE_PROFILE_ID = "xuper_active_profile_id_v1";
   const STORAGE_AUTH_EMAIL = "xuper_auth_email_v1";
+  const STORAGE_AUTH_TOKEN = "xuper_auth_access_token_v1";
 
   let currentAccount = null;
   let profilesList = [];
   let activeProfile = null;
   let syncTimer = null;
+  let authAccessToken = "";
+  try { authAccessToken = localStorage.getItem(STORAGE_AUTH_TOKEN) || ""; } catch (e) {}
 
   async function sbAuthFetch(endpoint, body) {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/${endpoint}`, {
@@ -35,7 +38,7 @@
   async function sbFetch(path, opts = {}) {
     const headers = Object.assign({
       "apikey": SUPABASE_KEY,
-      "Authorization": `Bearer ${SUPABASE_KEY}`,
+      "Authorization": `Bearer ${authAccessToken || SUPABASE_KEY}`,
       "Content-Type": "application/json",
       "Prefer": "return=representation"
     }, opts.headers || {});
@@ -124,6 +127,11 @@
         profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
         return true;
       }
+      if (authAccessToken) {
+        sbFetch(`xuper_profile_preferences?profile_id=eq.${prof.id}&select=preferences`)
+          .then((rows) => { if (rows && rows[0] && rows[0].preferences) prof.recommendation_preferences = rows[0].preferences; })
+          .catch((err) => console.warn("No se pudieron cargar preferencias", err));
+      }
       if (forcedCode) return false;
     }
 
@@ -182,6 +190,34 @@
         });
       } catch (e) {}
     }, 1500);
+  };
+
+  window.xuperCloud = {
+    async recordEvent(item, eventType, progressSeconds = 0, durationSeconds = 0) {
+      if (!activeProfile || !authAccessToken || !item) return;
+      try {
+        await sbFetch("xuper_watch_events", { method: "POST", headers: { Prefer: "return=minimal" }, body: {
+          profile_id: activeProfile.id, content_id: String(item.id || item.portalId || item.name),
+          content_title: item.name || "", content_type: item.isAnimeFlv ? "anime" : item.isSeries ? "series" : item.isVod ? "movie" : "live",
+          event_type: eventType, progress_seconds: Math.max(0, Math.floor(progressSeconds)), duration_seconds: Math.max(0, Math.floor(durationSeconds)),
+          device_type: /Android/i.test(navigator.userAgent) ? "android_tv" : /Mobile/i.test(navigator.userAgent) ? "mobile" : "web"
+        } });
+      } catch (err) { console.warn("No se pudo sincronizar el evento de reproducción", err); }
+    },
+    async syncPreferences(preferences) {
+      if (!activeProfile || !authAccessToken) return;
+      try { await sbFetch(`xuper_profile_preferences?profile_id=eq.${activeProfile.id}`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: { profile_id: activeProfile.id, preferences, updated_at: new Date().toISOString() } }); } catch (err) { console.warn("No se pudieron sincronizar preferencias", err); }
+    },
+    async toggleWatchlist(item, listName = "Ver después") {
+      if (!activeProfile || !authAccessToken || !item) return false;
+      const contentId = String(item.id || item.portalId || item.name);
+      try {
+        const existing = await sbFetch(`xuper_watchlist?profile_id=eq.${activeProfile.id}&content_id=eq.${encodeURIComponent(contentId)}&list_name=eq.${encodeURIComponent(listName)}&select=id`);
+        if (existing && existing.length) await sbFetch(`xuper_watchlist?id=eq.${existing[0].id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+        else await sbFetch("xuper_watchlist", { method: "POST", headers: { Prefer: "return=minimal" }, body: { profile_id: activeProfile.id, content_id: contentId, content_title: item.name || "", list_name: listName } });
+        return true;
+      } catch (err) { console.warn("No se pudo actualizar la lista", err); return false; }
+    }
   };
 
   const profileAvatarCollections = {
@@ -293,6 +329,8 @@
           const authRes = await sbAuthFetch("token?grant_type=password", { email, password });
           const uid = authRes && authRes.user && authRes.user.id;
           if (!uid) throw new Error("No se pudo verificar el usuario.");
+          authAccessToken = authRes.access_token || "";
+          try { if (authAccessToken) localStorage.setItem(STORAGE_AUTH_TOKEN, authAccessToken); } catch (e) {}
           const accs = await sbFetch(`xuper_accounts?auth_user_id=eq.${uid}&select=*`);
           if (Array.isArray(accs) && accs[0]) {
             currentAccount = accs[0];
@@ -302,6 +340,18 @@
             } catch (e) {}
             profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
             if (profilesList[0]) applyProfileToAppState(profilesList[0]);
+          else if (currentAccount) {
+            const syncCode = (localStorage.getItem(STORAGE_SYNC_CODE) || "").toUpperCase();
+            if (syncCode) {
+              const linked = await sbFetch(`xuper_accounts?sync_code=eq.${encodeURIComponent(syncCode)}&select=id`);
+              if (linked && linked[0]) {
+                await sbFetch(`xuper_accounts?id=eq.${linked[0].id}`, { method: "PATCH", body: { auth_user_id: uid, email } });
+                currentAccount = Object.assign({}, currentAccount, linked[0], { auth_user_id: uid, email });
+                profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
+                if (profilesList[0]) applyProfileToAppState(profilesList[0]);
+              }
+            }
+          }
           } else if (currentAccount) {
             await sbFetch(`xuper_accounts?id=eq.${currentAccount.id}`, {
               method: "PATCH",
@@ -321,6 +371,8 @@
 
       modal.querySelector("#profiles-logout-btn").addEventListener("click", () => {
         try { localStorage.removeItem(STORAGE_AUTH_EMAIL); } catch (e) {}
+        try { localStorage.removeItem(STORAGE_AUTH_TOKEN); } catch (e) {}
+        authAccessToken = "";
         if (currentAccount) currentAccount.email = "";
         setAuthMsg("");
         refreshAuthUI();
