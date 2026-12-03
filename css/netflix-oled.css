@@ -3252,6 +3252,43 @@ body[data-section="featured"] #filter-bar {
   outline: none;
 }
 
+.profile-avatar-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  color: #a1a1aa;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.profile-avatar-options {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.profile-avatar-option {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 10px;
+  background: #181a24;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.profile-avatar-option.is-selected,
+.profile-avatar-option:hover,
+.profile-avatar-option:focus-visible {
+  border-color: #007aff;
+  box-shadow: 0 0 0 2px rgba(0,122,255,.22);
+  outline: none;
+}
+
 .profiles-modal-head .detail-nf-close {
   position: static;
 }

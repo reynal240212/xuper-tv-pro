@@ -176,6 +176,7 @@
   function openProfilesModal() {
     let modal = document.getElementById("xuper-profiles-modal");
     if (!modal) {
+      let selectedAvatar = "🎬";
       modal = document.createElement("div");
       modal.id = "xuper-profiles-modal";
       modal.className = "modal-overlay hidden";
@@ -216,6 +217,12 @@
             <div class="profiles-add-row">
               <input type="text" id="profiles-new-name" maxlength="18" placeholder="Nuevo perfil (ej. Invitado)" />
               <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary">+ Crear Perfil</button>
+            </div>
+            <div class="profile-avatar-picker" aria-label="Elegir avatar">
+              <span>Avatar</span>
+              <div class="profile-avatar-options">
+                ${["🎬", "🍿", "🌟", "🦸", "🐉", "🧸"].map((avatar) => `<button type="button" class="profile-avatar-option ${avatar === selectedAvatar ? "is-selected" : ""}" data-avatar="${avatar}" aria-label="Avatar ${avatar}">${avatar}</button>`).join("")}
+              </div>
             </div>
           </div>
         </div>
@@ -344,6 +351,7 @@
               account_id: currentAccount.id,
               name,
               avatar_color: "#22c55e",
+              avatar_url: selectedAvatar,
               is_kids: /niñ|kid/i.test(name)
             }
           });
@@ -353,6 +361,12 @@
             renderProfilesGrid(modal);
           }
         } catch (e) {}
+      });
+      modal.querySelectorAll(".profile-avatar-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedAvatar = btn.dataset.avatar || "🎬";
+          modal.querySelectorAll(".profile-avatar-option").forEach((option) => option.classList.toggle("is-selected", option === btn));
+        });
       });
     }
     renderProfilesGrid(modal);
@@ -371,8 +385,9 @@
       card.type = "button";
       card.className = `profile-card-btn ${activeProfile && activeProfile.id === p.id ? "is-active" : ""}`;
       const initial = String(p.name || "U").trim().charAt(0).toUpperCase();
+      const avatar = p.avatar_url || initial;
       card.innerHTML = `
-        <div class="profile-avatar-box" style="background:${p.avatar_color || "#007aff"};">${initial}</div>
+        <div class="profile-avatar-box" style="background:${p.avatar_color || "#007aff"};">${escapeHtml(String(avatar))}</div>
         <span>${p.name}</span>
       `;
       card.addEventListener("click", () => {
