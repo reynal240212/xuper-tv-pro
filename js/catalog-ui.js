@@ -928,6 +928,30 @@
     loadLeagueTable(activeStandingsLeague);
   }
 
+  function dailyFeaturedRotation(items, limit = 10) {
+    if (!Array.isArray(items) || items.length <= limit) return items || [];
+
+    // Same order for the whole day, different order/selection on the next day.
+    // This avoids a different catalog on every reload while keeping the section fresh.
+    const now = new Date();
+    const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    const hash = (value) => {
+      let result = 2166136261;
+      for (let i = 0; i < value.length; i += 1) {
+        result ^= value.charCodeAt(i);
+        result = Math.imul(result, 16777619);
+      }
+      return result >>> 0;
+    };
+
+    const ranked = [...items].sort((a, b) => {
+      const aKey = hash(`${dayKey}:${a.id || a.name || ""}`);
+      const bKey = hash(`${dayKey}:${b.id || b.name || ""}`);
+      return aKey - bKey;
+    });
+    return ranked.slice(0, limit);
+  }
+
   function renderNetflixCarousels() {
     if (!dom.netflixRows) return;
     dom.netflixRows.innerHTML = "";
@@ -1022,12 +1046,13 @@
     }
 
     if (state.currentSection === "featured") {
-      const top10Items = state.allChannels
+      const top10Candidates = state.allChannels
         .filter((c) => c.isVod && c.isPortalVod && (c.poster || c.backdrop))
         .sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0))
-        .slice(0, 10);
+        .slice(0, 30);
+      const top10Items = dailyFeaturedRotation(top10Candidates, 10);
       if (top10Items.length >= 6) {
-        rows.push({ title: "Top 10 Hoy en Xuper", items: top10Items, isTop10: true });
+        rows.push({ title: "Destacados del día · Top 10", items: top10Items, isTop10: true });
       }
     }
 
@@ -1123,7 +1148,7 @@
         if (row.isTop10) {
           const rankEl = document.createElement("span");
           rankEl.className = "top10-rank";
-          rankEl.textContent = String(idx + 1);
+          rankEl.textContent = String(idx + 1).padStart(2, "0");
           card.prepend(rankEl);
         }
 
