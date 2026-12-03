@@ -121,7 +121,7 @@
       if (Array.isArray(found) && found[0]) {
         currentAccount = found[0];
         try { localStorage.setItem(STORAGE_SYNC_CODE, currentAccount.sync_code); } catch (e) {}
-        profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=created_at.asc&select=*`) || [];
+        profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
         return true;
       }
       if (forcedCode) return false;
@@ -304,7 +304,7 @@
               localStorage.setItem(STORAGE_SYNC_CODE, currentAccount.sync_code);
               localStorage.setItem(STORAGE_AUTH_EMAIL, email);
             } catch (e) {}
-            profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=created_at.asc&select=*`) || [];
+            profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
             if (profilesList[0]) applyProfileToAppState(profilesList[0]);
           } else if (currentAccount) {
             await sbFetch(`xuper_accounts?id=eq.${currentAccount.id}`, {
