@@ -584,6 +584,10 @@
     const extra = document.createElement("div");
     extra.className = "mobile-sidebar-extra";
     extra.innerHTML = `
+      <button type="button" class="side-item" data-mobile-action="search">
+        <span class="side-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+        <span class="side-label">Buscar</span>
+      </button>
       <button type="button" class="side-item" data-mobile-action="favorites">
         <span class="side-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
         <span class="side-label">Mi Lista</span>
@@ -598,7 +602,12 @@
       if (!btn) return;
       closeDrawer();
       const action = btn.getAttribute("data-mobile-action");
-      if (action === "favorites") {
+      if (action === "search") {
+        const searchBtn = document.getElementById("btn-search-toggle");
+        const searchInput = document.getElementById("search-input");
+        if (searchBtn) searchBtn.click();
+        if (searchInput) setTimeout(() => searchInput.focus(), 60);
+      } else if (action === "favorites") {
         const favBtn = document.querySelector('[data-action="go-favorites"]');
         if (favBtn) favBtn.click();
       } else if (action === "profiles") {

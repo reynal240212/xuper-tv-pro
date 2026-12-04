@@ -4183,3 +4183,10 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
     text-align: left !important;
   }
 }
+
+/* On small mobile (<= 640px), hide topbar-right completely; Search, Favorites, Profile live in sidebar */
+@media (max-width: 640px) {
+  .xuper-topbar .topbar-right {
+    display: none !important;
+  }
+}
