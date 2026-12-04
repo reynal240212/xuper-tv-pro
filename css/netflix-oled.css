@@ -4142,3 +4142,24 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
     gap: 4px !important;
   }
 }
+
+/* On small mobile (<= 640px), keep only Search + Avatar in topbar-right so Avatar never clips */
+@media (max-width: 640px) {
+  .xuper-topbar .topbar-right > [data-action="go-favorites"],
+  .xuper-topbar .topbar-right > .kids-mode-btn {
+    display: none !important;
+  }
+
+  .xuper-topbar .topbar-right {
+    gap: 6px !important;
+  }
+
+  .xuper-topbar .profile-switcher-btn {
+    display: inline-flex !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 2px !important;
+  }
+}
