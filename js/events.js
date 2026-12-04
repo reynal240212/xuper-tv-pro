@@ -585,11 +585,11 @@
     extra.className = "mobile-sidebar-extra";
     extra.innerHTML = `
       <button type="button" class="side-item" data-mobile-action="favorites">
-        <span class="side-icon">🔖</span>
+        <span class="side-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
         <span class="side-label">Mi Lista</span>
       </button>
       <button type="button" class="side-item" data-mobile-action="profiles">
-        <span class="side-icon">👤</span>
+        <span class="side-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
         <span class="side-label">Perfil y Cuenta</span>
       </button>
     `;

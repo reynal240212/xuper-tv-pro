@@ -4173,3 +4173,13 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
 .home-hero-content {
   padding-top: 108px !important;
 }
+
+@media (max-width: 960px) {
+  .xuper-topbar .xuper-sidebar .side-item {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+}
