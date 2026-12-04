@@ -4163,3 +4163,8 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
     padding: 2px !important;
   }
 }
+
+/* Ensure Top 10 rank #1 is never clipped on the left edge */
+.is-top10-track {
+  padding-left: 56px !important;
+}
