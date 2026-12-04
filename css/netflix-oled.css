@@ -3913,3 +3913,25 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
     padding: 0 !important;
   }
 }
+
+/* Apply navbar flex-shrink and max-width at all viewport sizes (not just <=760px) */
+.xuper-topbar {
+  max-width: calc(100vw - 20px) !important;
+  box-sizing: border-box !important;
+}
+
+.xuper-topbar .xuper-sidebar {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+
+.xuper-topbar .xuper-sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+.xuper-topbar .topbar-right {
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
