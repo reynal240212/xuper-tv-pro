@@ -271,35 +271,41 @@
             <button type="button" id="profiles-close-btn" class="detail-nf-close" aria-label="Cerrar">✕</button>
           </div>
           <div id="profiles-grid" class="profiles-grid"></div>
-          <button type="button" id="profiles-guest-btn" class="profiles-guest-btn">Continuar sin iniciar sesión</button>
           <div class="profiles-sync-panel" id="profiles-sync-panel">
-            <div class="profiles-sync-code-box">
-              <span>Código para vincular tu TV o Celular:</span>
-              <strong id="profiles-sync-code-val">------</strong>
+            <div class="profiles-tabs" role="tablist" aria-label="Opciones de perfiles">
+              <button type="button" class="profiles-tab is-active" id="profiles-tab-account" role="tab" aria-selected="true" aria-controls="profiles-pane-account">Cuenta y Vinculación</button>
+              <button type="button" class="profiles-tab" id="profiles-tab-quick" role="tab" aria-selected="false" aria-controls="profiles-pane-quick">Opciones rápidas</button>
             </div>
-            <div id="profiles-auth-status" class="profiles-auth-status hidden">
-              <span>Cuenta: <strong id="profiles-auth-email-label"></strong></span>
-              <button type="button" id="profiles-logout-btn" class="player-btn player-btn-danger" style="padding:4px 10px;font-size:0.78rem;">Cerrar sesión</button>
-            </div>
-            <div id="profiles-auth-form" class="profiles-auth-form">
-              <input type="email" id="profiles-auth-email" placeholder="Correo electrónico" autocomplete="email" />
-              <input type="password" id="profiles-auth-pass" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="current-password" />
-              <div class="profiles-auth-btns">
-                <button type="button" id="profiles-login-btn" class="player-btn player-btn-orange">Iniciar sesión</button>
+            <section class="profiles-tab-pane is-active" id="profiles-pane-account" role="tabpanel" aria-labelledby="profiles-tab-account">
+              <div class="profiles-sync-code-box">
+                <span><small>Código para vincular tu TV o celular</small><strong id="profiles-sync-code-val">------</strong></span>
+                <button type="button" id="profiles-copy-code" class="profiles-copy-code" aria-label="Copiar código de vinculación" title="Copiar código">⧉</button>
               </div>
-              <div id="profiles-auth-msg" class="profiles-auth-msg"></div>
-            </div>
-            <div class="profiles-link-row">
-              <input type="text" id="profiles-link-input" maxlength="6" placeholder="Código de otro dispositivo (ej. XUP482)" />
-              <button type="button" id="profiles-link-btn" class="player-btn player-btn-orange">Vincular</button>
-            </div>
-            <div class="profiles-quick-links" aria-label="Más opciones">
-              <button type="button" id="profiles-open-explore" class="profiles-quick-link">Explorar catálogo</button>
-              <button type="button" id="profiles-open-history" class="profiles-quick-link">Historial</button>
-              <button type="button" id="profiles-open-m3u" class="profiles-quick-link">Importar lista M3U</button>
-            </div>
-            <div class="profiles-add-row">
-              <input type="text" id="profiles-new-name" maxlength="18" placeholder="Nuevo perfil (ej. Invitado)" />
+              <div id="profiles-auth-status" class="profiles-auth-status hidden">
+                <span>Cuenta: <strong id="profiles-auth-email-label"></strong></span>
+                <button type="button" id="profiles-logout-btn" class="player-btn player-btn-danger" style="padding:4px 10px;font-size:0.78rem;">Cerrar sesión</button>
+              </div>
+              <div id="profiles-auth-form" class="profiles-auth-form">
+                <input type="email" id="profiles-auth-email" placeholder="Correo electrónico" autocomplete="email" />
+                <input type="password" id="profiles-auth-pass" placeholder="Contraseña" autocomplete="current-password" />
+                <button type="button" id="profiles-login-btn" class="player-btn player-btn-orange">Iniciar sesión</button>
+                <div id="profiles-auth-msg" class="profiles-auth-msg" role="status" aria-live="polite"></div>
+              </div>
+              <button type="button" id="profiles-guest-btn" class="profiles-guest-btn">Continuar sin iniciar sesión</button>
+            </section>
+            <section class="profiles-tab-pane" id="profiles-pane-quick" role="tabpanel" aria-labelledby="profiles-tab-quick" hidden>
+              <div class="profiles-link-row">
+                <input type="text" id="profiles-link-input" maxlength="6" placeholder="Código de otro dispositivo" />
+                <button type="button" id="profiles-link-btn" class="player-btn player-btn-orange">Vincular</button>
+              </div>
+              <div class="profiles-quick-links" aria-label="Más opciones">
+                <button type="button" id="profiles-open-explore" class="profiles-quick-link"><span aria-hidden="true">⌕</span>Explorar catálogo</button>
+                <button type="button" id="profiles-open-history" class="profiles-quick-link"><span aria-hidden="true">◷</span>Historial</button>
+                <button type="button" id="profiles-open-m3u" class="profiles-quick-link"><span aria-hidden="true">＋</span>Importar lista M3U</button>
+              </div>
+            </section>
+            <div class="profiles-add-row" hidden>
+              <input type="text" id="profiles-new-name" maxlength="18" placeholder="Nombre del perfil" />
               <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary">Elegir avatar</button>
             </div>
           </div>
@@ -324,8 +330,34 @@
       modal.querySelector("#profiles-guest-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
       });
+      const activateProfilesTab = (tabName) => {
+        const accountActive = tabName === "account";
+        modal.querySelector("#profiles-tab-account").classList.toggle("is-active", accountActive);
+        modal.querySelector("#profiles-tab-account").setAttribute("aria-selected", String(accountActive));
+        modal.querySelector("#profiles-tab-quick").classList.toggle("is-active", !accountActive);
+        modal.querySelector("#profiles-tab-quick").setAttribute("aria-selected", String(!accountActive));
+        modal.querySelector("#profiles-pane-account").classList.toggle("is-active", accountActive);
+        modal.querySelector("#profiles-pane-account").hidden = !accountActive;
+        modal.querySelector("#profiles-pane-quick").classList.toggle("is-active", !accountActive);
+        modal.querySelector("#profiles-pane-quick").hidden = accountActive;
+      };
+      modal.querySelector("#profiles-tab-account").addEventListener("click", () => activateProfilesTab("account"));
+      modal.querySelector("#profiles-tab-quick").addEventListener("click", () => activateProfilesTab("quick"));
+      modal.querySelector("#profiles-copy-code").addEventListener("click", async (event) => {
+        const code = modal.querySelector("#profiles-sync-code-val").textContent.trim();
+        if (!code || code === "------") return;
+        const button = event.currentTarget;
+        try {
+          await navigator.clipboard.writeText(code);
+          button.textContent = "✓";
+          button.setAttribute("aria-label", "Código copiado");
+          setTimeout(() => { button.textContent = "⧉"; button.setAttribute("aria-label", "Copiar código de vinculación"); }, 1400);
+        } catch (err) {
+          setAuthMsg("No se pudo copiar el código en este navegador.", true);
+        }
+      });
       modal.querySelector("#profiles-grid").addEventListener("click", (event) => {
-        if (event.target.closest(".profile-card-btn")) modal.classList.add("hidden");
+        if (event.target.closest(".profile-card-btn:not(.profile-card-new)")) modal.classList.add("hidden");
       });
 
       const setAuthMsg = (txt, isErr = false) => {
@@ -502,6 +534,7 @@
             try { localStorage.setItem(`${STORAGE_KEYS.MY_LIST}:${profile.id}`, JSON.stringify(state.myList || [])); } catch (e) {}
             applyProfileToAppState(profile);
             if (inp) inp.value = "";
+            modal.querySelector(".profiles-add-row").hidden = true;
             modal.querySelector("#profile-avatar-picker").classList.add("hidden");
             modal.querySelector("#profiles-sync-panel").classList.remove("hidden");
             modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
@@ -549,7 +582,7 @@
       card.type = "button";
       card.className = `profile-card-btn ${activeProfile && activeProfile.id === p.id ? "is-active" : ""}`;
       const initial = String(p.name || "U").trim().charAt(0).toUpperCase();
-      const avatar = profileAvatarGraphic(p.avatar_url);
+      const avatar = profileAvatarGraphic(p.avatar_url || (p.is_kids || /niñ|kid/i.test(p.name || "") ? "avatar-2" : "avatar-0"));
       card.innerHTML = `
         <div class="profile-avatar-box">${avatar}</div>
         <span>${p.name}</span>
@@ -563,6 +596,18 @@
       });
       grid.appendChild(card);
     });
+    const newProfile = document.createElement("button");
+    newProfile.type = "button";
+    newProfile.id = "profiles-new-profile-btn";
+    newProfile.className = "profile-card-btn profile-card-new";
+    newProfile.innerHTML = '<span class="profile-avatar-box" aria-hidden="true">+</span><span>Nuevo perfil</span>';
+    newProfile.addEventListener("click", () => {
+      const row = modal.querySelector(".profiles-add-row");
+      row.hidden = false;
+      newProfile.hidden = true;
+      modal.querySelector("#profiles-new-name").focus();
+    });
+    grid.appendChild(newProfile);
   }
 
   function injectProfileButton() {

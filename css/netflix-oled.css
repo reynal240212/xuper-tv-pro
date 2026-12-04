@@ -3388,6 +3388,55 @@ body[data-section="featured"] #filter-bar {
   .osd-back-button { width:40px;height:40px; }
 }
 
+/* Profile picker: circular profiles, account tabs and clear quick actions. */
+#xuper-profiles-modal .profiles-modal-box { width:min(620px,94vw);padding:clamp(18px,3vw,28px);background:radial-gradient(ellipse at 50% 0%,rgba(45,89,190,.16),transparent 48%),#11131d;border:1px solid rgba(208,220,255,.14);border-radius:20px; }
+#xuper-profiles-modal .profiles-grid { justify-content:flex-start;gap:20px 22px;margin:4px 0 22px; }
+#xuper-profiles-modal .profile-card-btn { min-width:88px;padding:0;background:transparent;color:#adb6c8; }
+#xuper-profiles-modal .profile-avatar-box { width:82px;height:82px;border-radius:50%;background:#1b2030;border:2px solid rgba(255,255,255,.13);transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease; }
+#xuper-profiles-modal .profile-avatar-box img { width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%; }
+#xuper-profiles-modal .profile-card-btn.is-active .profile-avatar-box { border-color:#4b91ff;box-shadow:0 0 0 3px rgba(62,132,255,.22),0 0 22px rgba(52,123,255,.42); }
+#xuper-profiles-modal .profile-card-btn:hover .profile-avatar-box,
+#xuper-profiles-modal .profile-card-btn:focus-visible .profile-avatar-box { border-color:#71aaff; }
+#xuper-profiles-modal .profile-card-new .profile-avatar-box { border:2px dashed rgba(152,174,215,.48);color:#aab9d6;font-size:2rem;font-weight:400; }
+#xuper-profiles-modal .profile-card-new:hover .profile-avatar-box { background:rgba(55,112,225,.15);border-color:#5d9dff; }
+#xuper-profiles-modal .profiles-sync-panel { display:block;border-top:1px solid rgba(255,255,255,.1);padding-top:16px; }
+#xuper-profiles-modal .profiles-tabs { display:flex;gap:5px;padding:4px;margin-bottom:16px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(6,9,16,.5); }
+#xuper-profiles-modal .profiles-tab { flex:1;min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:#9ba5b8;font-family:inherit;font-size:.86rem;font-weight:700;line-height:1.2;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s; }
+#xuper-profiles-modal .profiles-tab.is-active { color:#fff;background:#202943;box-shadow:inset 0 0 0 1px rgba(92,145,255,.32); }
+#xuper-profiles-modal .profiles-tab-pane { display:flex;flex-direction:column;gap:12px; }
+#xuper-profiles-modal .profiles-tab-pane[hidden] { display:none !important; }
+#xuper-profiles-modal .profiles-sync-code-box { min-height:62px;padding:9px 12px 9px 15px;border:1px solid rgba(103,143,226,.17);background:#191d2a;color:#aab3c4; }
+#xuper-profiles-modal .profiles-sync-code-box > span { display:flex;flex-direction:column;gap:3px; }
+#xuper-profiles-modal .profiles-sync-code-box small { font-size:.78rem;color:#9ca7bb; }
+#xuper-profiles-modal .profiles-sync-code-box strong { color:#80b5ff;font-size:1.15rem;letter-spacing:.2em; }
+#xuper-profiles-modal .profiles-copy-code { width:38px;height:38px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#252b3c;color:#e8f1ff;font-size:1.25rem;cursor:pointer; }
+#xuper-profiles-modal .profiles-copy-code:hover { border-color:#5899ff;background:#263b63; }
+#xuper-profiles-modal .profiles-auth-form { gap:10px; }
+#xuper-profiles-modal .profiles-auth-form input,
+#xuper-profiles-modal .profiles-link-row input,
+#xuper-profiles-modal .profiles-add-row input { min-height:46px;padding:11px 14px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:rgba(5,7,12,.58);color:#f5f7fb;font-family:inherit;font-size:.92rem;font-weight:500; }
+#xuper-profiles-modal .profiles-auth-form input:focus,
+#xuper-profiles-modal .profiles-link-row input:focus,
+#xuper-profiles-modal .profiles-add-row input:focus { outline:none;border-color:#4b91ff;box-shadow:0 0 0 3px rgba(57,120,255,.16); }
+#xuper-profiles-modal #profiles-login-btn { min-height:46px;border-radius:11px;font-weight:800; }
+#xuper-profiles-modal .profiles-guest-btn { width:auto;min-height:34px;align-self:center;margin:0;padding:4px 10px;border:0;background:transparent;color:#9ca7bb;font-weight:600;text-decoration:underline;text-underline-offset:3px; }
+#xuper-profiles-modal .profiles-guest-btn:hover { color:#fff;background:transparent;border:0; }
+#xuper-profiles-modal .profiles-quick-links { display:flex;flex-wrap:wrap;gap:9px; }
+#xuper-profiles-modal .profiles-quick-link { display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:8px 13px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:#1c2030;color:#dce3ef;font-weight:700;cursor:pointer;transition:background .18s,border-color .18s,transform .18s; }
+#xuper-profiles-modal .profiles-quick-link span { color:#8db8ff;font-size:1.15rem;line-height:1; }
+#xuper-profiles-modal .profiles-quick-link:hover,
+#xuper-profiles-modal .profiles-quick-link:focus-visible { border-color:rgba(90,153,255,.55);background:#263451;transform:translateY(-1px);outline:none; }
+#xuper-profiles-modal .profiles-link-row { align-items:center; }
+#xuper-profiles-modal .profiles-link-row .player-btn { min-height:44px;border-radius:10px; }
+#xuper-profiles-modal .profiles-add-row[hidden] { display:none !important; }
+@media(max-width:540px) {
+  #xuper-profiles-modal .profiles-grid { justify-content:center;gap:16px; }
+  #xuper-profiles-modal .profile-avatar-box { width:70px;height:70px; }
+  #xuper-profiles-modal .profiles-tab { padding-inline:6px;font-size:.76rem; }
+  #xuper-profiles-modal .profiles-quick-links { display:grid;grid-template-columns:1fr; }
+  #xuper-profiles-modal .profiles-quick-link { justify-content:flex-start; }
+}
+
 .detail-nf-hero-content { padding-bottom: 24px !important; }
 .detail-nf-actions { gap: 10px !important; }
 .detail-nf-circle-btn { width: 44px !important;height: 44px !important;border-radius: 50% !important;background:rgba(255,255,255,.12) !important;color:#fff !important;border:1px solid rgba(255,255,255,.24) !important; }
