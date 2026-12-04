@@ -3935,3 +3935,23 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
   flex: 0 0 auto !important;
   width: auto !important;
 }
+
+/* Clean dark glass style for search toggle button */
+.xuper-topbar .search-icon-toggle {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 999px !important;
+  color: #ffffff !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0 !important;
+}
+
+.xuper-topbar .search-icon-toggle:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
