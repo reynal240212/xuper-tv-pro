@@ -580,6 +580,35 @@
     }
   });
 
+  if (!sidebar.querySelector(".mobile-sidebar-extra")) {
+    const extra = document.createElement("div");
+    extra.className = "mobile-sidebar-extra";
+    extra.innerHTML = `
+      <button type="button" class="side-item" data-mobile-action="favorites">
+        <span class="side-icon">🔖</span>
+        <span class="side-label">Mi Lista</span>
+      </button>
+      <button type="button" class="side-item" data-mobile-action="profiles">
+        <span class="side-icon">👤</span>
+        <span class="side-label">Perfil y Cuenta</span>
+      </button>
+    `;
+    extra.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mobile-action]");
+      if (!btn) return;
+      closeDrawer();
+      const action = btn.getAttribute("data-mobile-action");
+      if (action === "favorites") {
+        const favBtn = document.querySelector('[data-action="go-favorites"]');
+        if (favBtn) favBtn.click();
+      } else if (action === "profiles") {
+        const profBtn = document.getElementById("btn-profile-switcher");
+        if (profBtn) profBtn.click();
+      }
+    });
+    sidebar.appendChild(extra);
+  }
+
   document.addEventListener("click", (e) => {
     if (shell.classList.contains("is-mobile-nav-open") && !sidebar.contains(e.target) && e.target !== toggleBtn) {
       closeDrawer();

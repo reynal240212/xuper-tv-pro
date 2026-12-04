@@ -4066,3 +4066,18 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
     padding-top: 84px !important;
   }
 }
+
+.mobile-sidebar-extra {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .mobile-sidebar-extra {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+}
