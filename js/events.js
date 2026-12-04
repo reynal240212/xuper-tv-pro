@@ -555,3 +555,34 @@
     initApp();
   }
 
+
+// Mobile sidebar drawer toggle
+(function initMobileSidebarDrawer() {
+  const shell = document.querySelector(".xuper-shell");
+  const toggleBtn = document.getElementById("mobile-menu-toggle");
+  const sidebar = document.querySelector(".xuper-topbar .xuper-sidebar");
+  if (!shell || !toggleBtn || !sidebar) return;
+
+  function closeDrawer() {
+    shell.classList.remove("is-mobile-nav-open");
+    toggleBtn.setAttribute("aria-expanded", "false");
+  }
+
+  toggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = shell.classList.toggle("is-mobile-nav-open");
+    toggleBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  });
+
+  sidebar.addEventListener("click", (e) => {
+    if (e.target.closest(".side-item")) {
+      closeDrawer();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (shell.classList.contains("is-mobile-nav-open") && !sidebar.contains(e.target) && e.target !== toggleBtn) {
+      closeDrawer();
+    }
+  });
+})();
