@@ -4081,3 +4081,13 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
     border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 }
+
+@media (max-width: 960px) {
+  .xuper-shell .xuper-topbar .xuper-sidebar {
+    top: 72px !important;
+    height: calc(100dvh - 72px) !important;
+    padding: 16px 14px 24px !important;
+    background: #0b0e16 !important;
+    background-color: #0b0e16 !important;
+  }
+}
