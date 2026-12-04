@@ -3878,3 +3878,38 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
   .xuper-topbar { border-radius:15px !important;background:rgba(11,15,25,.92) !important;backdrop-filter:blur(20px) saturate(1.25); }
   .xuper-topbar .xuper-sidebar .side-item.active-section::after { left:7px;right:7px; }
 }
+
+/* Mobile Responsive Fixes (max-width: 760px) */
+@media (max-width: 760px) {
+  .xuper-topbar {
+    max-width: calc(100vw - 12px) !important;
+    box-sizing: border-box !important;
+  }
+
+  .xuper-topbar .xuper-sidebar {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+
+  .xuper-topbar .xuper-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .xuper-topbar .topbar-right {
+    flex: 0 0 auto !important;
+    width: auto !important;
+  }
+
+  .filter-bar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  .home-hero-dots button {
+    min-height: 8px !important;
+    height: 8px !important;
+    padding: 0 !important;
+  }
+}
