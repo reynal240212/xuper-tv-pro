@@ -4168,3 +4168,8 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
 .is-top10-track {
   padding-left: 56px !important;
 }
+
+/* Ensure hero title/badges sit cleanly below the fixed top navbar */
+.home-hero-content {
+  padding-top: 108px !important;
+}
