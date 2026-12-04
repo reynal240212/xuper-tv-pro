@@ -254,6 +254,15 @@
   }
 
   function openProfilesModal() {
+    const restoreModalFocus = () => requestAnimationFrame(() => {
+      const gridItems = getZoneElements("grid");
+      if (gridItems.length) setFocus("grid", Math.min(state.focusIndex.grid || 0, gridItems.length - 1));
+      else {
+        const sidebarItems = getZoneElements("sidebar");
+        if (sidebarItems.length) setFocus("sidebar", Math.min(state.focusIndex.sidebar || 0, sidebarItems.length - 1));
+        else setFocus("header", 0);
+      }
+    });
     let modal = document.getElementById("xuper-profiles-modal");
     if (!modal) {
       let selectedAvatar = "avatar-0";
@@ -268,67 +277,72 @@
               <h2>¿Quién está viendo ahora?</h2>
               <p class="profiles-modal-intro">Elige un perfil para personalizar recomendaciones y continuar donde lo dejaste.</p>
             </div>
-            <button type="button" id="profiles-close-btn" class="detail-nf-close" aria-label="Cerrar">✕</button>
+            <button type="button" id="profiles-close-btn" class="detail-nf-close focusable" data-zone="modal" aria-label="Cerrar">✕</button>
           </div>
           <div id="profiles-grid" class="profiles-grid"></div>
           <div class="profiles-sync-panel" id="profiles-sync-panel">
             <div class="profiles-tabs" role="tablist" aria-label="Opciones de perfiles">
-              <button type="button" class="profiles-tab is-active" id="profiles-tab-account" role="tab" aria-selected="true" aria-controls="profiles-pane-account">Cuenta y Vinculación</button>
-              <button type="button" class="profiles-tab" id="profiles-tab-quick" role="tab" aria-selected="false" aria-controls="profiles-pane-quick">Opciones rápidas</button>
+              <button type="button" class="profiles-tab is-active focusable" data-zone="modal" id="profiles-tab-account" role="tab" aria-selected="true" aria-controls="profiles-pane-account">Cuenta y Vinculación</button>
+              <button type="button" class="profiles-tab focusable" data-zone="modal" id="profiles-tab-quick" role="tab" aria-selected="false" aria-controls="profiles-pane-quick">Opciones rápidas</button>
             </div>
             <section class="profiles-tab-pane is-active" id="profiles-pane-account" role="tabpanel" aria-labelledby="profiles-tab-account">
               <div class="profiles-sync-code-box">
                 <span><small>Código para vincular tu TV o celular</small><strong id="profiles-sync-code-val">------</strong></span>
-                <button type="button" id="profiles-copy-code" class="profiles-copy-code" aria-label="Copiar código de vinculación" title="Copiar código">⧉</button>
+                <button type="button" id="profiles-copy-code" class="profiles-copy-code focusable" data-zone="modal" aria-label="Copiar código de vinculación" title="Copiar código">⧉</button>
               </div>
               <div id="profiles-auth-status" class="profiles-auth-status hidden">
                 <span>Cuenta: <strong id="profiles-auth-email-label"></strong></span>
-                <button type="button" id="profiles-logout-btn" class="player-btn player-btn-danger" style="padding:4px 10px;font-size:0.78rem;">Cerrar sesión</button>
+                <button type="button" id="profiles-logout-btn" class="player-btn player-btn-danger focusable" data-zone="modal" style="padding:4px 10px;font-size:0.78rem;">Cerrar sesión</button>
               </div>
               <div id="profiles-auth-form" class="profiles-auth-form">
-                <input type="email" id="profiles-auth-email" placeholder="Correo electrónico" autocomplete="email" />
-                <input type="password" id="profiles-auth-pass" placeholder="Contraseña" autocomplete="current-password" />
-                <button type="button" id="profiles-login-btn" class="player-btn player-btn-orange">Iniciar sesión</button>
+                <input type="email" id="profiles-auth-email" class="focusable" data-zone="modal" placeholder="Correo electrónico" autocomplete="email" />
+                <input type="password" id="profiles-auth-pass" class="focusable" data-zone="modal" placeholder="Contraseña" autocomplete="current-password" />
+                <button type="button" id="profiles-login-btn" class="player-btn player-btn-orange focusable" data-zone="modal">Iniciar sesión</button>
                 <div id="profiles-auth-msg" class="profiles-auth-msg" role="status" aria-live="polite"></div>
               </div>
-              <button type="button" id="profiles-guest-btn" class="profiles-guest-btn">Continuar sin iniciar sesión</button>
+              <button type="button" id="profiles-guest-btn" class="profiles-guest-btn focusable" data-zone="modal">Continuar sin iniciar sesión</button>
             </section>
             <section class="profiles-tab-pane" id="profiles-pane-quick" role="tabpanel" aria-labelledby="profiles-tab-quick" hidden>
               <div class="profiles-link-row">
-                <input type="text" id="profiles-link-input" maxlength="6" placeholder="Código de otro dispositivo" />
-                <button type="button" id="profiles-link-btn" class="player-btn player-btn-orange">Vincular</button>
+                <input type="text" id="profiles-link-input" class="focusable" data-zone="modal" maxlength="6" placeholder="Código de otro dispositivo" />
+                <button type="button" id="profiles-link-btn" class="player-btn player-btn-orange focusable" data-zone="modal">Vincular</button>
               </div>
               <div class="profiles-quick-links" aria-label="Más opciones">
-                <button type="button" id="profiles-open-explore" class="profiles-quick-link"><span aria-hidden="true">⌕</span>Explorar catálogo</button>
-                <button type="button" id="profiles-open-history" class="profiles-quick-link"><span aria-hidden="true">◷</span>Historial</button>
-                <button type="button" id="profiles-open-m3u" class="profiles-quick-link"><span aria-hidden="true">＋</span>Importar lista M3U</button>
+                <button type="button" id="profiles-open-explore" class="profiles-quick-link focusable" data-zone="modal"><span aria-hidden="true">⌕</span>Explorar catálogo</button>
+                <button type="button" id="profiles-open-history" class="profiles-quick-link focusable" data-zone="modal"><span aria-hidden="true">◷</span>Historial</button>
+                <button type="button" id="profiles-open-m3u" class="profiles-quick-link focusable" data-zone="modal"><span aria-hidden="true">＋</span>Importar lista M3U</button>
               </div>
             </section>
             <div class="profiles-add-row" hidden>
-              <input type="text" id="profiles-new-name" maxlength="18" placeholder="Nombre del perfil" />
-              <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary">Elegir avatar</button>
+              <input type="text" id="profiles-new-name" class="focusable" data-zone="modal" maxlength="18" placeholder="Nombre del perfil" />
+              <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary focusable" data-zone="modal">Elegir avatar</button>
             </div>
           </div>
           <section class="profile-avatar-picker hidden" id="profile-avatar-picker" aria-label="Elegir avatar">
-              <div class="profile-avatar-picker-head"><button type="button" class="profile-avatar-back" id="profile-avatar-back" aria-label="Volver">‹</button><h3>Elige un avatar</h3><span></span></div>
+              <div class="profile-avatar-picker-head"><button type="button" class="profile-avatar-back focusable" data-zone="modal" id="profile-avatar-back" aria-label="Volver">‹</button><h3>Elige un avatar</h3><span></span></div>
               <div id="profile-avatar-feedback" class="profile-avatar-feedback" role="status" aria-live="polite"></div>
               ${Object.entries(profileAvatarCollections).map(([collection, names], groupIndex) => `<section class="profile-avatar-collection"><h4>${collection}</h4><div class="profile-avatar-options">${names.map((name, localIndex) => {
                 const i = Object.keys(profileAvatarCollections).slice(0, groupIndex).reduce((n, key) => n + profileAvatarCollections[key].length, 0) + localIndex;
-                return `<button type="button" class="profile-avatar-option ${i === 0 ? "is-selected" : ""}" data-avatar="avatar-${i}" aria-label="${name}" title="${name}" aria-pressed="${i === 0}">${profileAvatarGraphic(`avatar-${i}`)}</button>`;
+                return `<button type="button" class="profile-avatar-option focusable ${i === 0 ? "is-selected" : ""}" data-zone="modal" data-avatar="avatar-${i}" aria-label="${name}" title="${name}" aria-pressed="${i === 0}">${profileAvatarGraphic(`avatar-${i}`)}</button>`;
               }).join("")}</div></section>`).join("")}
-              <button type="button" id="profile-avatar-confirm" class="player-btn player-btn-orange">Usar este avatar y crear perfil</button>
+              <button type="button" id="profile-avatar-confirm" class="player-btn player-btn-orange focusable" data-zone="modal">Usar este avatar y crear perfil</button>
           </section>
         </div>
       `;
       document.body.appendChild(modal);
       modal.addEventListener("click", (e) => {
-        if (e.target === modal) modal.classList.add("hidden");
+        if (e.target === modal) {
+          modal.classList.add("hidden");
+          restoreModalFocus();
+        }
       });
       modal.querySelector("#profiles-close-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
+        restoreModalFocus();
       });
       modal.querySelector("#profiles-guest-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
+        restoreModalFocus();
       });
       const activateProfilesTab = (tabName) => {
         const accountActive = tabName === "account";
@@ -449,10 +463,12 @@
       modal.querySelector("#profiles-open-explore").addEventListener("click", () => {
         modal.classList.add("hidden");
         if (typeof selectSection === "function") selectSection("explore");
+        requestAnimationFrame(() => setFocus("grid", 0));
       });
       modal.querySelector("#profiles-open-history").addEventListener("click", () => {
         modal.classList.add("hidden");
         if (typeof selectSection === "function") selectSection("history");
+        requestAnimationFrame(() => setFocus("grid", 0));
       });
       modal.querySelector("#profiles-open-m3u").addEventListener("click", () => {
         modal.classList.add("hidden");
@@ -481,12 +497,17 @@
         modal.querySelector("#profile-avatar-picker").classList.remove("hidden");
         modal.querySelector("#profiles-sync-panel").classList.add("hidden");
         modal.querySelector(".profiles-modal-box").classList.add("is-choosing-avatar");
-        modal.querySelector(".profile-avatar-option")?.focus();
+        const avatarOptions = getZoneElements("modal");
+        const firstAvatar = modal.querySelector(".profile-avatar-option");
+        if (firstAvatar) setFocus("modal", avatarOptions.indexOf(firstAvatar));
       });
       modal.querySelector("#profile-avatar-back").addEventListener("click", () => {
         modal.querySelector("#profile-avatar-picker").classList.add("hidden");
         modal.querySelector("#profiles-sync-panel").classList.remove("hidden");
         modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
+        const addButton = modal.querySelector("#profiles-add-btn");
+        const modalItems = getZoneElements("modal");
+        if (addButton && modalItems.includes(addButton)) setFocus("modal", modalItems.indexOf(addButton));
       });
       modal.querySelector("#profile-avatar-confirm").addEventListener("click", async () => {
         const inp = modal.querySelector("#profiles-new-name");
@@ -539,6 +560,11 @@
             modal.querySelector("#profiles-sync-panel").classList.remove("hidden");
             modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
             renderProfilesGrid(modal);
+            requestAnimationFrame(() => {
+              const cards = getZoneElements("modal");
+              const activeCard = modal.querySelector(".profile-card-btn.is-active");
+              if (activeCard && cards.includes(activeCard)) setFocus("modal", cards.indexOf(activeCard));
+            });
             const authMsg = modal.querySelector("#profiles-auth-msg");
             if (authMsg) { authMsg.textContent = `Perfil «${profile.name}» creado y seleccionado.`; authMsg.style.color = "#34d399"; }
           } else {
@@ -567,6 +593,8 @@
     }
     renderProfilesGrid(modal);
     modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => setFocus("modal", 0));
   }
   window.openXuperProfilesModal = openProfilesModal;
 
@@ -580,7 +608,8 @@
     profilesList.forEach((p) => {
       const card = document.createElement("button");
       card.type = "button";
-      card.className = `profile-card-btn ${activeProfile && activeProfile.id === p.id ? "is-active" : ""}`;
+      card.className = `profile-card-btn focusable ${activeProfile && activeProfile.id === p.id ? "is-active" : ""}`;
+      card.dataset.zone = "modal";
       const initial = String(p.name || "U").trim().charAt(0).toUpperCase();
       const avatar = profileAvatarGraphic(p.avatar_url || (p.is_kids || /niñ|kid/i.test(p.name || "") ? "avatar-2" : "avatar-0"));
       card.innerHTML = `
@@ -590,6 +619,11 @@
       card.addEventListener("click", () => {
         applyProfileToAppState(p);
         modal.classList.add("hidden");
+        requestAnimationFrame(() => {
+          const gridItems = getZoneElements("grid");
+          if (gridItems.length) setFocus("grid", Math.min(state.focusIndex.grid || 0, gridItems.length - 1));
+          else setFocus("header", 0);
+        });
         if (p.is_kids && typeof selectSection === "function") {
           selectSection("kids");
         }
@@ -599,13 +633,16 @@
     const newProfile = document.createElement("button");
     newProfile.type = "button";
     newProfile.id = "profiles-new-profile-btn";
-    newProfile.className = "profile-card-btn profile-card-new";
+    newProfile.className = "profile-card-btn profile-card-new focusable";
+    newProfile.dataset.zone = "modal";
     newProfile.innerHTML = '<span class="profile-avatar-box" aria-hidden="true">+</span><span>Nuevo perfil</span>';
     newProfile.addEventListener("click", () => {
       const row = modal.querySelector(".profiles-add-row");
       row.hidden = false;
       newProfile.hidden = true;
-      modal.querySelector("#profiles-new-name").focus();
+      const nameInput = modal.querySelector("#profiles-new-name");
+      const modalItems = getZoneElements("modal");
+      if (nameInput && modalItems.includes(nameInput)) setFocus("modal", modalItems.indexOf(nameInput));
     });
     grid.appendChild(newProfile);
   }

@@ -166,10 +166,47 @@
   function closeM3uModal() {
     dom.m3uModal.classList.add("hidden");
     dom.m3uModal.setAttribute("aria-hidden", "true");
-    setFocus("header", 6);
+    const headerItems = getZoneElements("header");
+    const m3uIndex = headerItems.findIndex((el) => el.dataset.action === "open-m3u-modal");
+    setFocus("header", m3uIndex >= 0 ? m3uIndex : 0);
   }
 
   function handleModalKey({ isLeft, isRight, isUp, isDown, isEnter }) {
+    const profilesModal = document.getElementById("xuper-profiles-modal");
+    if (profilesModal && !profilesModal.classList.contains("hidden")) {
+      const items = getZoneElements("modal");
+      if (!items.length) return;
+      let idx = items.indexOf(document.activeElement);
+      if (idx < 0) idx = Math.max(0, Math.min(state.focusIndex.modal, items.length - 1));
+      const current = items[idx];
+      if (isEnter) {
+        current?.click();
+        return;
+      }
+      const direction = isLeft ? "left" : isRight ? "right" : isUp ? "up" : isDown ? "down" : "";
+      if (!direction || !current) return;
+      const origin = current.getBoundingClientRect();
+      const ox = origin.left + origin.width / 2;
+      const oy = origin.top + origin.height / 2;
+      let bestIndex = -1;
+      let bestScore = Infinity;
+      items.forEach((candidate, candidateIndex) => {
+        if (candidateIndex === idx) return;
+        const rect = candidate.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = cx - ox;
+        const dy = cy - oy;
+        const primary = direction === "left" ? -dx : direction === "right" ? dx : direction === "up" ? -dy : dy;
+        if (primary <= 3) return;
+        const secondary = direction === "left" || direction === "right" ? Math.abs(dy) : Math.abs(dx);
+        const score = primary + secondary * 1.8;
+        if (score < bestScore) { bestScore = score; bestIndex = candidateIndex; }
+      });
+      if (bestIndex >= 0) setFocus("modal", bestIndex);
+      return;
+    }
+
     const items = getZoneElements("modal");
     let idx = state.focusIndex.modal;
 
@@ -214,6 +251,20 @@
   }
 
   function handleBackButton() {
+    const profilesModal = document.getElementById("xuper-profiles-modal");
+    if (profilesModal && !profilesModal.classList.contains("hidden")) {
+      const avatarPicker = profilesModal.querySelector("#profile-avatar-picker");
+      if (avatarPicker && !avatarPicker.classList.contains("hidden")) profilesModal.querySelector("#profile-avatar-back")?.click();
+      else profilesModal.querySelector("#profiles-close-btn")?.click();
+      return;
+    }
+    const shell = document.getElementById("app-container");
+    if (shell?.classList.contains("is-mobile-nav-open")) {
+      document.getElementById("mobile-menu-toggle")?.click();
+      const menuIndex = getZoneElements("header").findIndex((el) => el.dataset.action === "toggle-mobile-menu");
+      if (menuIndex >= 0) setFocus("header", menuIndex);
+      return;
+    }
     if (state.activeZone === "detail") {
       closeDetailModal();
       return;
@@ -572,6 +623,8 @@
     e.stopPropagation();
     const isOpen = shell.classList.toggle("is-mobile-nav-open");
     toggleBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    toggleBtn.setAttribute("aria-label", isOpen ? "Cerrar menú" : "Abrir menú");
+    if (isOpen) requestAnimationFrame(() => setFocus("sidebar", 0));
   });
 
   sidebar.addEventListener("click", (e) => {
@@ -584,15 +637,15 @@
     const extra = document.createElement("div");
     extra.className = "mobile-sidebar-extra";
     extra.innerHTML = `
-      <button type="button" class="side-item" data-mobile-action="search">
+      <button type="button" class="side-item focusable" data-zone="sidebar" data-index="9" data-mobile-action="search">
         <span class="side-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
         <span class="side-label">Buscar</span>
       </button>
-      <button type="button" class="side-item" data-mobile-action="favorites">
+      <button type="button" class="side-item focusable" data-zone="sidebar" data-index="10" data-mobile-action="favorites">
         <span class="side-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
         <span class="side-label">Mi Lista</span>
       </button>
-      <button type="button" class="side-item" data-mobile-action="profiles">
+      <button type="button" class="side-item focusable" data-zone="sidebar" data-index="11" data-mobile-action="profiles">
         <span class="side-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
         <span class="side-label">Perfil y Cuenta</span>
       </button>
@@ -608,8 +661,9 @@
         if (searchBtn) searchBtn.click();
         if (searchInput) setTimeout(() => searchInput.focus(), 60);
       } else if (action === "favorites") {
-        const favBtn = document.querySelector('[data-action="go-favorites"]');
-        if (favBtn) favBtn.click();
+        const listBtn = document.querySelector('[data-action="go-my-list"], [data-action="go-favorites"]');
+        if (listBtn) listBtn.click();
+        else if (typeof selectSection === "function") selectSection("myList");
       } else if (action === "profiles") {
         const profBtn = document.getElementById("btn-profile-switcher");
         if (profBtn) profBtn.click();

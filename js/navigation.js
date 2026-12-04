@@ -4,7 +4,13 @@
   // 7. NAVEGACIÓN ESPACIAL D-PAD (CONTROL REMOTO Y TECLADO)
   // =========================================================================
   function getZoneElements(zoneName) {
-    return Array.from(document.querySelectorAll(`.focusable[data-zone="${zoneName}"]`));
+    const shell = document.getElementById("app-container");
+    if (zoneName === "sidebar" && window.matchMedia("(max-width: 960px)").matches && !shell?.classList.contains("is-mobile-nav-open")) return [];
+    return Array.from(document.querySelectorAll(`.focusable[data-zone="${zoneName}"]`)).filter((el) => {
+      if (el.disabled || el.closest(".hidden, [hidden], [aria-hidden='true']")) return false;
+      const style = window.getComputedStyle(el);
+      return style.display !== "none" && style.visibility !== "hidden" && el.getClientRects().length > 0;
+    });
   }
 
   function setFocus(zoneName, index) {
@@ -20,7 +26,7 @@
     const target = elements[clampedIndex];
     if (target) {
       target.classList.add("tv-focused");
-      target.focus({ preventScroll: true });
+      try { target.focus({ preventScroll: true }); } catch (err) { target.focus(); }
 
       if (zoneName === "grid" || zoneName === "sidebar" || zoneName === "filters") {
         const inlineMode = target.classList.contains("netflix-card") ? "center" : "nearest";
@@ -30,7 +36,18 @@
   }
 
   document.addEventListener("backbutton", (e) => {
-    if (!dom.playerOverlay.classList.contains("hidden")) {
+    const profilesModal = document.getElementById("xuper-profiles-modal");
+    if (profilesModal && !profilesModal.classList.contains("hidden")) {
+      e.preventDefault();
+      const avatarPicker = profilesModal.querySelector("#profile-avatar-picker");
+      if (avatarPicker && !avatarPicker.classList.contains("hidden")) profilesModal.querySelector("#profile-avatar-back")?.click();
+      else profilesModal.querySelector("#profiles-close-btn")?.click();
+    } else if (document.getElementById("app-container")?.classList.contains("is-mobile-nav-open")) {
+      e.preventDefault();
+      document.getElementById("mobile-menu-toggle")?.click();
+      const menuIndex = getZoneElements("header").findIndex((el) => el.dataset.action === "toggle-mobile-menu");
+      if (menuIndex >= 0) setFocus("header", menuIndex);
+    } else if (!dom.playerOverlay.classList.contains("hidden")) {
       e.preventDefault();
       closePlayer();
     } else if (!dom.detailModal.classList.contains("hidden")) {
@@ -61,33 +78,40 @@
     window.addEventListener("keydown", (event) => {
       const key = event.key;
       const code = event.keyCode || event.which;
+      const isLeft = key === "ArrowLeft" || key === "DPAD_LEFT" || key === "Left" || code === 21 || code === 37;
+      const isUp = key === "ArrowUp" || key === "DPAD_UP" || key === "Up" || code === 19 || code === 38;
+      const isRight = key === "ArrowRight" || key === "DPAD_RIGHT" || key === "Right" || code === 22 || code === 39;
+      const isDown = key === "ArrowDown" || key === "DPAD_DOWN" || key === "Down" || code === 20 || code === 40;
+      const isEnter = key === "Enter" || key === "Select" || key === "DPAD_CENTER" || key === " " || code === 23 || code === 66 || code === 13;
+      const isBack = key === "Escape" || key === "Backspace" || key === "BrowserBack" || key === "GoBack" || key === "Back" || code === 4 || code === 8 || code === 27 || code === 111 || code === 461 || code === 10009;
 
       const activeEl = document.activeElement;
       const activeTag = activeEl ? activeEl.tagName : "";
+      const profilesModal = document.getElementById("xuper-profiles-modal");
       const isTypingInSearch = activeEl === dom.searchInput;
       const isTypingInModal = state.activeZone === "modal" && (activeTag === "INPUT" || activeTag === "TEXTAREA");
 
       if (isTypingInSearch) {
-        if (key === "ArrowDown" || code === 40) {
+        if (isDown) {
           event.preventDefault();
           if (state.filteredChannels.length > 0) setFocus("grid", 0);
           return;
         }
-        if (key === "ArrowLeft" || code === 37) {
+        if (isLeft) {
           if (dom.searchInput.selectionStart === 0) {
             event.preventDefault();
             setFocus("header", 2);
             return;
           }
         }
-        if (key === "ArrowRight" || code === 39) {
+        if (isRight) {
           if (dom.searchInput.selectionStart === dom.searchInput.value.length) {
             event.preventDefault();
             setFocus("header", 4);
             return;
           }
         }
-        if (key === "Escape" || code === 27 || code === 461) {
+        if (isBack) {
           event.preventDefault();
           clearSearchInput();
           if (state.filteredChannels.length > 0) setFocus("grid", 0);
@@ -97,15 +121,23 @@
       }
 
       if (isTypingInModal) {
-        if (key === "Escape" || code === 27 || code === 461) {
+        if (isBack) {
           event.preventDefault();
-          closeM3uModal();
+          if (profilesModal && !profilesModal.classList.contains("hidden")) {
+            profilesModal.querySelector("#profiles-close-btn")?.click();
+          } else {
+            closeM3uModal();
+          }
           return;
         }
-        if (key === "ArrowUp" || code === 38 || key === "ArrowDown" || code === 40) {
+        if (isUp || isDown) {
           event.preventDefault();
-          const isUpKey = key === "ArrowUp" || code === 38;
-          handleModalKey({ isLeft: false, isRight: false, isUp: isUpKey, isDown: !isUpKey, isEnter: false });
+          handleModalKey({ isLeft: false, isRight: false, isUp, isDown, isEnter: false });
+          return;
+        }
+        if (isEnter && profilesModal && !profilesModal.classList.contains("hidden")) {
+          event.preventDefault();
+          handleModalKey({ isLeft: false, isRight: false, isUp: false, isDown: false, isEnter: true });
           return;
         }
         return;
@@ -117,21 +149,6 @@
         return;
       }
 
-      const isLeft = key === "ArrowLeft" || code === 37;
-      const isUp = key === "ArrowUp" || code === 38;
-      const isRight = key === "ArrowRight" || code === 39;
-      const isDown = key === "ArrowDown" || code === 40;
-      const isEnter = key === "Enter" || code === 13;
-      const isBack =
-        key === "Escape" ||
-        key === "Backspace" ||
-        key === "BrowserBack" ||
-        key === "GoBack" ||
-        code === 27 ||
-        code === 8 ||
-        code === 461 ||
-        code === 10009;
-
       const isPageNext = key === "PageDown" || key === "ChannelDown" || code === 34 || code === 428;
       const isPagePrev = key === "PageUp" || key === "ChannelUp" || code === 33 || code === 427;
       const isFavoriteShortcut = key === "f" || key === "F" || key === "ColorF0Red" || code === 403;
@@ -139,6 +156,32 @@
 
       if (isLeft || isRight || isUp || isDown || isEnter || isBack || isPageNext || isPagePrev || isFavoriteShortcut || isFitShortcut) {
         event.preventDefault();
+      }
+
+      const shell = document.getElementById("app-container");
+      if (isBack && shell?.classList.contains("is-mobile-nav-open")) {
+        document.getElementById("mobile-menu-toggle")?.click();
+        const menuIndex = getZoneElements("header").findIndex((el) => el.dataset.action === "toggle-mobile-menu");
+        if (menuIndex >= 0) setFocus("header", menuIndex);
+        return;
+      }
+      if (isBack && profilesModal && !profilesModal.classList.contains("hidden")) {
+        const avatarPicker = profilesModal.querySelector("#profile-avatar-picker");
+        if (avatarPicker && !avatarPicker.classList.contains("hidden")) profilesModal.querySelector("#profile-avatar-back")?.click();
+        else profilesModal.querySelector("#profiles-close-btn")?.click();
+        return;
+      }
+      if (!state.activeZone || getZoneElements(state.activeZone).length === 0) {
+        const activeTarget = document.activeElement?.closest?.(".focusable[data-zone]");
+        const activeZone = activeTarget?.dataset.zone;
+        const activeItems = activeZone ? getZoneElements(activeZone) : [];
+        if (activeTarget && activeItems.includes(activeTarget)) setFocus(activeZone, activeItems.indexOf(activeTarget));
+        else if (profilesModal && !profilesModal.classList.contains("hidden")) setFocus("modal", 0);
+        else if (shell?.classList.contains("is-mobile-nav-open")) setFocus("sidebar", 0);
+        else if (!dom.playerOverlay.classList.contains("hidden")) setFocus("player", 0);
+        else if (!dom.detailModal.classList.contains("hidden")) setFocus("detail", 0);
+        else if (state.filteredChannels.length > 0) setFocus("grid", Math.max(0, state.focusIndex.grid));
+        else setFocus("header", 0);
       }
 
       if (isEnter && state.numpadBuffer.length > 0) {
@@ -171,7 +214,7 @@
           handleHeaderNavigation({ isLeft, isRight, isDown, isEnter });
           break;
         case "sidebar":
-          handleSidebarNavigation({ isUp, isDown, isRight, isEnter });
+          handleSidebarNavigation({ isLeft, isUp, isDown, isRight, isEnter });
           break;
         case "filters":
           handleFiltersNavigation({ isLeft, isRight, isUp, isDown, isEnter });
@@ -207,6 +250,12 @@
     } else if (isRight && idx < items.length - 1) {
       setFocus("header", idx + 1);
     } else if (isDown) {
+      const focused = items[idx];
+      if (focused && focused.dataset.action === "toggle-mobile-menu") {
+        focused.click();
+        setFocus("sidebar", 0);
+        return;
+      }
       const filterItems = getZoneElements("filters");
       if (filterItems.length > 0) {
         setFocus("filters", 0);
@@ -223,7 +272,10 @@
   }
 
   function executeHeaderAction(action) {
-    if (action === "reset-home") {
+    if (action === "toggle-mobile-menu") {
+      const btn = document.getElementById("mobile-menu-toggle");
+      if (btn) btn.click();
+    } else if (action === "reset-home") {
       clearSearchInput(false);
       state.activeGenre = "ALL";
       state.sortBy = "default";
@@ -257,15 +309,22 @@
     }
   }
 
-  function handleSidebarNavigation({ isUp, isDown, isRight, isEnter }) {
+  function handleSidebarNavigation({ isLeft, isUp, isDown, isRight, isEnter }) {
     const items = getZoneElements("sidebar");
     let idx = state.focusIndex.sidebar;
+    const shell = document.getElementById("app-container");
+    const drawerOpen = Boolean(shell?.classList.contains("is-mobile-nav-open"));
+
+    if (!items.length) {
+      if (isUp || isDown || isLeft || isRight) setFocus("header", 0);
+      return;
+    }
 
     if (isUp) {
       if (idx > 0) {
         setFocus("sidebar", idx - 1);
         const targetSection = items[idx - 1].dataset.section;
-        if (targetSection) selectSection(targetSection);
+        if (targetSection && !drawerOpen) selectSection(targetSection);
       } else {
         setFocus("header", 0);
       }
@@ -273,9 +332,14 @@
       if (idx < items.length - 1) {
         setFocus("sidebar", idx + 1);
         const targetSection = items[idx + 1].dataset.section;
-        if (targetSection) selectSection(targetSection);
+        if (targetSection && !drawerOpen) selectSection(targetSection);
       }
+    } else if (isLeft && drawerOpen) {
+      document.getElementById("mobile-menu-toggle")?.click();
+      const menuIndex = getZoneElements("header").findIndex((el) => el.dataset.action === "toggle-mobile-menu");
+      if (menuIndex >= 0) setFocus("header", menuIndex);
     } else if (isRight) {
+      if (drawerOpen) document.getElementById("mobile-menu-toggle")?.click();
       if (state.currentSection === "tv" && !state.searchQuery && getZoneElements("live").length > 0) {
         setFocus("live", state.currentLivePanelIdx || 0);
       } else if (state.filteredChannels.length > 0) {
@@ -285,8 +349,13 @@
       }
     } else if (isEnter) {
       const btn = items[idx];
+      if (btn?.dataset.mobileAction) {
+        btn.click();
+        return;
+      }
       if (btn && btn.dataset.section) {
         selectSection(btn.dataset.section);
+        if (drawerOpen) document.getElementById("mobile-menu-toggle")?.click();
         if (btn.dataset.section === "tv" && getZoneElements("live").length > 0) {
           setFocus("live", 0);
         } else if (state.filteredChannels.length > 0) {

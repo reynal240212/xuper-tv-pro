@@ -3335,6 +3335,25 @@ body[data-section="featured"] #filter-bar {
 .xuper-card.tv-focused,
 .netflix-card.tv-focused,
 .focusable:focus-visible { outline-color: var(--xuper-cyan) !important; }
+
+/* High-visibility focus ring for Android TV / remote control navigation. */
+.tv-focused,
+.focusable:focus-visible {
+  outline: 3px solid #71c7ff !important;
+  outline-offset: 3px;
+  border-color: #f3f8ff !important;
+  box-shadow: 0 0 0 5px rgba(54, 137, 255, .34), 0 0 24px rgba(54, 162, 255, .62) !important;
+  z-index: 12;
+}
+.xuper-card.tv-focused,
+.netflix-card.tv-focused {
+  transform: scale(1.045) translateY(-3px) !important;
+}
+.side-item.tv-focused,
+.mobile-menu-toggle.tv-focused {
+  background: #203d68 !important;
+  color: #fff !important;
+}
 .netflix-row-title::before { background: linear-gradient(180deg,var(--xuper-cyan),var(--xuper-magenta)); }
 .profile-avatar-option.is-selected { outline-color: var(--xuper-cyan); box-shadow: 0 0 20px rgba(69,231,255,.22); }
 .profile-avatar-option img { display:block; width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:center; }
