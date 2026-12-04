@@ -3955,3 +3955,33 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
 .xuper-topbar .search-icon-toggle:hover {
   background: rgba(255, 255, 255, 0.16) !important;
 }
+
+/* On tablet/mobile (<= 960px), put nav tabs on a clean second row so all tabs remain visible */
+@media (max-width: 960px) {
+  .xuper-topbar {
+    flex-wrap: wrap !important;
+    gap: 6px 10px !important;
+    padding: 8px 12px !important;
+  }
+
+  .xuper-topbar .topbar-left {
+    order: 1;
+  }
+
+  .xuper-topbar .topbar-right {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .xuper-topbar .xuper-sidebar {
+    order: 3;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    justify-content: flex-start;
+    padding-top: 2px;
+  }
+
+  .xuper-content {
+    padding-top: 126px !important;
+  }
+}
