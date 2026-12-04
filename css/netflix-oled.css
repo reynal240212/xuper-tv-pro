@@ -3788,3 +3788,20 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
   .player-overlay .osd-group .player-icon-btn .ui-svg { width: 20px !important; height: 20px !important; }
   .player-overlay .osd-volume-control { display: none; }
 }
+
+/* Keep navbar fixed in place and prevent overlap with section headers */
+.xuper-shell.is-nav-hidden .xuper-topbar {
+  transform: translateX(-50%) !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.xuper-content {
+  padding-top: 90px !important;
+}
+
+@media (max-width: 760px) {
+  .xuper-content {
+    padding-top: 76px !important;
+  }
+}
