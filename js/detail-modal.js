@@ -672,11 +672,19 @@
         startNativePlayback(streamUrl);
       }
     } catch (err) {
+      const detail = String(err && err.message ? err.message : '');
+      const regionBlocked = /portal100024|no está disponible en tu región|bloqueo por país|所在区域|黑名单/i.test(detail);
       showPlayerError(
-        "No se pudo abrir este título VOD",
-        "La fuente de este título no está disponible en este momento. Prueba con otro título o inténtalo de nuevo.",
-        `Detalle: ${err && err.message ? err.message : "Error de conexión con /api/service"}`
+        regionBlocked ? "Fuente no disponible desde esta región" : "No se pudo abrir este título VOD",
+        regionBlocked
+          ? "El proveedor rechazó la activación desde la región del servidor. El perfil de Xuper y el proxy CORS no pueden cambiar esa disponibilidad. Usa una fuente autorizada disponible para tu región."
+          : "La fuente de este título no está disponible en este momento. Prueba con otro título o inténtalo de nuevo.",
+        regionBlocked ? "" : `Detalle: ${detail || "Error de conexión con /api/service"}`
       );
+      const proxyRetry = document.querySelector('#player-error [data-action="retry-with-proxy"]');
+      const nextSignal = document.querySelector('#player-error [data-action="next-channel-error"]');
+      if (proxyRetry) proxyRetry.hidden = regionBlocked;
+      if (nextSignal) nextSignal.hidden = regionBlocked;
     }
   }
 

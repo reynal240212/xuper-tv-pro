@@ -622,6 +622,9 @@
     destroyHlsInstance();
     dom.video.pause();
 
+    dom.playerError.querySelectorAll('.error-actions [data-action]').forEach((button) => {
+      button.hidden = false;
+    });
     dom.errorTitle.textContent = title;
     dom.errorMessage.textContent = message;
     dom.errorTechnical.textContent = technicalDetail || "";
