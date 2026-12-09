@@ -120,7 +120,11 @@
     const avatarEl = btn.querySelector(".profile-btn-avatar");
     if (activeProfile) {
       if (nameEl) nameEl.textContent = activeProfile.name;
-      if (avatarEl) avatarEl.innerHTML = profileAvatarGraphic(activeProfile.avatar_url);
+      if (avatarEl) {
+        avatarEl.innerHTML = profileAvatarGraphic(activeProfile.avatar_url);
+        const avatarImage = avatarEl.querySelector("img");
+        if (avatarImage) avatarImage.loading = "eager";
+      }
     } else {
       if (nameEl) nameEl.textContent = "Perfiles";
       if (avatarEl) avatarEl.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;

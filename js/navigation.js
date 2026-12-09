@@ -5,7 +5,8 @@
   // =========================================================================
   function getZoneElements(zoneName) {
     const shell = document.getElementById("app-container");
-    if (zoneName === "sidebar" && window.matchMedia("(max-width: 960px)").matches && !shell?.classList.contains("is-mobile-nav-open")) return [];
+    const phoneBottomNav = window.matchMedia("(max-width: 640px)").matches;
+    if (zoneName === "sidebar" && !phoneBottomNav && window.matchMedia("(max-width: 960px)").matches && !shell?.classList.contains("is-mobile-nav-open")) return [];
     return Array.from(document.querySelectorAll(`.focusable[data-zone="${zoneName}"]`)).filter((el) => {
       if (el.disabled || el.closest(".hidden, [hidden], [aria-hidden='true']")) return false;
       const style = window.getComputedStyle(el);
