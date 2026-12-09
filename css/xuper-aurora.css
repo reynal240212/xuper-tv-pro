@@ -379,3 +379,30 @@ html, body {
   #app-container .xuper-sidebar .side-item.active-section { box-shadow:inset 0 -2px 0 var(--aurora-cyan) !important; }
   #app-container .xuper-sidebar .side-item:focus-visible, #app-container .xuper-sidebar .side-item.tv-focused { outline:2px solid var(--aurora-cyan) !important; outline-offset:1px !important; }
 }
+
+/* Desktop and TV navigation should read as full menu buttons, never clipped
+   icon labels. The mobile bottom dock keeps its compact touch layout above. */
+@media (min-width:761px) {
+  .xuper-body { margin-left:166px !important; }
+  #app-container .xuper-sidebar {
+    left:12px !important; width:150px !important; min-width:150px !important;
+    padding:12px 9px !important; gap:7px !important; align-items:stretch !important;
+    overflow-x:hidden !important; overflow-y:auto !important;
+    background:linear-gradient(180deg,rgba(17,25,41,.97),rgba(10,15,26,.97)) !important;
+    border:1px solid rgba(173,195,232,.12) !important; border-radius:20px !important;
+  }
+  #app-container .xuper-sidebar .side-item {
+    display:flex !important; flex:0 0 48px !important; width:100% !important; min-width:0 !important;
+    min-height:48px !important; height:48px !important; align-self:stretch !important;
+    flex-direction:row !important; justify-content:flex-start !important; align-items:center !important;
+    gap:11px !important; padding:0 12px !important; border:1px solid transparent !important;
+    border-radius:13px !important; text-align:left !important; overflow:visible !important;
+  }
+  #app-container .xuper-sidebar .side-item .side-icon { display:inline-flex !important; flex:0 0 20px !important; width:20px !important; height:20px !important; margin:0 !important; align-items:center !important; justify-content:center !important; }
+  #app-container .xuper-sidebar .side-item .side-icon svg { display:block !important; width:19px !important; height:19px !important; }
+  #app-container .xuper-sidebar .side-item .side-label { display:block !important; flex:1 1 auto !important; width:auto !important; max-width:none !important; min-width:0 !important; overflow:visible !important; white-space:nowrap !important; text-overflow:clip !important; text-align:left !important; font-size:12px !important; line-height:1.2 !important; font-weight:650 !important; }
+  #app-container .xuper-sidebar .side-item .side-count { display:none !important; }
+  #app-container .xuper-sidebar .side-item.active-section { color:#f4fbff !important; border-color:rgba(98,225,255,.23) !important; background:linear-gradient(100deg,rgba(61,140,218,.27),rgba(110,104,221,.13)) !important; box-shadow:inset 3px 0 0 #62e1ff,0 6px 18px rgba(38,102,185,.12) !important; }
+  #app-container .xuper-sidebar .side-item.active-section .side-icon { color:#62e1ff !important; }
+  #app-container .xuper-sidebar .side-item:hover, #app-container .xuper-sidebar .side-item.tv-focused, #app-container .xuper-sidebar .side-item:focus-visible { color:#fff !important; border-color:rgba(98,225,255,.52) !important; background:rgba(75,139,218,.2) !important; outline:2px solid rgba(98,225,255,.28) !important; outline-offset:1px !important; }
+}
