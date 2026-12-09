@@ -369,8 +369,11 @@
   }
 
   function buildInitialRichCatalog() {
+    // El snapshot VOD viene incluido antes que este módulo. Pintarlo al inicio
+    // evita mostrar solo canales mientras el servicio remoto se despierta.
+    const xuperVodSnapshot = extractBestFromXuperPortal();
     const xuperLiveChannels = extractAllLiveChannelsFromXuperExe();
-    return groupSeriesAndDeduplicateVod([...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels]);
+    return groupSeriesAndDeduplicateVod([...xuperVodSnapshot, ...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels]);
   }
 
   const PAGE_SIZE = 16;
