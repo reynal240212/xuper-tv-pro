@@ -611,7 +611,7 @@
 (function initMobileSidebarDrawer() {
   const shell = document.querySelector(".xuper-shell");
   const toggleBtn = document.getElementById("mobile-menu-toggle");
-  const sidebar = document.querySelector(".xuper-topbar .xuper-sidebar");
+  const sidebar = document.querySelector(".xuper-sidebar");
   if (!shell || !toggleBtn || !sidebar) return;
 
   function closeDrawer() {

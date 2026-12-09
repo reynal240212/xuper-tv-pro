@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/catalog-live.css?v=hero-light-1" />
   <link rel="stylesheet" href="css/modals-player.css?v=hero-light-1" />
   <link rel="stylesheet" href="css/netflix-oled.css?v=phone-ui-1" />
+  <link rel="stylesheet" href="css/xuper-aurora.css?v=1" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -568,10 +569,6 @@
 
   <script>
     (function () {
-      const header = document.querySelector(".xuper-topbar");
-      const menu = document.querySelector(".xuper-sidebar");
-      const actions = document.querySelector(".topbar-right");
-      if (header && menu && actions) header.insertBefore(menu, actions);
       document.querySelectorAll('.xuper-topbar .focusable[data-zone="header"]').forEach((el, index) => { el.dataset.index = String(index); });
       document.querySelectorAll('#player-osd .focusable[data-zone="player"]').forEach((el, index) => { el.dataset.index = String(index); });
       document.querySelectorAll('#detail-modal .focusable[data-zone="detail"]').forEach((el, index) => { el.dataset.index = String(index); });
