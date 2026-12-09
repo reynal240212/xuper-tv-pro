@@ -413,3 +413,37 @@ html, body {
   .xuper-body { padding-top:0 !important; }
   #app-container .xuper-sidebar { top:68px !important; }
 }
+
+/* Profile chooser: remove the oversized empty footer and keep each step
+   visually grouped, with comfortable controls for remote and touch. */
+#xuper-profiles-modal .profiles-modal-box {
+  width:min(570px,calc(100vw - 32px)) !important;
+  max-height:min(88dvh,760px) !important;
+  height:auto !important;
+  padding:clamp(17px,2.3vw,23px) !important;
+  border-radius:22px !important;
+  gap:0 !important;
+}
+#xuper-profiles-modal .profiles-modal-head { margin-bottom:12px !important; gap:12px !important; }
+#xuper-profiles-modal .profiles-modal-head h2 { margin:0 !important; font-size:clamp(1.2rem,2.4vw,1.45rem) !important; line-height:1.2 !important; }
+#xuper-profiles-modal .profiles-modal-intro { max-width:450px !important; margin-top:5px !important; font-size:.83rem !important; line-height:1.4 !important; }
+#xuper-profiles-modal .profiles-grid { gap:13px 18px !important; margin:2px 0 15px !important; }
+#xuper-profiles-modal .profile-avatar-box { width:76px !important; height:76px !important; }
+#xuper-profiles-modal .profile-card-btn { gap:5px !important; font-size:.82rem !important; }
+#xuper-profiles-modal .profiles-sync-panel { padding-top:13px !important; }
+#xuper-profiles-modal .profiles-tabs { margin-bottom:11px !important; }
+#xuper-profiles-modal .profiles-tab-pane { gap:9px !important; }
+#xuper-profiles-modal .profiles-sync-code-box { min-height:56px !important; }
+#xuper-profiles-modal .profiles-auth-form { gap:8px !important; }
+#xuper-profiles-modal .profiles-auth-form input,
+#xuper-profiles-modal .profiles-link-row input,
+#xuper-profiles-modal .profiles-add-row input { min-height:43px !important; padding:10px 13px !important; }
+#xuper-profiles-modal #profiles-login-btn { min-height:45px !important; }
+#xuper-profiles-modal .profiles-guest-btn { min-height:34px !important; margin:2px auto 0 !important; padding:3px 8px !important; }
+@media (max-width:600px) {
+  #xuper-profiles-modal .profiles-modal-box { width:calc(100vw - 24px) !important; max-height:calc(100dvh - 24px) !important; padding:16px !important; }
+  #xuper-profiles-modal .profiles-grid { justify-content:flex-start !important; gap:11px 14px !important; }
+  #xuper-profiles-modal .profile-avatar-box { width:68px !important; height:68px !important; }
+  #xuper-profiles-modal .profiles-modal-intro { max-width:calc(100% - 6px) !important; }
+  #xuper-profiles-modal .profiles-tab { min-height:42px !important; }
+}

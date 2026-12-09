@@ -65,22 +65,12 @@
   function getBaseListForSection(sectionId) {
     switch (sectionId) {
       case "featured": {
-        // Intercalar los mejores estrenos VOD de Xuper (Películas y Series) con canales top en vivo para que Destacados muestre ambos en primera fila
-        const vodFeatured = state.allChannels.filter((c) => c.isVod && c.featured);
-        const liveFeatured = state.allChannels.filter((c) => !c.isVod && c.featured);
-        const mixed = [];
-        // En el Hero Bento (2 primeras tarjetas): 1 canal top + 1 película estreno de Xuper
-        if (liveFeatured[0]) mixed.push(liveFeatured[0]);
-        if (vodFeatured[0]) mixed.push(vodFeatured[0]);
-        // En las 4 tarjetas medianas: 2 películas/series de Xuper + 2 canales top
-        if (vodFeatured[1]) mixed.push(vodFeatured[1]);
-        if (liveFeatured[1]) mixed.push(liveFeatured[1]);
-        if (vodFeatured[2]) mixed.push(vodFeatured[2]);
-        if (liveFeatured[2]) mixed.push(liveFeatured[2]);
-        const usedIds = new Set(mixed.map((m) => m.id));
-        const restVod = vodFeatured.filter((c) => !usedIds.has(c.id));
-        const restLive = liveFeatured.filter((c) => !usedIds.has(c.id));
-        return [...mixed, ...restVod, ...restLive];
+        // Inicio es el escaparate de películas y series. Los canales en vivo
+        // solo aparecen dentro de TV en Vivo y Deportes.
+        const vodItems = state.allChannels.filter((c) => c.isVod);
+        const featuredVod = vodItems.filter((c) => c.featured);
+        const remainingVod = vodItems.filter((c) => !c.featured);
+        return [...featuredVod, ...remainingVod];
       }
       case "tv":
         // Todos los canales de TV en Vivo (incluyendo infantiles, cine 24/7, deportes y abiertos)
@@ -484,10 +474,12 @@
 
     if (total === 0) {
       dom.channelGrid.classList.add("hidden");
-    if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
+      if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
       if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
       dom.emptyState.classList.remove("hidden");
       dom.pageInfoText.textContent = "0 resultados";
+      const heroEl = document.getElementById("home-hero");
+      if (heroEl) heroEl.classList.add("hidden");
       return;
     }
 
@@ -519,7 +511,7 @@
           if (scoreDiff !== 0) return scoreDiff;
           return String(a.name || "").localeCompare(String(b.name || ""));
         });
-        const heroItem = heroCandidates[0] || state.filteredChannels[0];
+        const heroItem = heroCandidates[0] || null;
         if (heroItem) {
           heroEl.style.backgroundImage = `url('${heroItem.backdrop || heroItem.poster || ""}')`;
           const kindEl = document.getElementById("hero-badge-kind");
@@ -1165,8 +1157,10 @@
       pushRow("Acción y Aventura", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Acción") || c.genres.includes("Aventura"))));
       pushRow("Cine Familiar e Infantil", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
       pushRow("Drama y Suspenso", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Drama") || c.genres.includes("Thriller") || c.genres.includes("Suspenso"))));
-      const sportsLive = state.allChannels.filter((c) => !c.isVod && /sport|deporte|espn|fox sports|tudn|tyc|bein|futbol|nba|ufc|f1|dazn|claro sports|win sports/i.test(`${c.name || ""} ${c.group || ""}`));
-      if (sportsLive.length > 0) pushRow("Deportes en Vivo", sportsLive);
+      if (state.currentSection === "sports") {
+        const sportsLive = state.allChannels.filter((c) => !c.isVod && /sport|deporte|espn|fox sports|tudn|tyc|bein|futbol|nba|ufc|f1|dazn|claro sports|win sports/i.test(`${c.name || ""} ${c.group || ""}`));
+        if (sportsLive.length > 0) pushRow("Deportes en Vivo", sportsLive);
+      }
     } else {
       if (state.currentSection === "series") {
         pushRow("K-Dramas y Doramas", all.filter((c) => {
@@ -1192,7 +1186,7 @@
       topGenres.forEach(([gName, items]) => pushRow(gName, items));
     }
 
-    if (rows.length < 3) {
+    if (rows.length < 3 && state.currentSection !== "featured") {
       const liveOnes = all.filter((c) => !c.isVod);
       if (liveOnes.length > 0) pushRow("Canales en Vivo", liveOnes);
     }
