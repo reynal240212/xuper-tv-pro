@@ -4422,3 +4422,35 @@ body[data-section="featured"] #home-hero:not(.hidden) { padding-top:0 !important
     display: grid !important;
   }
 }
+
+/* Player OSD & Error Action Buttons Polish */
+.player-overlay .osd-btn,
+.player-overlay .osd-back-button {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(12px);
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease !important;
+}
+
+.player-overlay .osd-btn:hover,
+.player-overlay .osd-btn:focus-visible,
+.player-overlay .osd-back-button:hover,
+.player-overlay .osd-back-button:focus-visible {
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  transform: scale(1.06);
+}
+
+.player-error .error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.player-error .error-actions button {
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+}
