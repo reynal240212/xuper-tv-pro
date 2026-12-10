@@ -13,42 +13,8 @@
     sports: "Deportes",
     explore: "Explorar Todo",
     history: "Historial",
-    favorites: "Mis Favoritos",
-    myList: "Mi Lista"
+    favorites: "Mis Favoritos"
   };
-
-  function toggleFavorite(channelId) {
-    if (channelId === undefined || channelId === null) return;
-    const id = String(channelId);
-    const index = state.favorites.indexOf(id);
-    if (index >= 0) state.favorites.splice(index, 1);
-    else state.favorites.push(id);
-    saveFavorites();
-    if (typeof window.syncProfileToCloud === "function") window.syncProfileToCloud();
-    filterAndRenderBento();
-    return state.favorites.includes(id);
-  }
-
-  function toggleMyList(channelId) {
-    if (channelId === undefined || channelId === null) return;
-    const id = String(channelId);
-    const index = state.myList.indexOf(id);
-    if (index >= 0) state.myList.splice(index, 1);
-    else state.myList.push(id);
-    try { localStorage.setItem(STORAGE_KEYS.MY_LIST, JSON.stringify(state.myList)); } catch (e) {}
-    if (window.xuperActiveProfileId) {
-      const profileId = window.xuperActiveProfileId();
-      if (profileId) {
-        try { localStorage.setItem(`${STORAGE_KEYS.MY_LIST}:${profileId}`, JSON.stringify(state.myList)); } catch (e) {}
-      }
-    }
-    const item = state.allChannels.find((entry) => String(entry.id) === id);
-    if (item && window.xuperCloud && window.xuperProfileIsAuthenticated && window.xuperProfileIsAuthenticated() && typeof window.xuperCloud.setWatchlistItem === "function") {
-      window.xuperCloud.setWatchlistItem(item, "Mi Lista", state.myList.includes(id));
-    }
-    if (state.currentSection === "myList") filterAndRenderBento();
-    return state.myList.includes(id);
-  }
 
   function classifyChannelSection(ch) {
     if (ch.section) return ch.section;
@@ -62,51 +28,43 @@
     return "tv";
   }
 
-  function isKidsSafeItem(item) {
-    return typeof isSafeForKids === "function" ? isSafeForKids(item) : true;
-  }
-
-  function isQualityFeatureCandidate(item) {
-    if (!item || !item.isVod) return false;
-    const hasArt = typeof hasRealArtwork === "function" ? hasRealArtwork(item) : Boolean(item.poster);
-    const playable = typeof hasPlayableSource === "function" ? hasPlayableSource(item) : true;
-    return hasArt && playable;
-  }
-
   function getBaseListForSection(sectionId) {
-    const kidsProfileOnly = Boolean(window.xuperIsKidsProfileActive && window.xuperIsKidsProfileActive());
-    const guardProfile = (list) => kidsProfileOnly ? list.filter(isKidsSafeItem) : list;
-
     switch (sectionId) {
       case "featured": {
-        // Inicio es el escaparate de películas y series. Los canales en vivo
-        // solo aparecen dentro de TV en Vivo y Deportes.
-        const vodItems = guardProfile(state.allChannels.filter((c) => c.isVod && (typeof hasPlayableSource !== "function" || hasPlayableSource(c))));
-        const featuredVod = vodItems.filter((c) => c.featured && isQualityFeatureCandidate(c));
-        const qualityRest = vodItems.filter((c) => !featuredVod.includes(c) && isQualityFeatureCandidate(c));
-        const fallbackRest = vodItems.filter((c) => !featuredVod.includes(c) && !qualityRest.includes(c));
-        return [...featuredVod, ...qualityRest, ...fallbackRest];
+        // Intercalar los mejores estrenos VOD de Xuper (Películas y Series) con canales top en vivo para que Destacados muestre ambos en primera fila
+        const vodFeatured = state.allChannels.filter((c) => c.isVod && c.featured);
+        const liveFeatured = state.allChannels.filter((c) => !c.isVod && c.featured);
+        const mixed = [];
+        // En el Hero Bento (2 primeras tarjetas): 1 canal top + 1 película estreno de Xuper
+        if (liveFeatured[0]) mixed.push(liveFeatured[0]);
+        if (vodFeatured[0]) mixed.push(vodFeatured[0]);
+        // En las 4 tarjetas medianas: 2 películas/series de Xuper + 2 canales top
+        if (vodFeatured[1]) mixed.push(vodFeatured[1]);
+        if (liveFeatured[1]) mixed.push(liveFeatured[1]);
+        if (vodFeatured[2]) mixed.push(vodFeatured[2]);
+        if (liveFeatured[2]) mixed.push(liveFeatured[2]);
+        const usedIds = new Set(mixed.map((m) => m.id));
+        const restVod = vodFeatured.filter((c) => !usedIds.has(c.id));
+        const restLive = liveFeatured.filter((c) => !usedIds.has(c.id));
+        return [...mixed, ...restVod, ...restLive];
       }
       case "tv":
         // Todos los canales de TV en Vivo (incluyendo infantiles, cine 24/7, deportes y abiertos)
-        return guardProfile(state.allChannels.filter((c) => !c.isVod));
+        return state.allChannels.filter((c) => !c.isVod);
       case "favorites":
-        return guardProfile(state.allChannels.filter((c) => state.favorites.includes(c.id)));
-      case "myList":
-        return guardProfile(state.allChannels.filter((c) => state.myList.includes(String(c.id))));
+        return state.allChannels.filter((c) => state.favorites.includes(c.id));
       case "history":
-        return guardProfile(state.historyIds
+        return state.historyIds
           .map((id) => state.allChannels.find((c) => c.id === id))
-          .filter(Boolean));
+          .filter(Boolean);
       case "explore":
-        return guardProfile([...state.allChannels]);
+        return [...state.allChannels];
       default: {
         // Las secciones de catálogo son exclusivamente VOD. Los canales 24/7
         // pertenecen a TV en Vivo y no deben contaminar Películas, Series,
         // Infantil ni Anime.
-        const secItems = guardProfile(state.allChannels.filter((c) => {
+        const secItems = state.allChannels.filter((c) => {
           if (["movies", "series", "kids", "anime"].includes(sectionId) && !c.isVod) return false;
-          if (sectionId === "kids" && !isKidsSafeItem(c)) return false;
           if (classifyChannelSection(c) === sectionId) return true;
           if (sectionId === "kids" && c.isVod && !c.isAnimeFlv) {
             const gs = Array.isArray(c.genres) ? c.genres : [];
@@ -114,19 +72,8 @@
             return gs.includes("Infantil") || gs.includes("Familiar") || gs.includes("Animación") || /kids|infantil|cartoon|familia/i.test(rowTxt);
           }
           return false;
-        }));
-        const hasRealArt = (c) => (typeof hasRealArtwork === "function" ? hasRealArtwork(c) : Boolean(c && c.poster));
-        const portalFirst = secItems.filter((c) => c.isPortalVod).sort((a, b) => {
-          const aHas = hasRealArt(a) ? 1 : 0;
-          const bHas = hasRealArt(b) ? 1 : 0;
-          if (bHas !== aHas) return bHas - aHas;
-          if (sectionId === "anime") {
-            const aFlv = a.isAnimeFlv ? 1 : 0;
-            const bFlv = b.isAnimeFlv ? 1 : 0;
-            if (bFlv !== aFlv) return bFlv - aFlv;
-          }
-          return 0;
         });
+        const portalFirst = secItems.filter((c) => c.isPortalVod);
         const channelsRest = secItems.filter((c) => !c.isPortalVod);
         return [...portalFirst, ...channelsRest];
       }
@@ -425,10 +372,9 @@
     }
 
     const isFav = state.favorites.includes(channel.id);
-    const fallbackBackdrop = CINEMA_BACKDROPS[globalIndex % CINEMA_BACKDROPS.length];
     const backdropUrl = isVerticalPoster
       ? channel.poster
-      : (channel.backdrop || channel.poster || fallbackBackdrop);
+      : (channel.backdrop || channel.poster || CINEMA_BACKDROPS[globalIndex % CINEMA_BACKDROPS.length]);
     const initials = channel.name.replace(/[^a-zA-Z0-9]/g, "").substring(0, 3).toUpperCase() || "TV";
     const bigTitle = channel.displayBig || channel.name.split("(")[0].trim();
 
@@ -465,7 +411,7 @@
     card.innerHTML = `
       <div class="card-backdrop">
         <span class="card-fallback-title">${escapeHtml(channel.name)}</span>
-        <img class="card-backdrop-img" src="${escapeHtml(backdropUrl)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${escapeHtml(fallbackBackdrop)}';" />
+        <img class="card-backdrop-img" src="${escapeHtml(backdropUrl)}" alt="" loading="lazy" onerror="this.remove();" />
       </div>
       ${centerLogoHtml}
       <div class="card-overlay">
@@ -502,12 +448,10 @@
 
     if (total === 0) {
       dom.channelGrid.classList.add("hidden");
-      if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
+    if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
       if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
       dom.emptyState.classList.remove("hidden");
       dom.pageInfoText.textContent = "0 resultados";
-      const heroEl = document.getElementById("home-hero");
-      if (heroEl) heroEl.classList.add("hidden");
       return;
     }
 
@@ -529,14 +473,7 @@
         state.currentSection !== "tv" &&
         total > 0;
       if (showHero) {
-        const heroPool = state.filteredChannels;
-        let heroCandidates = heroPool.filter((c) => isQualityFeatureCandidate(c));
-        if (heroCandidates.length === 0) {
-          heroCandidates = heroPool.filter((c) => c.isVod && (typeof hasPlayableSource !== "function" || hasPlayableSource(c)));
-        }
-        if (heroCandidates.length === 0) {
-          heroCandidates = heroPool.filter((c) => typeof hasPlayableSource !== "function" || hasPlayableSource(c));
-        }
+        const heroCandidates = state.filteredChannels.filter((c) => c.isVod && (c.poster || c.backdrop));
         // El orden del portal remoto puede cambiar entre recargas. Elegir por
         // prioridad/puntuación evita que el hero salte aleatoriamente.
         heroCandidates.sort((a, b) => {
@@ -546,76 +483,32 @@
           if (scoreDiff !== 0) return scoreDiff;
           return String(a.name || "").localeCompare(String(b.name || ""));
         });
-        const heroItem = heroCandidates[0] || null;
+        const heroItem = heroCandidates[0] || state.filteredChannels[0];
         if (heroItem) {
+          heroEl.style.backgroundImage = `url('${heroItem.backdrop || heroItem.poster || ""}')`;
           const kindEl = document.getElementById("hero-badge-kind");
           const scoreEl = document.getElementById("hero-badge-score");
           const titleEl = document.getElementById("hero-title");
           const synEl = document.getElementById("hero-synopsis");
           const btnWatch = document.getElementById("btn-hero-watch");
           const btnInfo = document.getElementById("btn-hero-info");
-          const btnList = document.getElementById("btn-hero-list");
-          const dots = document.getElementById("home-hero-dots");
-          const dotItems = heroCandidates.slice(0, 5);
-
-          const setHeroItem = (item, rawIndex) => {
-            if (!item) return;
-            const resolvedIndex = rawIndex >= 0 ? rawIndex : Math.max(0, state.filteredChannels.indexOf(item));
-            const bgUrl = item.backdrop || item.poster || CINEMA_BACKDROPS[0];
-            heroEl.style.backgroundImage = `url("${String(bgUrl).replace(/"/g, '\\"')}")`;
-            if (kindEl) kindEl.textContent = item.isVod ? (item.kind || "ESTRENO").toUpperCase() : "EN VIVO";
-            if (scoreEl) scoreEl.textContent = `${item.score ? `★ ${item.score}` : "DESTACADO"}${item.year ? ` • ${item.year}` : ""}`;
-            if (titleEl) titleEl.textContent = item.name || "";
-            if (synEl) synEl.textContent = item.synopsis || item.group || "Disponible en reproducción HD.";
-            if (btnWatch) {
-              btnWatch.onclick = (e) => {
-                if (e) e.stopPropagation();
-                state.detailItem = item;
-                state.detailGlobalIndex = resolvedIndex;
-                if (item.isPortalVod) playPortalVodItem(item);
-                else openPlayer(resolvedIndex);
-              };
-            }
-            if (btnInfo) {
-              btnInfo.onclick = (e) => {
-                if (e) e.stopPropagation();
-                state.detailItem = item;
-                state.detailGlobalIndex = resolvedIndex;
-                if (item.isPortalVod || item.isVod) openDetailModal(item, resolvedIndex);
-                else openPlayer(resolvedIndex);
-              };
-            }
-            if (btnList) {
-              const syncListBtn = (inList) => {
-                btnList.innerHTML = `<span class="ui-icon" aria-hidden="true">${inList ? "✓" : "+"}</span><span>${inList ? "En Mi Lista" : "Mi Lista"}</span>`;
-              };
-              syncListBtn(state.myList.includes(String(item.id)));
-              btnList.onclick = (e) => {
-                if (e) e.stopPropagation();
-                const added = toggleMyList(item.id);
-                syncListBtn(Boolean(added));
-              };
-            }
-            if (dots) {
-              dots.querySelectorAll("button").forEach((dot, dotIndex) => {
-                const isActive = dotItems[dotIndex] === item;
-                dot.setAttribute("aria-current", String(isActive));
-                dot.setAttribute("aria-pressed", String(isActive));
-                dot.classList.toggle("active", isActive);
-              });
-            }
-          };
-
-          if (dots) {
-            dots.innerHTML = dotItems.map((candidate, idx) => `<button type="button" aria-label="Destacado ${idx + 1}: ${escapeHtml(candidate.name || "Título")}" aria-current="${candidate.id === heroItem.id ? "true" : "false"}" aria-pressed="${candidate.id === heroItem.id ? "true" : "false"}" class="${candidate.id === heroItem.id ? "active" : ""}"></button>`).join("");
-            dots.querySelectorAll("button").forEach((dot, idx) => dot.addEventListener("click", (e) => {
-              if (e) e.stopPropagation();
-              const item = dotItems[idx];
-              if (item) setHeroItem(item, state.filteredChannels.indexOf(item));
-            }));
+          if (kindEl) kindEl.textContent = heroItem.isVod ? (heroItem.kind || "ESTRENO").toUpperCase() : "EN VIVO";
+          if (scoreEl) scoreEl.textContent = heroItem.score || "8.5";
+          if (titleEl) titleEl.textContent = heroItem.name;
+          if (synEl) synEl.textContent = heroItem.synopsis || heroItem.group || "Disponible en reproducción HD.";
+          const heroGlobalIdx = state.filteredChannels.indexOf(heroItem);
+          if (btnWatch) {
+            btnWatch.onclick = () => {
+              if (heroItem.isPortalVod) playPortalVodItem(heroItem);
+              else openPlayer(heroGlobalIdx);
+            };
           }
-
-          setHeroItem(heroItem, state.filteredChannels.indexOf(heroItem));
+          if (btnInfo) {
+            btnInfo.onclick = () => {
+              if (heroItem.isPortalVod) openDetailModal(heroItem, heroGlobalIdx);
+              else openPlayer(heroGlobalIdx);
+            };
+          }
           heroEl.classList.remove("hidden");
         } else {
           heroEl.classList.add("hidden");
@@ -1044,8 +937,7 @@
     // Same order for the whole day, different order/selection on the next day.
     // This avoids a different catalog on every reload while keeping the section fresh.
     const now = new Date();
-    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
-    const dayKey = `${parts.find((part) => part.type === "year")?.value || now.getFullYear()}-${parts.find((part) => part.type === "month")?.value || "01"}-${parts.find((part) => part.type === "day")?.value || "01"}`;
+    const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
     const hash = (value) => {
       let result = 2166136261;
       for (let i = 0; i < value.length; i += 1) {
@@ -1168,8 +1060,8 @@
           preferredGenres.set(genre, (preferredGenres.get(genre) || 0) + 1);
         });
       });
-      const recommendations = state.filteredChannels
-        .filter((c) => isQualityFeatureCandidate(c) && !preferenceIds.has(c.id))
+      const recommendations = state.allChannels
+        .filter((c) => c.isVod && (c.poster || c.backdrop) && !preferenceIds.has(c.id))
         .map((c) => {
           const genreScore = (Array.isArray(c.genres) ? c.genres : [])
             .reduce((score, genre) => score + (preferredGenres.get(genre) || 0), 0);
@@ -1183,25 +1075,25 @@
     }
 
     if (state.currentSection === "featured") {
-      const top10Candidates = state.filteredChannels
-        .filter((c) => c.isPortalVod && isQualityFeatureCandidate(c))
-        .sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0));
+      const top10Candidates = state.allChannels
+        .filter((c) => c.isVod && c.isPortalVod && (c.poster || c.backdrop))
+        .sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0))
+        .slice(0, 30);
       const top10Items = dailyFeaturedRotation(top10Candidates, 10);
       if (top10Items.length >= 6) {
         rows.push({ title: "Destacados del día · Top 10", items: top10Items, isTop10: true });
       }
     }
 
-    pushRow("Tendencias y Destacados", all.filter((c) => isQualityFeatureCandidate(c)).slice(0, 14));
+    pushRow("Tendencias y Destacados", all.slice(0, 14));
 
     if (state.currentSection === "featured") {
       pushRow("Estrenos Recientes (2024–2026)", all.filter((c) => {
-        if (!isQualityFeatureCandidate(c)) return false;
         const y = parseInt(c.year, 10);
         return (y >= 2024 && y <= 2027) || (c.isPortalVod && !c.isAnimeFlv && c.featured);
       }));
       pushRow("Series para Maratonear", all.filter((c) => c.isSeries && !isAnimeItem(c)));
-      pushRow("Anime Destacado", all.filter(isAnimeItem).sort((a, b) => (b.poster ? 1 : 0) - (a.poster ? 1 : 0)));
+      pushRow("Anime Destacado", all.filter(isAnimeItem));
       pushRow("K-Dramas y Doramas", state.allChannels.filter((c) => {
         const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")} ${c.synopsis || ""} ${c.actors || ""}`.toLowerCase();
         return (/drama coreano|dorama|k-drama|novela|telenovela|corea|seúl|seoul|turc|turqu|asian/i.test(txt) || (/romance/i.test(txt) && c.isSeries)) && c.isVod && !isAnimeItem(c);
@@ -1219,12 +1111,10 @@
         return /música|musica|music|musical|concierto|concert|stand-up|standup|live at/i.test(txt) && c.isVod;
       }));
       pushRow("Acción y Aventura", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Acción") || c.genres.includes("Aventura"))));
-      pushRow("Cine Familiar e Infantil", all.filter((c) => isKidsSafeItem(c) && Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
+      pushRow("Cine Familiar e Infantil", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
       pushRow("Drama y Suspenso", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Drama") || c.genres.includes("Thriller") || c.genres.includes("Suspenso"))));
-      if (state.currentSection === "sports") {
-        const sportsLive = state.allChannels.filter((c) => !c.isVod && /sport|deporte|espn|fox sports|tudn|tyc|bein|futbol|nba|ufc|f1|dazn|claro sports|win sports/i.test(`${c.name || ""} ${c.group || ""}`));
-        if (sportsLive.length > 0) pushRow("Deportes en Vivo", sportsLive);
-      }
+      const sportsLive = state.allChannels.filter((c) => !c.isVod && /sport|deporte|espn|fox sports|tudn|tyc|bein|futbol|nba|ufc|f1|dazn|claro sports|win sports/i.test(`${c.name || ""} ${c.group || ""}`));
+      if (sportsLive.length > 0) pushRow("Deportes en Vivo", sportsLive);
     } else {
       if (state.currentSection === "series") {
         pushRow("K-Dramas y Doramas", all.filter((c) => {
@@ -1250,7 +1140,7 @@
       topGenres.forEach(([gName, items]) => pushRow(gName, items));
     }
 
-    if (rows.length < 3 && state.currentSection !== "featured") {
+    if (rows.length < 3) {
       const liveOnes = all.filter((c) => !c.isVod);
       if (liveOnes.length > 0) pushRow("Canales en Vivo", liveOnes);
     }
@@ -1274,7 +1164,6 @@
 
       const track = document.createElement("div");
       track.className = `netflix-row-track ${row.isTop10 ? "is-top10-track" : ""}`;
-      if (row.isTop10) track.classList.add("top10-hover-arrows");
 
       row.items.forEach((ch, idx) => {
         let globalIdx = all.indexOf(ch);
@@ -1284,22 +1173,17 @@
         }
         const card = createBentoCardElement(ch, idx + 6, globalIdx);
         card.className = `xuper-card card-poster is-vertical-poster netflix-card focusable ${row.isTop10 ? "is-top10-card" : ""}`;
-        if (row.isTop10) {
-          card.setAttribute("aria-label", `${idx + 1}. ${ch.name || "Título"}`);
-          card.style.setProperty("--top10-rank", `"${idx + 1}"`);
-        }
 
         if (row.isTop10) {
           const rankEl = document.createElement("span");
           rankEl.className = "top10-rank";
-          rankEl.textContent = String(idx + 1);
+          rankEl.textContent = String(idx + 1).padStart(2, "0");
           card.prepend(rankEl);
         }
 
         const isFavNow = state.favorites.includes(ch.id);
         const hoverActions = document.createElement("div");
         hoverActions.className = "nf-hover-actions";
-        if (row.isTop10) hoverActions.classList.add("top10-hover-actions");
         hoverActions.innerHTML = `
           <button type="button" class="nf-mini-btn is-play" title="Reproducir">▶</button>
           <button type="button" class="nf-mini-btn is-fav ${isFavNow ? "active" : ""}" title="Favoritos">${isFavNow ? "✓" : "+"}</button>
@@ -1331,17 +1215,7 @@
           bar.innerHTML = `<div class="nf-progress-fill" style="width:${pct}%"></div>`;
           card.appendChild(bar);
         }
-        if (row.isTop10) {
-          const itemWrap = document.createElement("div");
-          itemWrap.className = "top10-item";
-          itemWrap.appendChild(card);
-          const titleMeta = document.createElement("div");
-          titleMeta.className = "top10-item-meta";
-          const section = ch.section === "anime" || ch.isAnimeFlv ? "Anime" : ch.isSeries ? "Series" : "Película";
-          titleMeta.innerHTML = `<strong>${escapeHtml(ch.name || "Sin título")}</strong><span>${section}</span>`;
-          itemWrap.appendChild(titleMeta);
-          track.appendChild(itemWrap);
-        } else track.appendChild(card);
+        track.appendChild(card);
       });
 
       head.querySelectorAll(".netflix-scroll-btn").forEach((btn) => {
@@ -1351,13 +1225,6 @@
           track.scrollBy({ left: dir * Math.max(320, track.clientWidth * 0.78), behavior: "smooth" });
         });
       });
-
-      if (row.isTop10) {
-        const previous = head.querySelector('[data-dir="-1"]');
-        const next = head.querySelector('[data-dir="1"]');
-        if (previous) previous.setAttribute("aria-label", "Destacados anteriores");
-        if (next) next.setAttribute("aria-label", "Más destacados");
-      }
 
       sec.appendChild(head);
       sec.appendChild(track);
@@ -1437,17 +1304,6 @@
   function goToGlobalGridIndex(globalIndex) {
     if (state.filteredChannels.length === 0) return;
     const clampedGlobal = Math.max(0, Math.min(globalIndex, state.filteredChannels.length - 1));
-
-    // En vista de carruseles (Netflix rows) no paginar ni ocultar el hero:
-    // localizar la tarjeta ya renderizada por su data-global-index.
-    const netflixRowsVisible = dom.netflixRows && !dom.netflixRows.classList.contains("hidden");
-    if (netflixRowsVisible) {
-      const gridItems = getZoneElements("grid");
-      const matchIdx = gridItems.findIndex((el) => parseInt(el.dataset.globalIndex, 10) === clampedGlobal);
-      setFocus("grid", matchIdx >= 0 ? matchIdx : 0);
-      return;
-    }
-
     const targetPage = Math.floor(clampedGlobal / PAGE_SIZE);
     const localIndex = clampedGlobal % PAGE_SIZE;
 

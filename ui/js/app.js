@@ -517,9 +517,8 @@ var lastVodAttempt = { phase: 'sin intento', status: 'sin datos', error: '' };
 function vodFailure(phase, message) {
   var safe = reportSafeText(String(message || 'El servicio no devolvió los datos necesarios'));
   lastVodAttempt = { phase: phase, status: 'error', error: safe };
-  // A provider region block is not a loading fault; preserve its actionable status.
-  state.streamError = /no está disponible en tu región|rechazó la activación desde la región/i.test(safe)
-    ? safe : 'No se pudo cargar ' + phase + ': ' + safe;
+  // A country block is not a loading fault: show the service's advice as is.
+  state.streamError = /no está disponible en tu región/.test(safe) ? safe : 'No se pudo cargar ' + phase + ': ' + safe;
   setPlayerStatus(state.streamError);
 }
 document.addEventListener('xuper:playback-timeout', function () {
@@ -5927,17 +5926,18 @@ function portalServiceCall(method, params, done, customTimeout) {
       list.appendChild(lrow);
     }
 
-    /* A failed media probe cannot identify whether the cause is the network,
-       provider availability, or the server's region. Avoid claiming a carrier
-       block from DNS results alone. */
+    /* A green DNS test with dead media CDNs is the classic carrier block:
+       the operator answers DNS but drops the video hosts by IP or TLS SNI.
+       Without this override the viewer reads "todo bien" and still sees a
+       black screen, which is exactly the report we get from Chile/Colombia. */
     if (summaryInfo.cls === 'ok' && (liveFail || vodFail)) {
       var broken = (liveFail && vodFail) ? 'los canales en vivo y las películas'
         : (liveFail ? 'los canales en vivo' : 'las películas');
       summaryInfo = {
         cls: 'bad',
-        text: 'El DNS responde, pero no se pudo abrir ' + broken + '. ' +
-          'La prueba no distingue entre disponibilidad del proveedor, región del servidor o un bloqueo de red. ' +
-          'Comprueba una fuente autorizada compatible con la región del servidor.'
+        text: 'El DNS responde bien, pero ' + broken + ' no se pueden abrir: ' +
+          'tu operador bloquea las direcciones de vídeo (bloqueo por IP/SNI). ' +
+          'Ese bloqueo no se arregla desde la app; hace falta una VPN en el router.'
       };
       summary.textContent = summaryInfo.text;
       summary.className = 'dg-summary ' + summaryInfo.cls;
@@ -6141,8 +6141,8 @@ function portalServiceCall(method, params, done, customTimeout) {
   function buildNetdiagPanel() {
     var p = panelBase('Diagnóstico de red');
     p.appendChild(el('div', 'dg-note',
-      'Comprueba la conectividad entre este servidor y las fuentes de contenido configuradas. ' +
-      'El resultado no confirma por sí solo si la fuente permite reproducir desde la región del servidor.'));
+      'Comprueba si tu operador de internet está bloqueando los servidores de XuperTV. ' +
+      'La app ya usa un DNS seguro (DNS-over-HTTPS) para evitarlo; esta prueba solo lo muestra.'));
     p.appendChild(abs(el('div', 'sp-hr'), 0, 216, 1478, 1));
 
     var button = el('div', 'dg-btn focusable', 'Analizar red');
@@ -6167,8 +6167,9 @@ function portalServiceCall(method, params, done, customTimeout) {
     netdiagEnv = envLine;
 
     var foot = el('div', 'dg-foot',
-      'Si una fuente no responde, revisa su disponibilidad y las condiciones de acceso de esa fuente. ' +
-      'Una prueba DNS correcta no garantiza que el proveedor autorice la reproducción desde la región del servidor.');
+      'Si el estado dice "Bloqueado", tu operador está interceptando el nombre del servidor, pero la app ya conecta por la dirección real. ' +
+      'El reproductor Normal y el Modo Fluido usan este mismo DNS seguro. ' +
+      'Si el vídeo sigue sin abrir con la conexión en verde, el bloqueo es por dirección: hace falta un túnel (VPN local).');
     abs(foot, 52, 872, 1380, 150);
 
     button._activate = function () { runNetdiag(button, summary, list); };

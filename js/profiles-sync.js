@@ -11,54 +11,13 @@
   const STORAGE_PROFILE_ID = "xuper_active_profile_id_v1";
   const STORAGE_AUTH_EMAIL = "xuper_auth_email_v1";
   const STORAGE_AUTH_TOKEN = "xuper_auth_access_token_v1";
-  const STORAGE_CACHED_PROFILES = "xuper_cached_profiles_v1";
-  const STORAGE_CACHED_ACCOUNT = "xuper_cached_account_v1";
 
   let currentAccount = null;
   let profilesList = [];
   let activeProfile = null;
   let syncTimer = null;
-  let accountLoadPromise = null;
   let authAccessToken = "";
-  let supabaseOffline = false;
   try { authAccessToken = localStorage.getItem(STORAGE_AUTH_TOKEN) || ""; } catch (e) {}
-  window.xuperActiveProfileId = () => activeProfile ? String(activeProfile.id || "") : "";
-  window.xuperIsKidsProfileActive = () => Boolean(activeProfile && activeProfile.is_kids);
-
-  function saveProfilesCache() {
-    try {
-      if (currentAccount) localStorage.setItem(STORAGE_CACHED_ACCOUNT, JSON.stringify(currentAccount));
-      if (Array.isArray(profilesList) && profilesList.length > 0) {
-        localStorage.setItem(STORAGE_CACHED_PROFILES, JSON.stringify(profilesList));
-      }
-    } catch (e) {}
-  }
-
-  function restoreCachedProfilesState() {
-    try {
-      const cachedAcc = localStorage.getItem(STORAGE_CACHED_ACCOUNT);
-      if (cachedAcc && !currentAccount) currentAccount = JSON.parse(cachedAcc);
-      const cachedProfs = localStorage.getItem(STORAGE_CACHED_PROFILES);
-      if (cachedProfs && profilesList.length === 0) {
-        const parsed = JSON.parse(cachedProfs);
-        if (Array.isArray(parsed) && parsed.length > 0) profilesList = parsed;
-      }
-    } catch (e) {}
-
-    if (profilesList.length === 0) {
-      profilesList = [
-        { id: "local-principal", name: "Principal", avatar_url: "avatar-0", avatar_color: "#007aff", is_kids: false, is_local_fallback: true },
-        { id: "local-kids", name: "Niños", avatar_url: "avatar-2", avatar_color: "#edb709", is_kids: true, is_local_fallback: true }
-      ];
-    }
-
-    let savedProfId = "";
-    try { savedProfId = localStorage.getItem(STORAGE_PROFILE_ID) || ""; } catch (e) {}
-    const picked = profilesList.find((p) => String(p.id) === String(savedProfId)) || profilesList[0];
-    if (picked) {
-      applyProfileToAppState(picked, { skipRender: true });
-    }
-  }
 
   async function sbAuthFetch(endpoint, body) {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/${endpoint}`, {
@@ -83,44 +42,25 @@
       "Content-Type": "application/json",
       "Prefer": "return=representation"
     }, opts.headers || {});
-    const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 6500;
-    let controller = null;
-    let timer = null;
-    try {
-      if (typeof AbortController !== "undefined") {
-        controller = new AbortController();
-        timer = setTimeout(() => controller.abort(), timeoutMs);
-      }
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-        method: opts.method || "GET",
-        headers,
-        body: opts.body ? JSON.stringify(opts.body) : undefined,
-        signal: controller ? controller.signal : undefined
-      });
-      const txt = await res.text();
-      if (!res.ok) {
-        let detail = txt;
-        try {
-          const payload = JSON.parse(txt);
-          detail = payload.message || payload.details || payload.hint || payload.error || txt;
-        } catch (e) {}
-        const error = new Error(`Supabase HTTP ${res.status}: ${detail || res.statusText}`);
-        error.status = res.status;
-        error.path = path;
-        console.warn("Supabase request failed", { status: res.status, path, detail });
-        throw error;
-      }
-      supabaseOffline = false;
-      return txt ? JSON.parse(txt) : null;
-    } catch (err) {
-      if (err && err.name === "AbortError") {
-        supabaseOffline = true;
-        throw new Error("Supabase timeout: el catálogo continúa en modo local.");
-      }
-      throw err;
-    } finally {
-      if (timer) clearTimeout(timer);
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+    const txt = await res.text();
+    if (!res.ok) {
+      let detail = txt;
+      try {
+        const payload = JSON.parse(txt);
+        detail = payload.message || payload.details || payload.hint || payload.error || txt;
+      } catch (e) {}
+      const error = new Error(`Supabase HTTP ${res.status}: ${detail || res.statusText}`);
+      error.status = res.status;
+      error.path = path;
+      console.error("Supabase request failed", { status: res.status, path, detail });
+      throw error;
     }
+    return txt ? JSON.parse(txt) : null;
   }
 
   function genSyncCode() {
@@ -130,22 +70,10 @@
     return code;
   }
 
-  function applyProfileToAppState(prof, options = {}) {
+  function applyProfileToAppState(prof) {
     if (!prof || typeof state === "undefined") return;
     activeProfile = prof;
     try { localStorage.setItem(STORAGE_PROFILE_ID, prof.id); } catch (e) {}
-    if (typeof STORAGE_KEYS !== "undefined") {
-      let profileList = null;
-      try { profileList = localStorage.getItem(`${STORAGE_KEYS.MY_LIST}:${prof.id}`); } catch (e) {}
-      if (profileList !== null) {
-        try { state.myList = JSON.parse(profileList).map(String); } catch (e) { state.myList = []; }
-      } else if (Array.isArray(prof.my_list)) {
-        state.myList = prof.my_list.map(String);
-      } else {
-        state.myList = [];
-      }
-      try { localStorage.setItem(STORAGE_KEYS.MY_LIST, JSON.stringify(state.myList)); } catch (e) {}
-    }
 
     if (Array.isArray(prof.favorites)) {
       state.favorites = prof.favorites;
@@ -166,7 +94,7 @@
 
     if (typeof updateBadges === "function") updateBadges();
     updateProfileButtonUI();
-    if (!options.skipRender && typeof filterAndRenderBento === "function" && state.currentSection !== "tv") {
+    if (typeof filterAndRenderBento === "function" && state.currentSection !== "tv") {
       filterAndRenderBento();
     }
   }
@@ -175,17 +103,12 @@
     const btn = document.getElementById("btn-profile-switcher");
     if (!btn) return;
     const nameEl = btn.querySelector(".profile-btn-name");
-    const avatarEl = btn.querySelector(".profile-btn-avatar");
+    const dotEl = btn.querySelector(".profile-btn-dot");
     if (activeProfile) {
       if (nameEl) nameEl.textContent = activeProfile.name;
-      if (avatarEl) {
-        avatarEl.innerHTML = profileAvatarGraphic(activeProfile.avatar_url);
-        const avatarImage = avatarEl.querySelector("img");
-        if (avatarImage) avatarImage.loading = "eager";
-      }
+      if (dotEl) dotEl.style.background = activeProfile.avatar_color || "#007aff";
     } else {
       if (nameEl) nameEl.textContent = "Perfiles";
-      if (avatarEl) avatarEl.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
     }
   }
 
@@ -202,8 +125,12 @@
         currentAccount = found[0];
         try { localStorage.setItem(STORAGE_SYNC_CODE, currentAccount.sync_code); } catch (e) {}
         profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
-        saveProfilesCache();
         return true;
+      }
+      if (authAccessToken) {
+        sbFetch(`xuper_profile_preferences?profile_id=eq.${prof.id}&select=preferences`)
+          .then((rows) => { if (rows && rows[0] && rows[0].preferences) prof.recommendation_preferences = rows[0].preferences; })
+          .catch((err) => console.warn("No se pudieron cargar preferencias", err));
       }
       if (forcedCode) return false;
     }
@@ -243,29 +170,14 @@
       ]
     });
     profilesList = Array.isArray(initialProfiles) ? initialProfiles : [];
-    saveProfilesCache();
     return true;
   }
 
-  function ensureAccountLoaded() {
-    if (accountLoadPromise) return accountLoadPromise;
-    if (currentAccount) return Promise.resolve(true);
-    if (!accountLoadPromise) {
-      accountLoadPromise = loadOrCreateAccount().finally(() => { accountLoadPromise = null; });
-    }
-    return accountLoadPromise;
-  }
-
   window.syncProfileToCloud = function () {
-    if (!activeProfile || activeProfile.is_local_fallback || typeof state === "undefined") return;
+    if (!activeProfile || typeof state === "undefined") return;
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = setTimeout(async () => {
       try {
-        activeProfile.favorites = state.favorites || [];
-        activeProfile.history_ids = state.historyIds || [];
-        activeProfile.playback_progress = state.playbackProgress || {};
-        activeProfile.watched_episodes = state.watchedEpisodes || {};
-        saveProfilesCache();
         await sbFetch(`xuper_profiles?id=eq.${activeProfile.id}`, {
           method: "PATCH",
           body: {
@@ -276,13 +188,9 @@
             updated_at: new Date().toISOString()
           }
         });
-      } catch (e) {
-        supabaseOffline = true;
-      }
+      } catch (e) {}
     }, 1500);
   };
-
-  window.xuperProfileIsAuthenticated = () => Boolean(authAccessToken && activeProfile);
 
   window.xuperCloud = {
     async recordEvent(item, eventType, progressSeconds = 0, durationSeconds = 0) {
@@ -300,13 +208,13 @@
       if (!activeProfile || !authAccessToken) return;
       try { await sbFetch(`xuper_profile_preferences?profile_id=eq.${activeProfile.id}`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: { profile_id: activeProfile.id, preferences, updated_at: new Date().toISOString() } }); } catch (err) { console.warn("No se pudieron sincronizar preferencias", err); }
     },
-    async setWatchlistItem(item, listName = "Ver después", shouldExist = true) {
+    async toggleWatchlist(item, listName = "Ver después") {
       if (!activeProfile || !authAccessToken || !item) return false;
       const contentId = String(item.id || item.portalId || item.name);
       try {
         const existing = await sbFetch(`xuper_watchlist?profile_id=eq.${activeProfile.id}&content_id=eq.${encodeURIComponent(contentId)}&list_name=eq.${encodeURIComponent(listName)}&select=id`);
-        if (!shouldExist && existing && existing.length) await sbFetch(`xuper_watchlist?id=eq.${existing[0].id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
-        else if (shouldExist && !(existing && existing.length)) await sbFetch("xuper_watchlist", { method: "POST", headers: { Prefer: "return=minimal" }, body: { profile_id: activeProfile.id, content_id: contentId, content_title: item.name || "", list_name: listName } });
+        if (existing && existing.length) await sbFetch(`xuper_watchlist?id=eq.${existing[0].id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+        else await sbFetch("xuper_watchlist", { method: "POST", headers: { Prefer: "return=minimal" }, body: { profile_id: activeProfile.id, content_id: contentId, content_title: item.name || "", list_name: listName } });
         return true;
       } catch (err) { console.warn("No se pudo actualizar la lista", err); return false; }
     }
@@ -325,15 +233,6 @@
   }
 
   function openProfilesModal() {
-    const restoreModalFocus = () => requestAnimationFrame(() => {
-      const gridItems = getZoneElements("grid");
-      if (gridItems.length) setFocus("grid", Math.min(state.focusIndex.grid || 0, gridItems.length - 1));
-      else {
-        const sidebarItems = getZoneElements("sidebar");
-        if (sidebarItems.length) setFocus("sidebar", Math.min(state.focusIndex.sidebar || 0, sidebarItems.length - 1));
-        else setFocus("header", 0);
-      }
-    });
     let modal = document.getElementById("xuper-profiles-modal");
     if (!modal) {
       let selectedAvatar = "avatar-0";
@@ -348,101 +247,55 @@
               <h2>¿Quién está viendo ahora?</h2>
               <p class="profiles-modal-intro">Elige un perfil para personalizar recomendaciones y continuar donde lo dejaste.</p>
             </div>
-            <button type="button" id="profiles-close-btn" class="detail-nf-close focusable" data-zone="modal" aria-label="Cerrar">✕</button>
+            <button type="button" id="profiles-close-btn" class="detail-nf-close" aria-label="Cerrar">✕</button>
           </div>
           <div id="profiles-grid" class="profiles-grid"></div>
+          <button type="button" id="profiles-guest-btn" class="profiles-guest-btn">Continuar sin iniciar sesión</button>
           <div class="profiles-sync-panel" id="profiles-sync-panel">
-            <div class="profiles-tabs" role="tablist" aria-label="Opciones de perfiles">
-              <button type="button" class="profiles-tab is-active focusable" data-zone="modal" id="profiles-tab-account" role="tab" aria-selected="true" aria-controls="profiles-pane-account">Cuenta y Vinculación</button>
-              <button type="button" class="profiles-tab focusable" data-zone="modal" id="profiles-tab-quick" role="tab" aria-selected="false" aria-controls="profiles-pane-quick">Opciones rápidas</button>
+            <div class="profiles-sync-code-box">
+              <span>Código para vincular tu TV o Celular:</span>
+              <strong id="profiles-sync-code-val">------</strong>
             </div>
-            <section class="profiles-tab-pane is-active" id="profiles-pane-account" role="tabpanel" aria-labelledby="profiles-tab-account">
-              <div class="profiles-sync-code-box">
-                <span><small>Código para vincular tu TV o celular</small><strong id="profiles-sync-code-val">------</strong></span>
-                <button type="button" id="profiles-copy-code" class="profiles-copy-code focusable" data-zone="modal" aria-label="Copiar código de vinculación" title="Copiar código">⧉</button>
+            <div id="profiles-auth-status" class="profiles-auth-status hidden">
+              <span>Cuenta: <strong id="profiles-auth-email-label"></strong></span>
+              <button type="button" id="profiles-logout-btn" class="player-btn player-btn-danger" style="padding:4px 10px;font-size:0.78rem;">Cerrar sesión</button>
+            </div>
+            <div id="profiles-auth-form" class="profiles-auth-form">
+              <input type="email" id="profiles-auth-email" placeholder="Correo electrónico" autocomplete="email" />
+              <input type="password" id="profiles-auth-pass" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="current-password" />
+              <div class="profiles-auth-btns">
+                <button type="button" id="profiles-login-btn" class="player-btn player-btn-orange">Iniciar sesión</button>
               </div>
-              <div id="profiles-auth-status" class="profiles-auth-status hidden">
-                <span>Cuenta: <strong id="profiles-auth-email-label"></strong></span>
-                <button type="button" id="profiles-logout-btn" class="player-btn player-btn-danger focusable" data-zone="modal" style="padding:4px 10px;font-size:0.78rem;">Cerrar sesión</button>
-              </div>
-              <div id="profiles-auth-form" class="profiles-auth-form">
-                <input type="email" id="profiles-auth-email" class="focusable" data-zone="modal" placeholder="Correo electrónico" autocomplete="email" />
-                <input type="password" id="profiles-auth-pass" class="focusable" data-zone="modal" placeholder="Contraseña" autocomplete="current-password" />
-                <button type="button" id="profiles-login-btn" class="player-btn player-btn-orange focusable" data-zone="modal">Iniciar sesión</button>
-                <div id="profiles-auth-msg" class="profiles-auth-msg" role="status" aria-live="polite"></div>
-              </div>
-              <button type="button" id="profiles-guest-btn" class="profiles-guest-btn focusable" data-zone="modal">Continuar sin iniciar sesión</button>
-            </section>
-            <section class="profiles-tab-pane" id="profiles-pane-quick" role="tabpanel" aria-labelledby="profiles-tab-quick" hidden>
-              <div class="profiles-link-row">
-                <input type="text" id="profiles-link-input" class="focusable" data-zone="modal" maxlength="6" placeholder="Código de otro dispositivo" />
-                <button type="button" id="profiles-link-btn" class="player-btn player-btn-orange focusable" data-zone="modal">Vincular</button>
-              </div>
-              <div class="profiles-quick-links" aria-label="Más opciones">
-                <button type="button" id="profiles-open-explore" class="profiles-quick-link focusable" data-zone="modal"><span aria-hidden="true">⌕</span>Explorar catálogo</button>
-                <button type="button" id="profiles-open-history" class="profiles-quick-link focusable" data-zone="modal"><span aria-hidden="true">◷</span>Historial</button>
-                <button type="button" id="profiles-open-m3u" class="profiles-quick-link focusable" data-zone="modal"><span aria-hidden="true">＋</span>Importar lista M3U</button>
-              </div>
-            </section>
-            <div class="profiles-add-row" hidden>
-              <input type="text" id="profiles-new-name" class="focusable" data-zone="modal" maxlength="18" placeholder="Nombre del perfil" />
-              <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary focusable" data-zone="modal">Elegir avatar</button>
+              <div id="profiles-auth-msg" class="profiles-auth-msg"></div>
+            </div>
+            <div class="profiles-link-row">
+              <input type="text" id="profiles-link-input" maxlength="6" placeholder="Código de otro dispositivo (ej. XUP482)" />
+              <button type="button" id="profiles-link-btn" class="player-btn player-btn-orange">Vincular</button>
+            </div>
+            <div class="profiles-add-row">
+              <input type="text" id="profiles-new-name" maxlength="18" placeholder="Nuevo perfil (ej. Invitado)" />
+              <button type="button" id="profiles-add-btn" class="player-btn player-btn-secondary">Elegir avatar</button>
             </div>
           </div>
           <section class="profile-avatar-picker hidden" id="profile-avatar-picker" aria-label="Elegir avatar">
-              <div class="profile-avatar-picker-head"><button type="button" class="profile-avatar-back focusable" data-zone="modal" id="profile-avatar-back" aria-label="Volver">‹</button><h3>Elige un avatar</h3><span></span></div>
-              <div id="profile-avatar-feedback" class="profile-avatar-feedback" role="status" aria-live="polite"></div>
+              <div class="profile-avatar-picker-head"><button type="button" class="profile-avatar-back" id="profile-avatar-back" aria-label="Volver">‹</button><h3>Elige un avatar</h3><span></span></div>
               ${Object.entries(profileAvatarCollections).map(([collection, names], groupIndex) => `<section class="profile-avatar-collection"><h4>${collection}</h4><div class="profile-avatar-options">${names.map((name, localIndex) => {
                 const i = Object.keys(profileAvatarCollections).slice(0, groupIndex).reduce((n, key) => n + profileAvatarCollections[key].length, 0) + localIndex;
-                return `<button type="button" class="profile-avatar-option focusable ${i === 0 ? "is-selected" : ""}" data-zone="modal" data-avatar="avatar-${i}" aria-label="${name}" title="${name}" aria-pressed="${i === 0}">${profileAvatarGraphic(`avatar-${i}`)}</button>`;
+                return `<button type="button" class="profile-avatar-option ${i === 0 ? "is-selected" : ""}" data-avatar="avatar-${i}" aria-label="${name}" title="${name}" aria-pressed="${i === 0}">${profileAvatarGraphic(`avatar-${i}`)}</button>`;
               }).join("")}</div></section>`).join("")}
-              <button type="button" id="profile-avatar-confirm" class="player-btn player-btn-orange focusable" data-zone="modal">Usar este avatar y crear perfil</button>
+              <button type="button" id="profile-avatar-confirm" class="player-btn player-btn-orange">Usar este avatar y crear perfil</button>
           </section>
         </div>
       `;
       document.body.appendChild(modal);
       modal.addEventListener("click", (e) => {
-        if (e.target === modal) {
-          modal.classList.add("hidden");
-          restoreModalFocus();
-        }
+        if (e.target === modal) modal.classList.add("hidden");
       });
       modal.querySelector("#profiles-close-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
-        restoreModalFocus();
       });
       modal.querySelector("#profiles-guest-btn").addEventListener("click", () => {
         modal.classList.add("hidden");
-        restoreModalFocus();
-      });
-      const activateProfilesTab = (tabName) => {
-        const accountActive = tabName === "account";
-        modal.querySelector("#profiles-tab-account").classList.toggle("is-active", accountActive);
-        modal.querySelector("#profiles-tab-account").setAttribute("aria-selected", String(accountActive));
-        modal.querySelector("#profiles-tab-quick").classList.toggle("is-active", !accountActive);
-        modal.querySelector("#profiles-tab-quick").setAttribute("aria-selected", String(!accountActive));
-        modal.querySelector("#profiles-pane-account").classList.toggle("is-active", accountActive);
-        modal.querySelector("#profiles-pane-account").hidden = !accountActive;
-        modal.querySelector("#profiles-pane-quick").classList.toggle("is-active", !accountActive);
-        modal.querySelector("#profiles-pane-quick").hidden = accountActive;
-      };
-      modal.querySelector("#profiles-tab-account").addEventListener("click", () => activateProfilesTab("account"));
-      modal.querySelector("#profiles-tab-quick").addEventListener("click", () => activateProfilesTab("quick"));
-      modal.querySelector("#profiles-copy-code").addEventListener("click", async (event) => {
-        const code = modal.querySelector("#profiles-sync-code-val").textContent.trim();
-        if (!code || code === "------") return;
-        const button = event.currentTarget;
-        try {
-          await navigator.clipboard.writeText(code);
-          button.textContent = "✓";
-          button.setAttribute("aria-label", "Código copiado");
-          setTimeout(() => { button.textContent = "⧉"; button.setAttribute("aria-label", "Copiar código de vinculación"); }, 1400);
-        } catch (err) {
-          setAuthMsg("No se pudo copiar el código en este navegador.", true);
-        }
-      });
-      modal.querySelector("#profiles-grid").addEventListener("click", (event) => {
-        if (event.target.closest(".profile-card-btn:not(.profile-card-new)")) modal.classList.add("hidden");
       });
 
       const setAuthMsg = (txt, isErr = false) => {
@@ -487,7 +340,7 @@
             } catch (e) {}
             profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
             if (profilesList[0]) applyProfileToAppState(profilesList[0]);
-          } else if (currentAccount) {
+          else if (currentAccount) {
             const syncCode = (localStorage.getItem(STORAGE_SYNC_CODE) || "").toUpperCase();
             if (syncCode) {
               const linked = await sbFetch(`xuper_accounts?sync_code=eq.${encodeURIComponent(syncCode)}&select=id`);
@@ -499,7 +352,15 @@
               }
             }
           }
-          if (!currentAccount) throw new Error("No se encontró la cuenta vinculada a este correo. Vincula primero el código de tu TV.");
+          } else if (currentAccount) {
+            await sbFetch(`xuper_accounts?id=eq.${currentAccount.id}`, {
+              method: "PATCH",
+              body: { auth_user_id: uid, email }
+            });
+            currentAccount.auth_user_id = uid;
+            currentAccount.email = email;
+            try { localStorage.setItem(STORAGE_AUTH_EMAIL, email); } catch (e) {}
+          }
           setAuthMsg("Sesión iniciada correctamente.");
           refreshAuthUI();
           renderProfilesGrid(modal);
@@ -531,80 +392,20 @@
           alert("No se encontró ninguna cuenta con ese código.");
         }
       });
-      modal.querySelector("#profiles-open-explore").addEventListener("click", () => {
-        modal.classList.add("hidden");
-        if (typeof selectSection === "function") selectSection("explore");
-        requestAnimationFrame(() => setFocus("grid", 0));
-      });
-      modal.querySelector("#profiles-open-history").addEventListener("click", () => {
-        modal.classList.add("hidden");
-        if (typeof selectSection === "function") selectSection("history");
-        requestAnimationFrame(() => setFocus("grid", 0));
-      });
-      modal.querySelector("#profiles-open-m3u").addEventListener("click", () => {
-        modal.classList.add("hidden");
-        if (typeof window.openXuperM3uModal === "function") window.openXuperM3uModal();
-      });
       modal.querySelector("#profiles-add-btn").addEventListener("click", () => {
-        const feedback = modal.querySelector("#profile-avatar-feedback");
-        if (feedback) { feedback.textContent = ""; feedback.className = "profile-avatar-feedback"; }
-        const inp = modal.querySelector("#profiles-new-name");
-        if (inp && !inp.value.trim()) {
-          inp.focus();
-          const authMsg = modal.querySelector("#profiles-auth-msg");
-          if (authMsg) { authMsg.textContent = "Escribe un nombre para el perfil y luego elige su avatar."; authMsg.style.color = "#fbbf24"; }
-          return;
-        }
-        const accountEmail = currentAccount && (currentAccount.email || localStorage.getItem(STORAGE_AUTH_EMAIL));
-        if (!authAccessToken || !accountEmail) {
-          const authMsg = modal.querySelector("#profiles-auth-msg");
-          if (authMsg) {
-            authMsg.textContent = "Inicia sesión para guardar perfiles y elegir su avatar. Puedes continuar como invitado sin crear uno.";
-            authMsg.style.color = "#fbbf24";
-          }
-          modal.querySelector("#profiles-auth-email").focus();
-          return;
-        }
         modal.querySelector("#profile-avatar-picker").classList.remove("hidden");
         modal.querySelector("#profiles-sync-panel").classList.add("hidden");
         modal.querySelector(".profiles-modal-box").classList.add("is-choosing-avatar");
-        const avatarOptions = getZoneElements("modal");
-        const firstAvatar = modal.querySelector(".profile-avatar-option");
-        if (firstAvatar) setFocus("modal", avatarOptions.indexOf(firstAvatar));
       });
       modal.querySelector("#profile-avatar-back").addEventListener("click", () => {
         modal.querySelector("#profile-avatar-picker").classList.add("hidden");
         modal.querySelector("#profiles-sync-panel").classList.remove("hidden");
         modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
-        const addButton = modal.querySelector("#profiles-add-btn");
-        const modalItems = getZoneElements("modal");
-        if (addButton && modalItems.includes(addButton)) setFocus("modal", modalItems.indexOf(addButton));
       });
       modal.querySelector("#profile-avatar-confirm").addEventListener("click", async () => {
         const inp = modal.querySelector("#profiles-new-name");
         const name = (inp && inp.value || "").trim();
-        const feedback = modal.querySelector("#profile-avatar-feedback");
-        const confirm = modal.querySelector("#profile-avatar-confirm");
-        const showFeedback = (message, isError = false) => {
-          if (!feedback) return;
-          feedback.textContent = message;
-          feedback.className = `profile-avatar-feedback${isError ? " is-error" : " is-success"}`;
-        };
-        if (!name) {
-          showFeedback("Vuelve y escribe un nombre para el perfil.", true);
-          modal.querySelector("#profile-avatar-back").focus();
-          return;
-        }
-        if (!currentAccount || !authAccessToken) {
-          showFeedback("Inicia sesión para guardar este perfil y su avatar.", true);
-          return;
-        }
-        if (profilesList.some((profile) => String(profile.name || "").toLocaleLowerCase() === name.toLocaleLowerCase())) {
-          showFeedback("Ya existe un perfil con ese nombre. Elige otro.", true);
-          return;
-        }
-        if (confirm) { confirm.disabled = true; confirm.textContent = "Creando perfil…"; }
-        showFeedback("Guardando tu perfil…");
+        if (!name || !currentAccount) return;
         try {
           const created = await sbFetch("xuper_profiles", {
             method: "POST",
@@ -617,42 +418,11 @@
             }
           });
           if (Array.isArray(created) && created[0]) {
-            const profile = created[0];
-            profilesList.push(profile);
-            if (Array.isArray(state.favorites)) profile.favorites = state.favorites.slice();
-            if (Array.isArray(state.historyIds)) profile.history_ids = state.historyIds.slice();
-            if (state.playbackProgress && typeof state.playbackProgress === "object") profile.playback_progress = Object.assign({}, state.playbackProgress);
-            if (state.watchedEpisodes && typeof state.watchedEpisodes === "object") profile.watched_episodes = Object.assign({}, state.watchedEpisodes);
-            try { localStorage.setItem(`${STORAGE_KEYS.MY_LIST}:${profile.id}`, JSON.stringify(state.myList || [])); } catch (e) {}
-            applyProfileToAppState(profile);
+            profilesList.push(created[0]);
             if (inp) inp.value = "";
-            modal.querySelector(".profiles-add-row").hidden = true;
-            modal.querySelector("#profile-avatar-picker").classList.add("hidden");
-            modal.querySelector("#profiles-sync-panel").classList.remove("hidden");
-            modal.querySelector(".profiles-modal-box").classList.remove("is-choosing-avatar");
             renderProfilesGrid(modal);
-            requestAnimationFrame(() => {
-              const cards = getZoneElements("modal");
-              const activeCard = modal.querySelector(".profile-card-btn.is-active");
-              if (activeCard && cards.includes(activeCard)) setFocus("modal", cards.indexOf(activeCard));
-            });
-            const authMsg = modal.querySelector("#profiles-auth-msg");
-            if (authMsg) { authMsg.textContent = `Perfil «${profile.name}» creado y seleccionado.`; authMsg.style.color = "#34d399"; }
-          } else {
-            showFeedback("No se recibió confirmación al guardar. Revisa la conexión e inténtalo de nuevo.", true);
           }
-        } catch (e) {
-          const detail = String(e && e.message || "");
-          const friendly = /row-level security|violates row|permission denied/i.test(detail)
-            ? "Supabase no permitió crear el perfil. Revisa las políticas de acceso de xuper_profiles."
-            : /duplicate|unique/i.test(detail)
-              ? "Ya existe un perfil con ese nombre. Elige otro."
-              : "No se pudo guardar el perfil. Comprueba la conexión e inténtalo de nuevo.";
-          showFeedback(friendly, true);
-          console.error("No se pudo crear el perfil", e);
-        } finally {
-          if (confirm) { confirm.disabled = false; confirm.textContent = "Usar este avatar y crear perfil"; }
-        }
+        } catch (e) {}
       });
       modal.querySelectorAll(".profile-avatar-option").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -664,10 +434,7 @@
     }
     renderProfilesGrid(modal);
     modal.classList.remove("hidden");
-    modal.setAttribute("aria-hidden", "false");
-    requestAnimationFrame(() => setFocus("modal", 0));
   }
-  window.openXuperProfilesModal = openProfilesModal;
 
   function renderProfilesGrid(modal) {
     const grid = modal.querySelector("#profiles-grid");
@@ -679,10 +446,9 @@
     profilesList.forEach((p) => {
       const card = document.createElement("button");
       card.type = "button";
-      card.className = `profile-card-btn focusable ${activeProfile && activeProfile.id === p.id ? "is-active" : ""}`;
-      card.dataset.zone = "modal";
+      card.className = `profile-card-btn ${activeProfile && activeProfile.id === p.id ? "is-active" : ""}`;
       const initial = String(p.name || "U").trim().charAt(0).toUpperCase();
-      const avatar = profileAvatarGraphic(p.avatar_url || (p.is_kids || /niñ|kid/i.test(p.name || "") ? "avatar-2" : "avatar-0"));
+      const avatar = profileAvatarGraphic(p.avatar_url);
       card.innerHTML = `
         <div class="profile-avatar-box">${avatar}</div>
         <span>${p.name}</span>
@@ -690,32 +456,12 @@
       card.addEventListener("click", () => {
         applyProfileToAppState(p);
         modal.classList.add("hidden");
-        requestAnimationFrame(() => {
-          const gridItems = getZoneElements("grid");
-          if (gridItems.length) setFocus("grid", Math.min(state.focusIndex.grid || 0, gridItems.length - 1));
-          else setFocus("header", 0);
-        });
         if (p.is_kids && typeof selectSection === "function") {
           selectSection("kids");
         }
       });
       grid.appendChild(card);
     });
-    const newProfile = document.createElement("button");
-    newProfile.type = "button";
-    newProfile.id = "profiles-new-profile-btn";
-    newProfile.className = "profile-card-btn profile-card-new focusable";
-    newProfile.dataset.zone = "modal";
-    newProfile.innerHTML = '<span class="profile-avatar-box" aria-hidden="true">+</span><span>Nuevo perfil</span>';
-    newProfile.addEventListener("click", () => {
-      const row = modal.querySelector(".profiles-add-row");
-      row.hidden = false;
-      newProfile.hidden = true;
-      const nameInput = modal.querySelector("#profiles-new-name");
-      const modalItems = getZoneElements("modal");
-      if (nameInput && modalItems.includes(nameInput)) setFocus("modal", modalItems.indexOf(nameInput));
-    });
-    grid.appendChild(newProfile);
   }
 
   function injectProfileButton() {
@@ -725,34 +471,32 @@
     btn.type = "button";
     btn.id = "btn-profile-switcher";
     btn.className = "pill-btn profile-switcher-btn focusable";
-    btn.dataset.zone = "header";
-    btn.dataset.index = "3";
-    btn.dataset.action = "open-profiles-modal";
     btn.title = "Perfiles y Sincronización";
-    btn.innerHTML = `<span class="profile-btn-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></span><span class="profile-btn-name">Perfiles</span>`;
-    topRight.appendChild(btn);
-    document.querySelectorAll('.xuper-topbar .focusable[data-zone="header"]').forEach((el, index) => { el.dataset.index = String(index); });
+    btn.innerHTML = `<span class="profile-btn-dot"></span><span class="profile-btn-name">Perfiles</span>`;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openProfilesModal();
+    });
+    const clock = topRight.querySelector(".topbar-clock");
+    if (clock) topRight.insertBefore(btn, clock);
+    else topRight.appendChild(btn);
     updateProfileButtonUI();
   }
 
   async function initProfilesSync() {
     injectProfileButton();
-    restoreCachedProfilesState();
     try {
-      await ensureAccountLoaded();
+      await loadOrCreateAccount();
       let savedProfId = "";
       try { savedProfId = localStorage.getItem(STORAGE_PROFILE_ID) || ""; } catch (e) {}
-      const picked = profilesList.find((p) => String(p.id) === String(savedProfId)) || profilesList[0];
+      const picked = profilesList.find((p) => p.id === savedProfId) || profilesList[0];
       if (picked) applyProfileToAppState(picked);
-    } catch (e) {
-      supabaseOffline = true;
-      console.warn("Sincronización de perfiles en modo local (Supabase no disponible):", e && e.message ? e.message : e);
-    }
+    } catch (e) {}
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { initProfilesSync(); });
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initProfilesSync, 400));
   } else {
-    initProfilesSync();
+    setTimeout(initProfilesSync, 400);
   }
 })();

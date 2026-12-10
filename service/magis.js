@@ -491,8 +491,8 @@ function post(path, body, done) {
 
 /* The portal refuses some countries by IP (portal100024, "所在区域为黑名单").
    Show it in plain Spanish and stop retrying the activation for a while. */
-var REGION_BLOCK_TEXT = 'El proveedor de contenido rechazó la activación desde la región del servidor. ' +
-  'Usa una fuente autorizada disponible en esa región o consulta al proveedor.';
+var REGION_BLOCK_TEXT = 'El servicio no está disponible en tu región (bloqueo por país). ' +
+  'Prueba con una VPN de Latinoamérica, por ejemplo Perú o México.';
 var REGION_BLOCK_RETRY_MS = 5 * 60 * 1000;
 var regionBlockedUntil = 0;
 function isRegionBlock(code, message) {

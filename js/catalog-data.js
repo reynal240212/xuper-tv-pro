@@ -17,69 +17,10 @@
     "ui/images/apk/bg_mine_local_header.webp"
   ];
 
-  const DEAD_IMAGE_CDN_RE = /^https?:\/\/(?:cmscjw\.9np35rfp\.xyz|dio3ka\.lpsyujwj\.xyz|[^/]+\.o8za4kpx\.xyz|[^/]+\.s5lm5aydc\.xyz)(?:\/|$)/i;
-
   function fixImageCdnUrl(url) {
     if (!url) return "";
-    const clean = String(url).trim();
-    if (!clean || DEAD_IMAGE_CDN_RE.test(clean)) return "";
-    return clean;
+    return String(url).replace(/^https?:\/\/(?:dio3ka\.lpsyujwj\.xyz|[^/]+\.o8za4kpx\.xyz|[^/]+\.s5lm5aydc\.xyz)/i, "https://cmscjw.9np35rfp.xyz");
   }
-
-  function isFallbackBackdropUrl(url) {
-    if (!url) return true;
-    const clean = String(url).trim();
-    return !clean || CINEMA_BACKDROPS.includes(clean) || DEAD_IMAGE_CDN_RE.test(clean);
-  }
-
-  function hasRealArtwork(item) {
-    if (!item) return false;
-    const poster = fixImageCdnUrl(item.poster || "");
-    if (poster && !isFallbackBackdropUrl(poster)) return true;
-    const backdrop = fixImageCdnUrl(item.backdrop || "");
-    if (backdrop && !isFallbackBackdropUrl(backdrop)) return true;
-    if (!item.isVod && fixImageCdnUrl(item.logo || "")) return true;
-    return false;
-  }
-
-  function hasPlayableSource(item) {
-    if (!item) return false;
-    const url = String(item.url || "").trim();
-    if (/^(?:https?:\/\/|\/)/i.test(url)) return true;
-    if (item.isVod) {
-      if (item.isAnimeFlv) return Boolean(item.slug);
-      return Boolean(item.portalId);
-    }
-    return Boolean(item.channelCode);
-  }
-
-  const ADULT_GENRE_RE = /^(?:terror|horror|crimen|crime|thriller|suspenso|suspense|b[eé]lico|war|er[oó]tico|erotic|adulto|adult|\+18|18\+|hentai|ecchi|gore|slasher)$/i;
-  const ADULT_CONTENT_RE = /(?:\+18|\b18\+|\btv-ma\b|\bnc-17\b|\bsolo adultos\b|\badult swim\b|\bhentai\b|\becchi\b|\bxxx\b|er[oó]tic[oa]?|\bporno\b|\bslasher\b|\bgore\b|asesino serial|narcotr[aá]fico|\bsicario\b|\bsouth park\b|\brick (?:and|y) morty\b|\bfamily guy\b|\bpadre de familia\b|\bbojack horseman\b|\bsausage party\b|\bfiesta de las salchichas\b|\bhazbin hotel\b|\bhelluva boss\b|\bbig mouth\b|\binvincible\b|\binvencible\b|\bdeadpool\b|\bcastlevania\b|\brobot chicken\b|\bbeavis and butt-?head\b|\bamerican dad\b|\bberserk\b|\btokyo ghoul\b|\bchainsaw man\b|\bgoblin slayer\b|\bhigh school dxd\b|\belfen lied\b|\bdevilman\b|\bthe boys\b|\beuphoria\b|\bgame of thrones\b|\bjuego de tronos\b|\bbreaking bad\b|\bnarcos\b|\bfifty shades\b|\bcincuenta sombras\b|\b365 (?:days|d[ií]as)\b|\bterrifier\b|\bsquid game\b|\bel juego del calamar\b|\bel conjuro\b|\bthe conjuring\b|\bannabelle\b)/i;
-
-  function isAdultOrMatureItem(item) {
-    if (!item) return false;
-    const genres = Array.isArray(item.genres) ? item.genres : [];
-    if (genres.some((g) => ADULT_GENRE_RE.test(String(g || "").trim()))) {
-      return true;
-    }
-    const text = [
-      item.name,
-      item.alias,
-      item.group,
-      item.row,
-      item.synopsis
-    ].filter(Boolean).join(" ");
-    return ADULT_CONTENT_RE.test(text);
-  }
-
-  function isSafeForKids(item) {
-    return Boolean(item && !isAdultOrMatureItem(item));
-  }
-
-  window.hasRealArtwork = hasRealArtwork;
-  window.hasPlayableSource = hasPlayableSource;
-  window.isAdultOrMatureItem = isAdultOrMatureItem;
-  window.isSafeForKids = isSafeForKids;
 
   // Traducción limpia de géneros del inglés al español para la barra de filtros ordenada
   const GENRE_TRANSLATIONS = {
@@ -157,23 +98,10 @@
         ? raw.genres.map(translateGenre)
         : [section === "kids" ? "Infantil" : section === "anime" ? "Anime" : section === "series" ? "Series" : "Películas"];
 
-      const draftForSafety = {
-        name: raw.title,
-        alias: raw.alias || raw.title,
-        group: translatedGenres[0] || "",
-        row: raw.row || "",
-        genres: translatedGenres,
-        synopsis: raw.synopsis || ""
-      };
-      if (section === "kids" && isAdultOrMatureItem(draftForSafety)) {
-        section = isSeries ? "series" : "movies";
-      }
-
       const primaryGroup = translatedGenres[0] || "Estreno";
       const numIndex = DEFAULT_CHANNELS.length + extracted.length + 1;
-      const cleanPoster = fixImageCdnUrl(raw.poster || raw.landscape || "");
-      const cleanBackdrop = fixImageCdnUrl(raw.landscape || raw.backdrop || raw.poster || "");
-      const itemObj = {
+
+      extracted.push({
         id: `xuper-vod-${raw.id}`,
         portalId: raw.id,
         number: String(numIndex).padStart(2, "0"),
@@ -197,13 +125,9 @@
         isPortalVod: true,
         url: raw.streamUrl || "",
         logo: "",
-        poster: cleanPoster,
-        backdrop: cleanBackdrop || CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length]
-      };
-      itemObj.hasRealArtwork = hasRealArtwork(itemObj);
-      itemObj.hasPlayableSource = hasPlayableSource(itemObj);
-      if (!itemObj.hasRealArtwork || !itemObj.hasPlayableSource) itemObj.featured = false;
-      extracted.push(itemObj);
+        poster: fixImageCdnUrl(raw.poster || raw.landscape || ""),
+        backdrop: fixImageCdnUrl(raw.landscape || raw.backdrop || raw.poster || "") || CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length]
+      });
     });
 
     return extracted;
@@ -250,7 +174,7 @@
         isVod: false,
         isPortalLive: true,
         url: "",
-        logo: fixImageCdnUrl(ch.logo || ""),
+        logo: ch.logo || "",
         backdrop: CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length]
       };
     });
@@ -316,21 +240,7 @@
       ? raw.genres.map(translateGenre)
       : [section === "kids" ? "Infantil" : section === "anime" ? "Anime" : section === "series" ? "Series" : "Películas"];
 
-    const draftForSafety = {
-      name: raw.title || raw.name,
-      alias: raw.alias || raw.title || raw.name,
-      group: translatedGenres[0] || "",
-      row: raw.row || "",
-      genres: translatedGenres,
-      synopsis: raw.synopsis || ""
-    };
-    if (section === "kids" && isAdultOrMatureItem(draftForSafety)) {
-      section = isSeries ? "series" : "movies";
-    }
-
-    const cleanPoster = fixImageCdnUrl(raw.poster || raw.landscape || "");
-    const cleanBackdrop = fixImageCdnUrl(raw.landscape || raw.backdrop || raw.poster || "");
-    const mapped = {
+    return {
       id: `xuper-vod-${raw.id}`,
       portalId: raw.id,
       number: String(idx + 1).padStart(2, "0"),
@@ -354,13 +264,9 @@
       isPortalVod: true,
       url: raw.streamUrl || "",
       logo: "",
-      poster: cleanPoster,
-      backdrop: cleanBackdrop || CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length]
+      poster: fixImageCdnUrl(raw.poster || raw.landscape || ""),
+      backdrop: fixImageCdnUrl(raw.landscape || raw.backdrop || raw.poster || "") || CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length]
     };
-    mapped.hasRealArtwork = hasRealArtwork(mapped);
-    mapped.hasPlayableSource = hasPlayableSource(mapped);
-    if (!mapped.hasRealArtwork || !mapped.hasPlayableSource) mapped.featured = false;
-    return mapped;
   }
 
   function parseSeriesTitleAndSeason(rawName, isSeries) {
@@ -377,47 +283,28 @@
     return { baseName: name, seasonNumber: isSeries ? 1 : 0, hasExplicitSeason: false };
   }
 
-  function normalizeTitleForDedup(rawTitle) {
-    return String(rawTitle || "")
-      .replace(/\s*[\(\[]\s*(?:19\d{2}|20\d{2}|hd|4k|uhd|fhd|1080p|720p|latino|español|espanol|castellano|sub(?:\s*español)?|dual|cam|ts)\s*[\)\]]/gi, "")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
-  }
-
   function groupSeriesAndDeduplicateVod(channels) {
     const live = [];
-    const seenLiveKeys = new Set();
     const vodGroups = new Map();
 
     channels.forEach((ch) => {
-      if (!ch || !ch.name) return;
-      if (!hasPlayableSource(ch)) return;
-      ch.hasRealArtwork = hasRealArtwork(ch);
-      ch.hasPlayableSource = true;
-      if (!ch.hasRealArtwork) ch.featured = false;
-      if (ch.section === "kids" && isAdultOrMatureItem(ch)) {
-        ch.section = ch.isSeries ? "series" : "movies";
-      }
-
+      if (!ch) return;
       if (!ch.isVod) {
-        const liveKey = ch.channelCode
-          ? `code::${String(ch.channelCode).toLowerCase()}`
-          : `name::${normalizeTitleForDedup(ch.name)}`;
-        if (seenLiveKeys.has(liveKey)) return;
-        seenLiveKeys.add(liveKey);
         live.push(ch);
         return;
       }
       const parsed = parseSeriesTitleAndSeason(ch.name, ch.isSeries);
-      const normKey = normalizeTitleForDedup(parsed.baseName);
+      const normKey = parsed.baseName
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
       if (!normKey) {
         live.push(ch);
         return;
       }
-      const groupKey = `vod::${normKey}`;
+      const groupKey = `${ch.isAnimeFlv ? "animeflv" : "vod"}::${normKey}`;
       if (!vodGroups.has(groupKey)) {
         vodGroups.set(groupKey, {
           baseName: parsed.baseName,
@@ -437,12 +324,8 @@
         groupedVod.push(grp.entries[0].item);
         return;
       }
-      // Priorizar entradas con arte real y temporada explícita más baja
-      grp.entries.sort((a, b) => {
-        const artDiff = Number(Boolean(b.item.hasRealArtwork)) - Number(Boolean(a.item.hasRealArtwork));
-        if (artDiff !== 0) return artDiff;
-        return (a.seasonNumber || 999) - (b.seasonNumber || 999);
-      });
+      // Sort by explicit season number first, then original order
+      grp.entries.sort((a, b) => (a.seasonNumber || 999) - (b.seasonNumber || 999));
       const anySeries = grp.entries.some((e) => e.item.isSeries || e.hasExplicitSeason);
       const rep = Object.assign({}, grp.entries[0].item);
 
@@ -457,7 +340,7 @@
         const seasonsMap = new Map();
         let nextSeq = 1;
         grp.entries.forEach((e) => {
-          if (!e.item.portalId || e.item.isAnimeFlv) return;
+          if (!e.item.portalId) return;
           let sNum = e.hasExplicitSeason ? e.seasonNumber : nextSeq;
           while (seasonsMap.has(sNum)) sNum++;
           nextSeq = Math.max(nextSeq, sNum + 1);
@@ -474,16 +357,11 @@
       // Pick best poster/backdrop if rep is missing one
       for (const e of grp.entries) {
         if (!rep.poster && e.item.poster) rep.poster = e.item.poster;
-        if (isFallbackBackdropUrl(rep.backdrop) && !isFallbackBackdropUrl(e.item.backdrop)) {
-          rep.backdrop = e.item.backdrop;
-        }
+        if (!rep.backdrop && e.item.backdrop) rep.backdrop = e.item.backdrop;
         if ((!rep.synopsis || rep.synopsis === "Disponible en reproducción HD.") && e.item.synopsis) {
           rep.synopsis = e.item.synopsis;
         }
       }
-      rep.hasRealArtwork = hasRealArtwork(rep);
-      rep.hasPlayableSource = hasPlayableSource(rep);
-      if (!rep.hasRealArtwork || !rep.hasPlayableSource) rep.featured = false;
       groupedVod.push(rep);
     });
 
@@ -491,11 +369,8 @@
   }
 
   function buildInitialRichCatalog() {
-    // El snapshot VOD viene incluido antes que este módulo. Pintarlo al inicio
-    // evita mostrar solo canales mientras el servicio remoto se despierta.
-    const xuperVodSnapshot = extractBestFromXuperPortal();
     const xuperLiveChannels = extractAllLiveChannelsFromXuperExe();
-    return groupSeriesAndDeduplicateVod([...xuperVodSnapshot, ...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels]);
+    return groupSeriesAndDeduplicateVod([...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels]);
   }
 
   const PAGE_SIZE = 16;
@@ -503,7 +378,6 @@
 
   const STORAGE_KEYS = {
     FAVORITES: "xuper_vidaa_favorites_v7",
-    MY_LIST: "xuper_vidaa_my_list_v1",
     HISTORY: "xuper_vidaa_history_v7",
     LAST_WATCHED: "xuper_vidaa_last_channel_v7",
     CUSTOM_CHANNELS: "xuper_vidaa_custom_channels_v7",

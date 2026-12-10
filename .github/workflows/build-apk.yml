@@ -40,44 +40,23 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Build versioned Android TV APK
-        env:
-          APP_VERSION: 1.0.${{ github.run_number }}
-          APP_VERSION_CODE: ${{ github.run_number }}
+      - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug \
-            -PappVersionCode="$APP_VERSION_CODE" \
-            -PappVersionName="$APP_VERSION"
-          mkdir -p ../dist
-          cp app/build/outputs/apk/debug/app-debug.apk "../dist/Xuper-TV-Pro-${APP_VERSION}.apk"
+          ./gradlew assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Xuper-TV-Pro-Android-TV-${{ github.run_number }}
-          path: dist/Xuper-TV-Pro-1.0.${{ github.run_number }}.apk
+          name: xuper-tv-pro-android-tv-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publish APK release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="1.0.${{ github.run_number }}"
-          APK_PATH="dist/Xuper-TV-Pro-${VERSION}.apk"
-          RELEASE_TAG="v${VERSION}"
-          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" \
-              --title "Xuper TV Pro para Android TV ${VERSION}" \
-              --notes "Versión ${VERSION} de Xuper TV Pro para Android TV y móviles. Consulta la descripción del proyecto para conocer sus funciones."
-          fi
-
-          for attempt in 1 2 3; do
-            if gh release upload "$RELEASE_TAG" "${APK_PATH}#Xuper-TV-Pro-${VERSION}.apk" --clobber; then
-              exit 0
-            fi
-            echo "La carga del APK falló (intento ${attempt}/3)."
-            sleep $((attempt * 10))
-          done
-          echo "No se pudo adjuntar el APK al Release después de tres intentos."
-          exit 1
+          gh release create "v${VERSION}" android/app/build/outputs/apk/debug/app-debug.apk \
+            --title "Xuper TV Pro Android TV ${VERSION}" \
+            --notes "## Xuper TV Pro\n\nAplicación multimedia independiente para Android TV y dispositivos móviles.\n\n- Acceso a canales, películas, series y programación deportiva.\n- Interfaz adaptable para televisión, móvil y escritorio.\n- Búsqueda, favoritos e historial de reproducción.\n- Reproductor integrado para las fuentes disponibles.\n\nLa disponibilidad de cada contenido depende de la fuente configurada por el usuario."
