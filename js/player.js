@@ -799,13 +799,13 @@
     if (!cleanTitle) return false;
 
     showLoading("Buscando fuente alternativa...");
-    const mediaType = isSeries ? "tv" : "movie";
-    fetch(`https://api.themoviedb.org/3/search/${mediaType}?api_key=3fd2be6f0c70a2a598f084ddfb75487c&language=es-ES&query=${encodeURIComponent(cleanTitle)}`)
+    fetch(`https://api.themoviedb.org/3/search/multi?api_key=3fd2be6f0c70a2a598f084ddfb75487c&language=es-ES&query=${encodeURIComponent(cleanTitle)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        const foundId = data && data.results && data.results[0] && data.results[0].id;
-        if (foundId) {
-          openVodEmbedIframe(foundId, isSeries, season, episode);
+        const match = data && data.results && data.results.find((x) => x && x.id && (x.media_type === "tv" || x.media_type === "movie"));
+        if (match && match.id) {
+          const detectedSeries = match.media_type === "tv" || isSeries;
+          openVodEmbedIframe(match.id, detectedSeries, season, episode);
         } else {
           showPlayerError(title, message, technicalDetail, { ...(options || {}), skipEmbedFallback: true });
         }
