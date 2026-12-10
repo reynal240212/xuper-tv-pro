@@ -1176,8 +1176,8 @@
 
         if (row.isTop10) {
           const rankEl = document.createElement("span");
-          rankEl.className = "top10-rank";
-          rankEl.textContent = String(idx + 1).padStart(2, "0");
+          rankEl.className = `top10-rank ${idx === 9 ? "is-rank-10" : ""}`;
+          rankEl.textContent = String(idx + 1);
           card.prepend(rankEl);
         }
 
