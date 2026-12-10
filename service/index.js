@@ -490,10 +490,10 @@ function startHttpApi() {
   }),
   service.register("home", function (e) {
     var r = (e.payload && e.payload.root) || "movies";
-    var pg = (e.payload && e.payload.pageNum) || 1;
+    var pg = Number((e.payload && e.payload.pageNum) || 1);
     var hasMz = Boolean(moviezone && moviezone.home);
     var magisRoots = { movies: true, series: true, kids: true, anime: true, featured: true };
-    var hasMagis = Boolean(magis && magis.home && magisRoots[r] && pg <= 4);
+    var hasMagis = Boolean(magis && magis.home && magisRoots[r] && pg === 1);
     if (hasMz || hasMagis) {
       var mzItems = [];
       var magisItems = [];
@@ -504,7 +504,8 @@ function startHttpApi() {
         if (pending > 0) return;
         var merged = [];
         var seenIds = {};
-        mzItems.concat(magisItems).forEach(function (it) {
+        // Poner primero Magis (reproducción nativa 0 anuncios en local) y luego MovieZone
+        magisItems.concat(mzItems).forEach(function (it) {
           if (!it || !it.id) return;
           var key = String(it.id);
           if (seenIds[key]) return;
@@ -527,7 +528,7 @@ function startHttpApi() {
         });
       }
       if (hasMagis) {
-        magis.home(r, pg, function (mgErr, mgRes) {
+        magis.home(r, function (mgErr, mgRes) {
           if (!mgErr && mgRes && Array.isArray(mgRes.items)) magisItems = mgRes.items;
           else if (mgErr && !lastErr) lastErr = mgErr;
           finishHome();
