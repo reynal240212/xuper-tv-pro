@@ -820,7 +820,11 @@
 /* ============================================================================
    TV EN VIVO — Rediseño moderno tipo guía cinematográfica (Glass Split-View)
    ============================================================================ */
-#live-tv-panel.live-tv-panel {
+#live-tv-panel.hidden {
+  display: none !important;
+}
+
+#live-tv-panel.live-tv-panel:not(.hidden) {
   display: grid !important;
   grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr) !important;
   gap: 18px !important;
