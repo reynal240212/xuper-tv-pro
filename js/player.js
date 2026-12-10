@@ -756,11 +756,15 @@
     if (existing) existing.remove();
   }
 
-  function openVodEmbedIframe(tmdbId, isSeries, season, episode) {
+  function openVodEmbedIframe(tmdbId, isSeries, season, episode, provider = "videasy") {
     if (!tmdbId || !dom.playerOverlay) return false;
-    const embedUrl = isSeries
-      ? `https://vidsrc.cc/v2/embed/tv/${tmdbId}/${season}/${episode}`
-      : `https://vidsrc.cc/v2/embed/movie/${tmdbId}`;
+    const embedUrl = provider === "vidlink"
+      ? (isSeries
+          ? `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}?sub_label=Spanish`
+          : `https://vidlink.pro/movie/${tmdbId}?sub_label=Spanish`)
+      : (isSeries
+          ? `https://player.videasy.net/tv/${tmdbId}/${season}/${episode}`
+          : `https://player.videasy.net/movie/${tmdbId}`);
 
     removeVodEmbedFrame();
     hideLoading();
@@ -778,7 +782,7 @@
     return true;
   }
 
-  function tryTmdbEmbedFallback(title, message, technicalDetail, options) {
+  function launchVodEmbedProvider(provider) {
     const ctx = state.currentPlaybackContext || {};
     const item = state.currentVodItem || ctx.item || state.currentChannel || {};
     const isVod = Boolean((state.currentChannel && state.currentChannel.isVod) || ctx.item);
@@ -792,26 +796,26 @@
     const episode = Number(ctx.episodeNumber || 1) || 1;
 
     if (tmdbId) {
-      return openVodEmbedIframe(tmdbId, isSeries, season, episode);
+      return openVodEmbedIframe(tmdbId, isSeries, season, episode, provider);
     }
 
     const cleanTitle = String(item.title || item.name || "").replace(/\s*\(\d{4}\)\s*$/, "").trim();
     if (!cleanTitle) return false;
 
-    showLoading("Buscando fuente alternativa...");
+    dom.playerError.classList.add("hidden");
+    showLoading(`Conectando con ${provider === "vidlink" ? "VidLink" : "Videasy"}...`);
     fetch(`https://api.themoviedb.org/3/search/multi?api_key=3fd2be6f0c70a2a598f084ddfb75487c&language=es-ES&query=${encodeURIComponent(cleanTitle)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         const match = data && data.results && data.results.find((x) => x && x.id && (x.media_type === "tv" || x.media_type === "movie"));
         if (match && match.id) {
-          const detectedSeries = match.media_type === "tv" || isSeries;
-          openVodEmbedIframe(match.id, detectedSeries, season, episode);
+          openVodEmbedIframe(match.id, match.media_type === "tv" || isSeries, season, episode, provider);
         } else {
-          showPlayerError(title, message, technicalDetail, { ...(options || {}), skipEmbedFallback: true });
+          showPlayerError("Sin resultados", "No se encontró el título en TMDB para este servidor.", "", { skipEmbedFallback: true });
         }
       })
       .catch(() => {
-        showPlayerError(title, message, technicalDetail, { ...(options || {}), skipEmbedFallback: true });
+        showPlayerError("Error de conexión", "No se pudo conectar con el servidor alternativo.", "", { skipEmbedFallback: true });
       });
     return true;
   }
@@ -838,6 +842,27 @@
     dom.errorTitle.textContent = title;
     dom.errorMessage.textContent = message;
     dom.errorTechnical.textContent = technicalDetail || "";
+
+    const actionsWrap = dom.playerError.querySelector(".error-actions");
+    if (actionsWrap) {
+      actionsWrap.querySelectorAll("[data-vod-provider]").forEach((el) => el.remove());
+      const isVod = Boolean((state.currentChannel && state.currentChannel.isVod) || (state.currentPlaybackContext && state.currentPlaybackContext.item));
+      if (isVod) {
+        [
+          { id: "videasy", label: "Servidor 1 (Videasy)" },
+          { id: "vidlink", label: "Servidor 2 (VidLink)" }
+        ].forEach((srv) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-secondary";
+          btn.setAttribute("data-vod-provider", srv.id);
+          btn.textContent = srv.label;
+          btn.addEventListener("click", () => launchVodEmbedProvider(srv.id));
+          actionsWrap.appendChild(btn);
+        });
+      }
+    }
+
     dom.playerError.classList.remove("hidden");
     setFocus("error", 0);
   }
