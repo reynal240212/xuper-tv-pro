@@ -751,20 +751,48 @@
   window.classifyPlaybackError = classifyPlaybackError;
   window.showClassifiedPlayerError = showClassifiedPlayerError;
 
+  const VOD_EMBED_PROVIDERS = [
+    {
+      id: "videasy",
+      label: "Videasy",
+      buildUrl: (id, isSeries, s, e) =>
+        isSeries ? `https://player.videasy.net/tv/${id}/${s}/${e}` : `https://player.videasy.net/movie/${id}`
+    },
+    {
+      id: "vidlink",
+      label: "VidLink",
+      buildUrl: (id, isSeries, s, e) =>
+        isSeries
+          ? `https://vidlink.pro/tv/${id}/${s}/${e}?sub_label=Spanish`
+          : `https://vidlink.pro/movie/${id}?sub_label=Spanish`
+    },
+    {
+      id: "vsembed",
+      label: "VSEmbed",
+      buildUrl: (id, isSeries, s, e) =>
+        isSeries
+          ? `https://vsembed.ru/embed/tv?tmdb=${id}&season=${s}&episode=${e}&ds_lang=es`
+          : `https://vsembed.ru/embed/movie?tmdb=${id}&ds_lang=es`
+    },
+    {
+      id: "vidapi",
+      label: "VidAPI",
+      buildUrl: (id, isSeries, s, e) =>
+        isSeries ? `https://vidapi.xyz/embed/tv/${id}/${s}/${e}` : `https://vidapi.xyz/embed/movie/${id}`
+    }
+  ];
+
   function removeVodEmbedFrame() {
-    const existing = document.getElementById("vod-embed-frame");
-    if (existing) existing.remove();
+    const existingFrame = document.getElementById("vod-embed-frame");
+    if (existingFrame) existingFrame.remove();
+    const existingBar = document.getElementById("vod-embed-bar");
+    if (existingBar) existingBar.remove();
   }
 
-  function openVodEmbedIframe(tmdbId, isSeries, season, episode, provider = "videasy") {
+  function openVodEmbedIframe(tmdbId, isSeries, season, episode, providerId = "videasy") {
     if (!tmdbId || !dom.playerOverlay) return false;
-    const embedUrl = provider === "vidlink"
-      ? (isSeries
-          ? `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}?sub_label=Spanish`
-          : `https://vidlink.pro/movie/${tmdbId}?sub_label=Spanish`)
-      : (isSeries
-          ? `https://player.videasy.net/tv/${tmdbId}/${season}/${episode}`
-          : `https://player.videasy.net/movie/${tmdbId}`);
+    const activeProvider = VOD_EMBED_PROVIDERS.find((p) => p.id === providerId) || VOD_EMBED_PROVIDERS[0];
+    const embedUrl = activeProvider.buildUrl(tmdbId, isSeries, season, episode);
 
     removeVodEmbedFrame();
     hideLoading();
@@ -772,17 +800,44 @@
     dom.video.pause();
     dom.playerError.classList.add("hidden");
 
+    const bar = document.createElement("div");
+    bar.id = "vod-embed-bar";
+    bar.style.cssText =
+      "position:absolute;top:0;left:0;right:0;height:54px;z-index:125;display:flex;align-items:center;gap:8px;padding:0 14px;background:rgba(10,13,20,0.94);border-bottom:1px solid rgba(255,255,255,0.12);overflow-x:auto;";
+
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.textContent = "← Volver";
+    backBtn.style.cssText =
+      "flex:0 0 auto;padding:7px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-weight:700;cursor:pointer;";
+    backBtn.addEventListener("click", () => closePlayer());
+    bar.appendChild(backBtn);
+
+    VOD_EMBED_PROVIDERS.forEach((p) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = p.label;
+      const isActive = p.id === activeProvider.id;
+      btn.style.cssText = isActive
+        ? "flex:0 0 auto;padding:7px 14px;border-radius:8px;border:1px solid #38bdf8;background:rgba(56,189,248,0.24);color:#fff;font-weight:700;cursor:pointer;"
+        : "flex:0 0 auto;padding:7px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#cbd5e1;font-weight:600;cursor:pointer;";
+      btn.addEventListener("click", () => openVodEmbedIframe(tmdbId, isSeries, season, episode, p.id));
+      bar.appendChild(btn);
+    });
+
     const iframe = document.createElement("iframe");
     iframe.id = "vod-embed-frame";
     iframe.src = embedUrl;
     iframe.allowFullscreen = true;
     iframe.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
-    iframe.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;z-index:95;background:#000;";
+    iframe.style.cssText = "position:absolute;top:54px;left:0;width:100%;height:calc(100% - 54px);border:0;z-index:120;background:#000;";
+
+    dom.playerOverlay.appendChild(bar);
     dom.playerOverlay.appendChild(iframe);
     return true;
   }
 
-  function launchVodEmbedProvider(provider) {
+  function launchVodEmbedProvider(providerId = "videasy") {
     const ctx = state.currentPlaybackContext || {};
     const item = state.currentVodItem || ctx.item || state.currentChannel || {};
     const isVod = Boolean((state.currentChannel && state.currentChannel.isVod) || ctx.item);
@@ -796,31 +851,34 @@
     const episode = Number(ctx.episodeNumber || 1) || 1;
 
     if (tmdbId) {
-      return openVodEmbedIframe(tmdbId, isSeries, season, episode, provider);
+      return openVodEmbedIframe(tmdbId, isSeries, season, episode, providerId);
     }
 
     const cleanTitle = String(item.title || item.name || "").replace(/\s*\(\d{4}\)\s*$/, "").trim();
     if (!cleanTitle) return false;
 
     dom.playerError.classList.add("hidden");
-    showLoading(`Conectando con ${provider === "vidlink" ? "VidLink" : "Videasy"}...`);
+    showLoading("Conectando con servidor alternativo...");
     fetch(`https://api.themoviedb.org/3/search/multi?api_key=3fd2be6f0c70a2a598f084ddfb75487c&language=es-ES&query=${encodeURIComponent(cleanTitle)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         const match = data && data.results && data.results.find((x) => x && x.id && (x.media_type === "tv" || x.media_type === "movie"));
         if (match && match.id) {
-          openVodEmbedIframe(match.id, match.media_type === "tv" || isSeries, season, episode, provider);
+          openVodEmbedIframe(match.id, match.media_type === "tv" || isSeries, season, episode, providerId);
         } else {
-          showPlayerError("Sin resultados", "No se encontró el título en TMDB para este servidor.", "", { skipEmbedFallback: true });
+          showPlayerError("Sin resultados", "No se encontró el título en TMDB para los servidores alternativos.", "", { skipEmbedFallback: true });
         }
       })
       .catch(() => {
-        showPlayerError("Error de conexión", "No se pudo conectar con el servidor alternativo.", "", { skipEmbedFallback: true });
+        showPlayerError("Error de conexión", "No se pudo conectar con los servidores alternativos.", "", { skipEmbedFallback: true });
       });
     return true;
   }
 
   function showPlayerError(title, message, technicalDetail, options = {}) {
+    if (!options.skipEmbedFallback && launchVodEmbedProvider("videasy")) {
+      return;
+    }
     removeVodEmbedFrame();
     hideLoading();
     destroyHlsInstance();
