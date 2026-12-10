@@ -777,7 +777,7 @@
     iframe.src = embedUrl;
     iframe.allowFullscreen = true;
     iframe.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
-    iframe.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;z-index:25;background:#000;";
+    iframe.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;z-index:95;background:#000;";
     dom.playerOverlay.appendChild(iframe);
     return true;
   }
