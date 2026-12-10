@@ -32,8 +32,25 @@
     return Boolean(item && !isAdultOrMatureItem(item));
   }
 
+  function getPlaybackSourceBadgeInfo(item) {
+    if (!item) return { label: "", adFree: false, cls: "", source: "" };
+    const isLocal = typeof location !== "undefined" && (location.protocol === "http:" || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname));
+    if (!item.isVod) {
+      return { label: "0 anuncios", adFree: true, cls: "chip-source-clean", source: "TV en Vivo Directo" };
+    }
+    if (item.isAnimeFlv) {
+      return { label: "0 anuncios", adFree: true, cls: "chip-source-clean", source: "AnimeFLV Directo" };
+    }
+    const isMz = /^mz_/i.test(String(item.portalId || ""));
+    if (isLocal && (!isMz || item.magisPortalId)) {
+      return { label: "Magis · 0 ads", adFree: true, cls: "chip-source-clean", source: "Magis Directo (Sin anuncios)" };
+    }
+    return { label: "Embed", adFree: false, cls: "chip-source-embed", source: "MovieZone (Reproductor Embed)" };
+  }
+
   window.isAdultOrMatureItem = isAdultOrMatureItem;
   window.isSafeForKids = isSafeForKids;
+  window.getPlaybackSourceBadgeInfo = getPlaybackSourceBadgeInfo;
 
   function fixImageCdnUrl(url) {
     if (!url) return "";

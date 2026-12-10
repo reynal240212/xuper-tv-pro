@@ -761,3 +761,26 @@
   outline-offset: 3px !important;
   box-shadow: 0 0 0 4px rgba(98, 225, 255, 0.28) !important;
 }
+
+/* Badges de fuente: Magis / Directo sin anuncios vs Embed */
+.chip-source {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.chip-source-clean {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.65);
+  color: #a7f3d0;
+}
+.chip-source-embed {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}

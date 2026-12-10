@@ -220,7 +220,9 @@
     dom.detailPoster.src = item.backdrop || item.poster || "";
     dom.detailKindBadge.textContent = (item.kind || "PELÍCULA").toUpperCase();
     dom.detailScoreBadge.textContent = `${item.score || "8.0"}`;
-    dom.detailDurationBadge.textContent = item.duration || (item.isSeries ? "SERIE HD" : "FULL HD");
+    const srcInfo = typeof getPlaybackSourceBadgeInfo === "function" ? getPlaybackSourceBadgeInfo(item) : null;
+    const baseDur = item.duration || (item.isSeries ? "SERIE HD" : "FULL HD");
+    dom.detailDurationBadge.textContent = srcInfo && srcInfo.source ? `${baseDur} • ${srcInfo.source}` : baseDur;
     dom.detailTitle.textContent = item.name;
     dom.detailGenres.innerHTML = `<strong>Géneros:</strong> ${escapeHtml(Array.isArray(item.genres) ? item.genres.join(", ") : item.group || "Estreno")}`;
     dom.detailCast.innerHTML = `<strong>Elenco:</strong> ${escapeHtml(item.actors || "No especificado")}`;

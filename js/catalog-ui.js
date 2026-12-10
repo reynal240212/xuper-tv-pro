@@ -410,6 +410,13 @@
       ? `<span class="chip-vod">${escapeHtml(channel.kind ? channel.kind.toUpperCase() : "VOD HD")}</span>`
       : `<span class="chip-type">● EN VIVO</span>`;
 
+    const sourceInfo = typeof getPlaybackSourceBadgeInfo === "function"
+      ? getPlaybackSourceBadgeInfo(channel)
+      : null;
+    const sourceBadgeHtml = (channel.isVod && sourceInfo && sourceInfo.label)
+      ? `<span class="chip-source ${sourceInfo.cls}" title="${escapeHtml(sourceInfo.source)}">${escapeHtml(sourceInfo.label)}</span>`
+      : "";
+
     const subtitleText = Array.isArray(channel.genres) && channel.genres.length > 0
       ? channel.genres.slice(0, 2).join(" • ")
       : channel.group || "General";
@@ -426,6 +433,7 @@
           <div class="card-right-badges">
             ${scoreBadgeHtml}
             ${typeBadgeHtml}
+            ${sourceBadgeHtml}
             ${isFav ? '<span class="chip-fav"></span>' : ""}
           </div>
         </div>
