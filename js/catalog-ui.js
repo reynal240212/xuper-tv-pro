@@ -273,16 +273,20 @@
       : getBaseListForSection(state.currentSection);
 
     if (state.searchQuery) {
+      const normalizeQ = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
       const q = state.searchQuery;
+      const qNorm = normalizeQ(q);
+      const qCompact = qNorm.replace(/\s+/g, "");
       const matchesQuery = (c) => {
-        const titleMatch = c.name && c.name.toLowerCase().includes(q);
-        const aliasMatch = c.alias && c.alias.toLowerCase().includes(q);
-        const groupMatch = c.group && c.group.toLowerCase().includes(q);
-        const genreMatch = Array.isArray(c.genres) && c.genres.some((g) => g.toLowerCase().includes(q));
-        const actorMatch = c.actors && c.actors.toLowerCase().includes(q);
-        const directorMatch = c.director && c.director.toLowerCase().includes(q);
-        const numMatch = c.number && String(c.number) === q;
-        return titleMatch || aliasMatch || groupMatch || genreMatch || actorMatch || directorMatch || numMatch;
+        const fields = [c.name, c.alias, c.group, c.actors, c.director, ...(Array.isArray(c.genres) ? c.genres : [])].filter(Boolean);
+        for (const f of fields) {
+          const low = String(f).toLowerCase();
+          if (low.includes(q)) return true;
+          const norm = normalizeQ(f);
+          if (qNorm && norm.includes(qNorm)) return true;
+          if (qCompact.length >= 3 && norm.replace(/\s+/g, "").includes(qCompact)) return true;
+        }
+        return Boolean(c.number && String(c.number) === q);
       };
       baseList = baseList.filter(matchesQuery);
       const secLabel = searchInActiveSection ? ` en ${SECTION_TITLES[state.currentSection] || state.currentSection}` : "";
@@ -677,6 +681,21 @@
       }
     }
 
+    const useGroupedSearch =
+      Boolean(dom.netflixRows) &&
+      Boolean(state.searchQuery) &&
+      state.viewMode !== "grid" &&
+      total > 0;
+
+    const pagControls = document.querySelector(".pagination-controls");
+    if (useGroupedSearch) {
+      dom.channelGrid.classList.add("hidden");
+      if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
+      if (pagControls) pagControls.classList.add("hidden");
+      renderGroupedSearchRows();
+      return;
+    }
+
     const useNetflixRows =
       Boolean(dom.netflixRows) &&
       state.viewMode !== "grid" &&
@@ -689,7 +708,6 @@
       state.currentSection !== "history" &&
       total >= 8;
 
-    const pagControls = document.querySelector(".pagination-controls");
     if (useNetflixRows) {
       dom.channelGrid.classList.add("hidden");
       if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
@@ -1480,6 +1498,105 @@
         }
       });
     }
+  }
+
+  function renderGroupedSearchRows() {
+    if (!dom.netflixRows) return;
+    dom.netflixRows.innerHTML = "";
+    dom.netflixRows.classList.remove("hidden");
+
+    const all = state.filteredChannels;
+    const q = String(state.searchQuery || "").toLowerCase().trim();
+    const isAnimeEntry = (c) => Boolean(c && c.isVod && (c.section === "anime" || c.isAnimeFlv || (Array.isArray(c.genres) && c.genres.includes("Anime"))));
+
+    const sortGroup = (items) => items.slice().sort((a, b) => {
+      const aName = String(a.name || "").toLowerCase();
+      const bName = String(b.name || "").toLowerCase();
+      const aStarts = aName.startsWith(q) ? 1 : 0;
+      const bStarts = bName.startsWith(q) ? 1 : 0;
+      if (bStarts !== aStarts) return bStarts - aStarts;
+      const aHas = aName.includes(q) ? 1 : 0;
+      const bHas = bName.includes(q) ? 1 : 0;
+      if (bHas !== aHas) return bHas - aHas;
+      const yDiff = (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0);
+      if (yDiff !== 0) return yDiff;
+      return aName.localeCompare(bName, "es");
+    });
+
+    const movies = sortGroup(all.filter((c) => c.isVod && !c.isSeries && !isAnimeEntry(c)));
+    const series = sortGroup(all.filter((c) => c.isVod && c.isSeries && !isAnimeEntry(c)));
+    const anime = sortGroup(all.filter((c) => isAnimeEntry(c)));
+    const live = sortGroup(all.filter((c) => !c.isVod));
+
+    const groups = [
+      { title: `Películas (${movies.length})`, items: movies },
+      { title: `Series (${series.length})`, items: series },
+      { title: `Anime (${anime.length})`, items: anime },
+      { title: `TV en Vivo (${live.length})`, items: live }
+    ].filter((g) => g.items.length > 0);
+
+    groups.forEach((grp) => {
+      const sec = document.createElement("section");
+      sec.className = "netflix-row";
+
+      const head = document.createElement("div");
+      head.className = "netflix-row-head";
+      head.innerHTML = `
+        <h3 class="netflix-row-title">${escapeHtml(grp.title)}</h3>
+        <div class="netflix-row-arrows">
+          <button type="button" class="netflix-scroll-btn" data-dir="-1" aria-label="Anterior">◀</button>
+          <button type="button" class="netflix-scroll-btn" data-dir="1" aria-label="Siguiente">▶</button>
+        </div>
+      `;
+
+      const track = document.createElement("div");
+      track.className = "netflix-row-track";
+
+      grp.items.forEach((ch, idx) => {
+        const globalIdx = Math.max(0, all.indexOf(ch));
+        const card = createBentoCardElement(ch, idx + 6, globalIdx);
+        card.className = "xuper-card card-poster is-vertical-poster netflix-card focusable";
+
+        const isFavNow = state.favorites.includes(ch.id);
+        const hoverActions = document.createElement("div");
+        hoverActions.className = "nf-hover-actions";
+        hoverActions.innerHTML = `
+          <button type="button" class="nf-mini-btn is-play" title="Reproducir">▶</button>
+          <button type="button" class="nf-mini-btn is-fav ${isFavNow ? "active" : ""}" title="Favoritos">${isFavNow ? "✓" : "+"}</button>
+          <button type="button" class="nf-mini-btn is-info" title="Más información">ℹ</button>
+        `;
+        hoverActions.querySelector(".is-play").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (ch.isPortalVod) playPortalVodItem(ch);
+          else openPlayer(globalIdx);
+        });
+        hoverActions.querySelector(".is-fav").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          toggleFavorite(ch.id);
+          const nowFav = state.favorites.includes(ch.id);
+          ev.currentTarget.textContent = nowFav ? "✓" : "+";
+          ev.currentTarget.classList.toggle("active", nowFav);
+        });
+        hoverActions.querySelector(".is-info").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          handleCardActivation(globalIdx);
+        });
+        card.appendChild(hoverActions);
+        track.appendChild(card);
+      });
+
+      head.querySelectorAll(".netflix-scroll-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const dir = Number(btn.dataset.dir) || 1;
+          track.scrollBy({ left: dir * Math.max(320, track.clientWidth * 0.78), behavior: "smooth" });
+        });
+      });
+
+      sec.appendChild(head);
+      sec.appendChild(track);
+      dom.netflixRows.appendChild(sec);
+    });
   }
 
   function removeFromContinueWatching(item) {
