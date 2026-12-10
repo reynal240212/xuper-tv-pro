@@ -301,9 +301,29 @@
     return { baseName: name, seasonNumber: isSeries ? 1 : 0, hasExplicitSeason: false };
   }
 
+  function normalizeDedupTitle(raw) {
+    return String(raw || "")
+      .replace(/\s*[\(\[]\s*(?:19\d{2}|20\d{2}|hd|4k|uhd|fhd|1080p|720p|latino|español|espanol|castellano|sub(?:\s*español)?|dual|cam)\s*[\)\]]/gi, "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\b(?:la\s+pelicula|pelicula|the\s+movie)\b/g, " ")
+      .replace(/[^a-z0-9]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function tokenSignature(normTitle) {
+    const stop = new Set(["el", "la", "los", "las", "de", "del", "a", "y", "yo", "ti", "te", "the", "of", "to"]);
+    const toks = normTitle.split(" ").filter((t) => t && !stop.has(t));
+    if (toks.length === 0) return normTitle;
+    return [...new Set(toks)].sort().join(" ");
+  }
+
   function groupSeriesAndDeduplicateVod(channels) {
     const live = [];
     const vodGroups = new Map();
+    const aliasToGroupKey = new Map();
 
     channels.forEach((ch) => {
       if (!ch) return;
@@ -315,23 +335,34 @@
         return;
       }
       const parsed = parseSeriesTitleAndSeason(ch.name, ch.isSeries);
-      const normKey = parsed.baseName
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
+      const normKey = normalizeDedupTitle(parsed.baseName);
       if (!normKey) {
         live.push(ch);
         return;
       }
-      const groupKey = `${ch.isAnimeFlv ? "animeflv" : "vod"}::${normKey}`;
+      const normAlias = ch.alias ? normalizeDedupTitle(parseSeriesTitleAndSeason(ch.alias, ch.isSeries).baseName) : "";
+      const sigName = tokenSignature(normKey);
+      const sigAlias = normAlias ? tokenSignature(normAlias) : "";
+      const candidateKeys = [normKey, normAlias, sigName, sigAlias].filter((k) => k && k.length >= 4);
+
+      let matchedKey = null;
+      for (const ck of candidateKeys) {
+        const lookup = `vod::${ck}`;
+        if (vodGroups.has(lookup)) { matchedKey = lookup; break; }
+        if (aliasToGroupKey.has(lookup)) { matchedKey = aliasToGroupKey.get(lookup); break; }
+      }
+
+      const groupKey = matchedKey || `vod::${normKey}`;
       if (!vodGroups.has(groupKey)) {
         vodGroups.set(groupKey, {
-          baseName: parsed.baseName,
+          baseName: parsed.baseName.replace(/\s*\((?:19|20)\d{2}\)\s*$/, "").trim() || parsed.baseName,
           entries: []
         });
       }
+      for (const ck of candidateKeys) {
+        aliasToGroupKey.set(`vod::${ck}`, groupKey);
+      }
+
       vodGroups.get(groupKey).entries.push({
         item: ch,
         seasonNumber: parsed.seasonNumber,
@@ -345,8 +376,16 @@
         groupedVod.push(grp.entries[0].item);
         return;
       }
-      // Sort by explicit season number first, then original order
-      grp.entries.sort((a, b) => (a.seasonNumber || 999) - (b.seasonNumber || 999));
+      // Priorizar entradas con póster real y de MovieZone (géneros completos), luego temporada más baja
+      grp.entries.sort((a, b) => {
+        const aMz = /^mz_/i.test(String(a.item.portalId || "")) ? 1 : 0;
+        const bMz = /^mz_/i.test(String(b.item.portalId || "")) ? 1 : 0;
+        if (bMz !== aMz) return bMz - aMz;
+        const aArt = a.item.poster ? 1 : 0;
+        const bArt = b.item.poster ? 1 : 0;
+        if (bArt !== aArt) return bArt - aArt;
+        return (a.seasonNumber || 999) - (b.seasonNumber || 999);
+      });
       const anySeries = grp.entries.some((e) => e.item.isSeries || e.hasExplicitSeason);
       const rep = Object.assign({}, grp.entries[0].item);
 
@@ -361,7 +400,8 @@
         const seasonsMap = new Map();
         let nextSeq = 1;
         grp.entries.forEach((e) => {
-          if (!e.item.portalId) return;
+          if (!e.item.portalId || e.item.isAnimeFlv) return;
+          if (!e.hasExplicitSeason && seasonsMap.size >= 1) return;
           let sNum = e.hasExplicitSeason ? e.seasonNumber : nextSeq;
           while (seasonsMap.has(sNum)) sNum++;
           nextSeq = Math.max(nextSeq, sNum + 1);
