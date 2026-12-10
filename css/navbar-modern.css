@@ -731,3 +731,33 @@
     opacity: 0.92;
   }
 }
+
+/* ── Error Category Badges & High-Contrast TV Remote Focus ───────────────── */
+.player-error .error-badge-tag[data-error-category="region_blocked"] {
+  background: rgba(245, 158, 11, 0.22) !important;
+  border: 1px solid rgba(245, 158, 11, 0.7) !important;
+  color: #fde68a !important;
+}
+
+.player-error .error-badge-tag[data-error-category="incompatible_format"] {
+  background: rgba(168, 85, 247, 0.22) !important;
+  border: 1px solid rgba(168, 85, 247, 0.7) !important;
+  color: #e9d5ff !important;
+}
+
+.player-error .error-badge-tag[data-error-category="source_down"] {
+  background: rgba(239, 68, 68, 0.22) !important;
+  border: 1px solid rgba(239, 68, 68, 0.7) !important;
+  color: #fecaca !important;
+}
+
+.ep-nf-row.tv-focused,
+.detail-related-card.tv-focused,
+#detail-modal .filter-pill.tv-focused,
+.player-error .player-btn.tv-focused,
+.player-overlay .osd-back-btn.tv-focused,
+.player-overlay .player-icon-btn.tv-focused {
+  outline: 3px solid #62e1ff !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 4px rgba(98, 225, 255, 0.28) !important;
+}

@@ -152,11 +152,11 @@
         }
         channel.url = res.proxyPath || res.url;
       } catch (err) {
-        showPlayerError(
-          "Canal Temporalmente No Disponible",
-          "La fuente no respondió. Prueba con otro canal o inténtalo de nuevo.",
-          `Canal: ${channel.name} (${channel.channelCode})`
-        );
+        showClassifiedPlayerError(err, {
+          source: channel.channelCode ? `Live (${channel.channelCode})` : channel.name,
+          isLive: true,
+          url: channel.url || ""
+        });
         return;
       }
     }
@@ -233,37 +233,72 @@
         dom.video.play().catch(() => {});
       });
 
+      let mediaRecoverAttempts = 0;
       hls.on(window.Hls.Events.ERROR, (_event, data) => {
         if (!data.fatal) return;
 
+        const httpStatus = (data.response && Number(data.response.code)) || 0;
+        const statusText = (data.response && data.response.text) || "";
+        const hlsDetail = [
+          data.details || data.type || "HLS_ERROR",
+          httpStatus ? `HTTP ${httpStatus}${statusText ? ` ${statusText}` : ""}` : "",
+          data.reason || ""
+        ].filter(Boolean).join(" · ");
+
         switch (data.type) {
           case window.Hls.ErrorTypes.NETWORK_ERROR:
-            if (state.corsMode === "auto" && !state.usingProxyForCurrentStream) {
+            if (state.corsMode === "auto" && !state.usingProxyForCurrentStream && httpStatus !== 451 && httpStatus !== 404) {
               playChannelAtGlobalIndex(state.currentChannelGlobalIndex, true);
               return;
             }
-            showPlayerError(
-              "Señal no disponible",
-              "No pudimos abrir esta señal. Puedes reintentar o pasar al siguiente canal.",
-              `Detalle HLS: ${data.details || "NETWORK_ERROR"} (${originalUrl})`
-            );
+            showClassifiedPlayerError(hlsDetail, {
+              source: "HLS",
+              hlsType: data.type,
+              hlsDetails: data.details,
+              httpStatus,
+              url: originalUrl,
+              isLive: isCurrentStreamLive(),
+              isVod: !isCurrentStreamLive(),
+              allowProxy: true
+            });
             break;
           case window.Hls.ErrorTypes.MEDIA_ERROR:
-            hls.recoverMediaError();
+            if (mediaRecoverAttempts < 1) {
+              mediaRecoverAttempts += 1;
+              hls.recoverMediaError();
+              return;
+            }
+            showClassifiedPlayerError(hlsDetail, {
+              source: "HLS",
+              hlsType: data.type,
+              hlsDetails: data.details || "MEDIA_ERROR",
+              url: originalUrl,
+              isLive: isCurrentStreamLive(),
+              isVod: !isCurrentStreamLive()
+            });
             break;
           default:
-            showPlayerError(
-              "Stream No Compatible",
-              "El decodificador no pudo procesar este flujo de video.",
-              `Detalle HLS: ${data.details || "FATAL_ERROR"}`
-            );
+            showClassifiedPlayerError(hlsDetail, {
+              source: "HLS",
+              hlsType: data.type,
+              hlsDetails: data.details || "FATAL_ERROR",
+              url: originalUrl,
+              isLive: isCurrentStreamLive(),
+              isVod: !isCurrentStreamLive()
+            });
             break;
         }
       });
     } else if (dom.video.canPlayType("application/vnd.apple.mpegurl")) {
       startNativePlayback(effectiveUrl);
     } else {
-      showPlayerError("HLS No Soportado", "No se encontró soporte para streams .m3u8.", originalUrl);
+      showClassifiedPlayerError("El navegador no soporta streams HLS (.m3u8).", {
+        source: "HLS",
+        forceCategory: "incompatible_format",
+        url: originalUrl,
+        isLive: isCurrentStreamLive(),
+        isVod: !isCurrentStreamLive()
+      });
     }
   }
 
@@ -564,11 +599,25 @@
       if (dom.playerOverlay.classList.contains("hidden")) return;
       if (!dom.video.getAttribute("src")) return;
       const currentCh = state.filteredChannels[state.currentChannelGlobalIndex];
-      showPlayerError(
-        "Error al cargar el video",
-        "El enlace no respondió. Prueba con otro canal o inténtalo de nuevo.",
-        currentCh ? currentCh.url || currentCh.name : "Error nativo de <video>"
-      );
+      const mediaErr = dom.video.error;
+      const mediaErrCode = mediaErr ? Number(mediaErr.code) : 0;
+      const mediaErrLabels = {
+        1: "MEDIA_ERR_ABORTED (reproducción interrumpida)",
+        2: "MEDIA_ERR_NETWORK (error de red al descargar el flujo)",
+        3: "MEDIA_ERR_DECODE (códec o archivo dañado/incompatible)",
+        4: "MEDIA_ERR_SRC_NOT_SUPPORTED (formato o contenedor no soportado)"
+      };
+      const rawDetail = (mediaErr && mediaErr.message)
+        ? `${mediaErrLabels[mediaErrCode] || "Error nativo"}: ${mediaErr.message}`
+        : (mediaErrLabels[mediaErrCode] || "Error nativo de <video>");
+      showClassifiedPlayerError(rawDetail, {
+        source: currentCh ? currentCh.name : "Video nativo",
+        mediaErrorCode: mediaErrCode,
+        url: dom.video.getAttribute("src") || (currentCh && currentCh.url) || "",
+        isLive: isCurrentStreamLive(),
+        isVod: !isCurrentStreamLive(),
+        allowProxy: mediaErrCode === 2
+      });
     });
   }
 
@@ -597,10 +646,108 @@
     dom.playerLoading.classList.add("hidden");
   }
 
-  function showPlayerError(title, message, technicalDetail) {
+  function classifyPlaybackError(errOrDetail, context = {}) {
+    const rawMessage = String(
+      (errOrDetail && typeof errOrDetail === "object" && (errOrDetail.message || errOrDetail.errorText))
+        ? (errOrDetail.message || errOrDetail.errorText)
+        : (errOrDetail || "")
+    ).trim();
+    const httpStatus = Number(context.httpStatus || 0);
+    const mediaCode = Number(context.mediaErrorCode || 0);
+    const hlsDetails = String(context.hlsDetails || "");
+    const combined = `${rawMessage} ${hlsDetails}`.trim();
+
+    const isRegionBlocked =
+      context.forceCategory === "region_blocked" ||
+      httpStatus === 451 ||
+      /portal100024|no está disponible en tu región|rechazó la activación desde la región|bloqueo por país|geo[- ]?block|region[- ]?block|not available in your (region|country)|所在区域|黑名单/i.test(combined);
+
+    const isIncompatibleFormat =
+      !isRegionBlocked && (
+        context.forceCategory === "incompatible_format" ||
+        mediaCode === 3 ||
+        mediaCode === 4 ||
+        Boolean(context.hlsType && window.Hls && window.Hls.ErrorTypes && context.hlsType === window.Hls.ErrorTypes.MEDIA_ERROR) ||
+        /manifestIncompatibleCodecsError|bufferAddCodecError|fragParsingError|MEDIA_ERR_DECODE|MEDIA_ERR_SRC_NOT_SUPPORTED|no soportado|formato.*incompatible|códec|codec|hevc|h\.?265|unsupported/i.test(combined)
+      );
+
+    const providerLine = rawMessage || hlsDetails || "Sin respuesta del proveedor.";
+    const sourcePrefix = context.source ? `[${context.source}] ` : "";
+
+    if (isRegionBlocked) {
+      return {
+        category: "region_blocked",
+        badge: "BLOQUEO REGIONAL",
+        title: "Bloqueo regional del proveedor",
+        message: "El proveedor rechazó la reproducción desde la región del servidor. Cambiar de perfil o activar el proxy CORS no modifica esta restricción.",
+        technicalDetail: `${sourcePrefix}${providerLine}`,
+        hideProxyRetry: true,
+        hideNextSignal: Boolean(context.isVod)
+      };
+    }
+
+    if (isIncompatibleFormat) {
+      return {
+        category: "incompatible_format",
+        badge: "FORMATO INCOMPATIBLE",
+        title: "Formato o códec incompatible",
+        message: "Este navegador o dispositivo no pudo decodificar el formato de video o audio de esta señal.",
+        technicalDetail: `${sourcePrefix}${providerLine}`,
+        hideProxyRetry: true,
+        hideNextSignal: false
+      };
+    }
+
+    return {
+      category: "source_down",
+      badge: "FUENTE CAÍDA",
+      title: context.isLive ? "Fuente caída o sin respuesta" : "Fuente no disponible",
+      message: "El proveedor no respondió o el enlace dejó de estar activo. Puedes reintentar o probar con otro título o señal.",
+      technicalDetail: `${sourcePrefix}${providerLine}`,
+      hideProxyRetry: Boolean(context.isVod && !context.allowProxy),
+      hideNextSignal: false
+    };
+  }
+
+  function showClassifiedPlayerError(errOrDetail, context = {}) {
+    const info = classifyPlaybackError(errOrDetail, context);
+    showPlayerError(info.title, info.message, info.technicalDetail, {
+      badge: info.badge,
+      category: info.category,
+      hideProxyRetry: info.hideProxyRetry,
+      hideNextSignal: info.hideNextSignal
+    });
+    return info;
+  }
+
+  window.classifyPlaybackError = classifyPlaybackError;
+  window.showClassifiedPlayerError = showClassifiedPlayerError;
+
+  function focusDefaultPlayerControl() {
+    const items = getZoneElements("player");
+    if (!items.length) return;
+    const playIdx = items.findIndex((el) => el.dataset.action === "toggle-play");
+    setFocus("player", playIdx >= 0 ? playIdx : 0);
+  }
+  window.focusDefaultPlayerControl = focusDefaultPlayerControl;
+
+  function showPlayerError(title, message, technicalDetail, options = {}) {
     hideLoading();
     destroyHlsInstance();
     dom.video.pause();
+
+    dom.playerError.querySelectorAll('.error-actions [data-action]').forEach((button) => {
+      button.hidden = false;
+    });
+    const badgeEl = dom.playerError.querySelector('.error-badge-tag');
+    if (badgeEl) {
+      badgeEl.textContent = options.badge || "SEÑAL NO DISPONIBLE";
+      badgeEl.dataset.errorCategory = options.category || "source_down";
+    }
+    const proxyRetry = dom.playerError.querySelector('[data-action="retry-with-proxy"]');
+    const nextSignal = dom.playerError.querySelector('[data-action="next-channel-error"]');
+    if (proxyRetry && options.hideProxyRetry) proxyRetry.hidden = true;
+    if (nextSignal && options.hideNextSignal) nextSignal.hidden = true;
 
     dom.errorTitle.textContent = title;
     dom.errorMessage.textContent = message;
@@ -627,33 +774,59 @@
 
   function handlePlayerNavigation({ isLeft, isRight, isUp, isDown, isEnter }) {
     const items = getZoneElements("player");
-    let idx = state.focusIndex.player;
+    if (items.length === 0) return;
+    let idx = items.indexOf(document.activeElement);
+    if (idx < 0) idx = Math.max(0, Math.min(state.focusIndex.player || 0, items.length - 1));
+    const isLive = isCurrentStreamLive();
+    const backIdx = items.findIndex((el) => el.dataset.action === "close-player");
+    const playIdx = items.findIndex((el) => el.dataset.action === "toggle-play");
 
     if (!state.isOsdVisible) {
       showOsdTemporarily();
-      if (isUp) changeChannelRelative(1);
-      else if (isDown) changeChannelRelative(-1);
+      if (isLive && isUp) {
+        changeChannelRelative(1);
+        return;
+      }
+      if (isLive && isDown) {
+        changeChannelRelative(-1);
+        return;
+      }
+      setFocus("player", playIdx >= 0 ? playIdx : 0);
       return;
     }
 
     showOsdTemporarily();
 
-    if (isLeft && idx > 0) setFocus("player", idx - 1);
-    else if (isRight && idx < items.length - 1) setFocus("player", idx + 1);
-    else if (isUp) changeChannelRelative(1);
-    else if (isDown) changeChannelRelative(-1);
-    else if (isEnter) {
+    if (isLeft && idx > 0) {
+      setFocus("player", idx - 1);
+    } else if (isRight && idx < items.length - 1) {
+      setFocus("player", idx + 1);
+    } else if (isUp) {
+      if (backIdx >= 0 && idx !== backIdx) {
+        setFocus("player", backIdx);
+      } else if (isLive) {
+        changeChannelRelative(1);
+      }
+    } else if (isDown) {
+      if (backIdx >= 0 && idx === backIdx) {
+        setFocus("player", playIdx >= 0 ? playIdx : Math.min(1, items.length - 1));
+      } else if (isLive) {
+        changeChannelRelative(-1);
+      }
+    } else if (isEnter) {
       const btn = items[idx];
       if (btn) executePlayerAction(btn.dataset.action);
     }
   }
 
-  function handleErrorNavigation({ isLeft, isRight, isEnter }) {
+  function handleErrorNavigation({ isLeft, isRight, isUp, isDown, isEnter }) {
     const items = getZoneElements("error");
-    let idx = state.focusIndex.error;
+    if (items.length === 0) return;
+    let idx = items.indexOf(document.activeElement);
+    if (idx < 0) idx = Math.max(0, Math.min(state.focusIndex.error || 0, items.length - 1));
 
-    if (isLeft && idx > 0) setFocus("error", idx - 1);
-    else if (isRight && idx < items.length - 1) setFocus("error", idx + 1);
+    if ((isLeft || isUp) && idx > 0) setFocus("error", idx - 1);
+    else if ((isRight || isDown) && idx < items.length - 1) setFocus("error", idx + 1);
     else if (isEnter) {
       const btn = items[idx];
       if (btn) executeErrorAction(btn.dataset.action);
@@ -859,6 +1032,16 @@
     if (state.currentSection === "tv" && !state.searchQuery) {
       playChannelInLivePreview(state.currentLivePanelIdx || 0);
       setFocus("live", state.currentLivePanelIdx || 0);
+      return;
+    }
+
+    if (returnState && returnState.fromDetailModal && returnState.detailItem && typeof openDetailModal === "function") {
+      const targetIdx = Number.isFinite(returnState.detailGlobalIndex) && returnState.detailGlobalIndex >= 0
+        ? returnState.detailGlobalIndex
+        : Math.max(0, state.currentChannelGlobalIndex);
+      renderCurrentBentoPage();
+      if (dom.contentScroll) dom.contentScroll.scrollTop = returnState.scrollTop || 0;
+      openDetailModal(returnState.detailItem, targetIdx);
       return;
     }
 
