@@ -759,8 +759,8 @@
   function openVodEmbedIframe(tmdbId, isSeries, season, episode) {
     if (!tmdbId || !dom.playerOverlay) return false;
     const embedUrl = isSeries
-      ? `https://vidsrc.xyz/embed/tv/${tmdbId}/${season}/${episode}`
-      : `https://vidsrc.xyz/embed/movie/${tmdbId}`;
+      ? `https://vidsrc.cc/v2/embed/tv/${tmdbId}/${season}/${episode}`
+      : `https://vidsrc.cc/v2/embed/movie/${tmdbId}`;
 
     removeVodEmbedFrame();
     hideLoading();
