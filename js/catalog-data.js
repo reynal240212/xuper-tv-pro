@@ -368,9 +368,31 @@
     return [...live, ...groupedVod];
   }
 
+  const VOD_CACHE_KEY = "xuper_vod_cache_v1";
+
+  function loadCachedVodCatalog() {
+    try {
+      const raw = localStorage.getItem(VOD_CACHE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x) => x && x.isVod && x.name) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveCachedVodCatalog(vodItems) {
+    if (!Array.isArray(vodItems) || vodItems.length === 0) return;
+    try {
+      const compact = vodItems.slice(0, 220);
+      localStorage.setItem(VOD_CACHE_KEY, JSON.stringify(compact));
+    } catch (e) {}
+  }
+
   function buildInitialRichCatalog() {
+    const cachedVod = loadCachedVodCatalog();
     const xuperLiveChannels = extractAllLiveChannelsFromXuperExe();
-    return groupSeriesAndDeduplicateVod([...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels]);
+    return groupSeriesAndDeduplicateVod([...cachedVod, ...TVPLUS_SPORTS_CHANNELS, ...xuperLiveChannels]);
   }
 
   const PAGE_SIZE = 16;

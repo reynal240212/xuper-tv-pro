@@ -95,6 +95,9 @@
         const liveItems = state.allChannels.filter((c) => !c.isVod);
         const existingVod = state.allChannels.filter((c) => c.isVod);
         state.allChannels = groupSeriesAndDeduplicateVod([...newItems, ...liveItems, ...existingVod]);
+        if (typeof saveCachedVodCatalog === "function") {
+          saveCachedVodCatalog(state.allChannels.filter((c) => c.isVod));
+        }
         updateBadges();
         if (state.currentSection !== "tv") {
           selectSection(state.currentSection, false);

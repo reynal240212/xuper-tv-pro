@@ -31,22 +31,11 @@
   function getBaseListForSection(sectionId) {
     switch (sectionId) {
       case "featured": {
-        // Intercalar los mejores estrenos VOD de Xuper (Películas y Series) con canales top en vivo para que Destacados muestre ambos en primera fila
-        const vodFeatured = state.allChannels.filter((c) => c.isVod && c.featured);
-        const liveFeatured = state.allChannels.filter((c) => !c.isVod && c.featured);
-        const mixed = [];
-        // En el Hero Bento (2 primeras tarjetas): 1 canal top + 1 película estreno de Xuper
-        if (liveFeatured[0]) mixed.push(liveFeatured[0]);
-        if (vodFeatured[0]) mixed.push(vodFeatured[0]);
-        // En las 4 tarjetas medianas: 2 películas/series de Xuper + 2 canales top
-        if (vodFeatured[1]) mixed.push(vodFeatured[1]);
-        if (liveFeatured[1]) mixed.push(liveFeatured[1]);
-        if (vodFeatured[2]) mixed.push(vodFeatured[2]);
-        if (liveFeatured[2]) mixed.push(liveFeatured[2]);
-        const usedIds = new Set(mixed.map((m) => m.id));
-        const restVod = vodFeatured.filter((c) => !usedIds.has(c.id));
-        const restLive = liveFeatured.filter((c) => !usedIds.has(c.id));
-        return [...mixed, ...restVod, ...restLive];
+        // Inicio muestra únicamente Películas, Series y Anime (los canales en vivo viven en TV en Vivo y Deportes)
+        const vodItems = state.allChannels.filter((c) => c.isVod);
+        const vodFeatured = vodItems.filter((c) => c.featured);
+        const vodRest = vodItems.filter((c) => !c.featured);
+        return [...vodFeatured, ...vodRest];
       }
       case "tv":
         // Todos los canales de TV en Vivo (incluyendo infantiles, cine 24/7, deportes y abiertos)
