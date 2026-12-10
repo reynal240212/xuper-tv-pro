@@ -1020,6 +1020,8 @@
     frame.setAttribute("allowfullscreen", "true");
     frame.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
     frame.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
+    // Bloquear popups, pestañas publicitarias y redirecciones del reproductor embebido
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-presentation");
     let currentUrl = list[0].url || embedUrl;
     frame.src = currentUrl;
 

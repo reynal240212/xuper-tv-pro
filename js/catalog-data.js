@@ -415,6 +415,12 @@
           rep.groupedSeasons = Array.from(seasonsMap.values()).sort((a, b) => a.seasonNumber - b.seasonNumber);
         }
       }
+      // Guardar ID alternativo de Magis (si existe) para reproducción nativa sin anuncios en local
+      const magisEntry = grp.entries.find((e) => e.item.portalId && !/^mz_/i.test(String(e.item.portalId)) && !e.item.isAnimeFlv);
+      if (magisEntry && /^mz_/i.test(String(rep.portalId || ""))) {
+        rep.magisPortalId = magisEntry.item.portalId;
+      }
+
       // Pick best poster/backdrop if rep is missing one
       for (const e of grp.entries) {
         if (!rep.poster && e.item.poster) rep.poster = e.item.poster;

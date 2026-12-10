@@ -600,11 +600,21 @@
         ? savedProg.timeSec
         : 0;
 
-      // 1. Intentar resolver para conocer pistas de audio (priorizar Español) y subtítulos
-      let res = await callLocalXuperService("resolve", {
-        contentId: targetContentId,
-        seriesContentId: seriesContentId
-      });
+      // 1. En servidor local, si el título también existe en Magis (sin anuncios y reproductor nativo), probarlo primero
+      const isLocalOrigin = location.protocol === "http:" || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
+      let res = null;
+      if (isLocalOrigin && !episodeContentId && item.magisPortalId && !item.isSeries) {
+        const mgRes = await callLocalXuperService("resolve", { contentId: item.magisPortalId }).catch(() => null);
+        if (mgRes && mgRes.returnValue && (mgRes.proxyPath || mgRes.url) && !mgRes.isEmbed) {
+          res = mgRes;
+        }
+      }
+      if (!res) {
+        res = await callLocalXuperService("resolve", {
+          contentId: targetContentId,
+          seriesContentId: seriesContentId
+        });
+      }
 
       // Si el portal responde portal100008 (es un contenedor de serie cuyos episodios no se habían pedido aún)
       if ((!res || !res.returnValue) && res && /portal100008/i.test(res.errorText || "")) {
