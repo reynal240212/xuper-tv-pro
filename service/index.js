@@ -491,16 +491,49 @@ function startHttpApi() {
   service.register("home", function (e) {
     var r = (e.payload && e.payload.root) || "movies";
     var pg = (e.payload && e.payload.pageNum) || 1;
-    if (moviezone && moviezone.home) {
-      return moviezone.home(r, pg, function (mzErr, mzRes) {
-        if (!mzErr && mzRes && Array.isArray(mzRes.items) && mzRes.items.length > 0) {
-          return respond(e, null, mzRes);
+    var hasMz = Boolean(moviezone && moviezone.home);
+    var magisRoots = { movies: true, series: true, kids: true, anime: true, featured: true };
+    var hasMagis = Boolean(magis && magis.home && magisRoots[r] && pg <= 4);
+    if (hasMz || hasMagis) {
+      var mzItems = [];
+      var magisItems = [];
+      var pending = (hasMz ? 1 : 0) + (hasMagis ? 1 : 0);
+      var lastErr = null;
+      var finishHome = function () {
+        pending -= 1;
+        if (pending > 0) return;
+        var merged = [];
+        var seenIds = {};
+        mzItems.concat(magisItems).forEach(function (it) {
+          if (!it || !it.id) return;
+          var key = String(it.id);
+          if (seenIds[key]) return;
+          seenIds[key] = true;
+          merged.push(it);
+        });
+        if (merged.length > 0) {
+          return respond(e, null, { root: r, pageNum: pg, items: merged });
         }
         if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
-          return tmdb.getHome(r, pg).then(function (tRes) { respond(e, null, tRes); }).catch(function () { respond(e, mzErr, mzRes); });
+          return tmdb.getHome(r, pg).then(function (tRes) { respond(e, null, tRes); }).catch(function () { respond(e, lastErr, { root: r, pageNum: pg, items: [] }); });
         }
-        respond(e, mzErr, mzRes);
-      });
+        respond(e, lastErr, { root: r, pageNum: pg, items: [] });
+      };
+      if (hasMz) {
+        moviezone.home(r, pg, function (mzErr, mzRes) {
+          if (!mzErr && mzRes && Array.isArray(mzRes.items)) mzItems = mzRes.items;
+          else if (mzErr) lastErr = mzErr;
+          finishHome();
+        });
+      }
+      if (hasMagis) {
+        magis.home(r, pg, function (mgErr, mgRes) {
+          if (!mgErr && mgRes && Array.isArray(mgRes.items)) magisItems = mgRes.items;
+          else if (mgErr && !lastErr) lastErr = mgErr;
+          finishHome();
+        });
+      }
+      return;
     }
     if (tmdb && tmdb.isConfigured && tmdb.isConfigured()) {
       return tmdb.getHome(r, pg).then(function (tRes) { respond(e, null, tRes); }).catch(function (err) { fail(e, err); });

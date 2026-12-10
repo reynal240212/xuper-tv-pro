@@ -1432,7 +1432,12 @@
 
   function appendMoreCardsToGrid(batchSize = 16) {
     const total = state.filteredChannels.length;
-    if (state.renderedEndIdx >= total) return;
+    if (state.renderedEndIdx >= total) {
+      if (!state.searchQuery && typeof window.loadMoreRemoteCatalogForSection === "function") {
+        window.loadMoreRemoteCatalogForSection(state.currentSection);
+      }
+      return;
+    }
 
     const startGlobal = state.renderedEndIdx;
     const nextEndGlobal = Math.min(startGlobal + batchSize, total);

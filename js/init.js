@@ -8,8 +8,11 @@
       { root: "movies", section: "movies", pages: [1, 2, 3, 4, 5, 6] },
       { root: "series", section: "series", pages: [1, 2, 3, 4, 5, 6] },
       { root: "kids", section: "kids", pages: [1, 2, 3, 4, 5] },
-      { root: "anime", section: "anime", pages: [1, 2, 3, 4, 5] }
+      { root: "anime", section: "anime", pages: [1, 2, 3, 4, 5] },
+      { root: "docs", section: "movies", pages: [1, 2] },
+      { root: "novels", section: "series", pages: [1, 2] }
     ];
+    state.remoteSectionPages = { movies: 6, series: 6, kids: 5, anime: 5 };
     const extraSearches = [
       { value: "coreano", section: "series" },
       { value: "dorama", section: "series" },
@@ -112,6 +115,51 @@
       }
     }
   }
+
+  let remotePageLoading = false;
+  async function loadMoreRemoteCatalogForSection(sectionId) {
+    const validRoots = { movies: "movies", series: "series", kids: "kids", anime: "anime", featured: "movies", explore: "movies" };
+    const root = validRoots[sectionId];
+    if (!root || remotePageLoading) return 0;
+    if (!state.remoteSectionPages) state.remoteSectionPages = { movies: 6, series: 6, kids: 5, anime: 5 };
+    const currentMax = state.remoteSectionPages[root] || 6;
+    if (currentMax >= 30) return 0;
+
+    remotePageLoading = true;
+    const pagesToLoad = [currentMax + 1, currentMax + 2];
+    try {
+      const batches = await Promise.all(
+        pagesToLoad.map((pageNum) =>
+          callLocalXuperService("home", { root, pageNum })
+            .then((res) => (res && Array.isArray(res.items)) ? res.items : [])
+            .catch(() => [])
+        )
+      );
+      state.remoteSectionPages[root] = currentMax + 2;
+      const byPortalId = new Map();
+      state.allChannels.forEach((c) => { if (c.portalId) byPortalId.set(c.portalId, c); });
+      const added = [];
+      batches.flat().forEach((raw, idx) => {
+        if (!raw || !raw.id || byPortalId.has(raw.id)) return;
+        const mapped = mapDynamicVodItem(raw, idx, root === "movies" || root === "series" || root === "kids" || root === "anime" ? root : undefined);
+        byPortalId.set(raw.id, mapped);
+        added.push(mapped);
+      });
+      if (added.length > 0) {
+        state.allChannels = groupSeriesAndDeduplicateVod([...state.allChannels, ...added]);
+        updateBadges();
+        if (state.currentSection !== "tv") {
+          filterAndRenderBento();
+        }
+      }
+      return added.length;
+    } catch (e) {
+      return 0;
+    } finally {
+      remotePageLoading = false;
+    }
+  }
+  window.loadMoreRemoteCatalogForSection = loadMoreRemoteCatalogForSection;
 
   function runIntroSplash() {
     const splash = document.getElementById("intro-splash");

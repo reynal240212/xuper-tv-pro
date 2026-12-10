@@ -343,6 +343,13 @@ var home = function (root, pageNum, cb) {
     postType = "movies";
     rowTitle = "Animación y Familia";
     extraQuery = "&genres=398,520,703";
+  } else if ("novels" === cat) {
+    postType = "novels";
+    rowTitle = "Novelas y Doramas";
+  } else if ("docs" === cat) {
+    postType = "movies";
+    rowTitle = "Documentales y Naturaleza";
+    extraQuery = "&genres=164";
   } else if ("featured" === cat) {
     postType = "movies";
     rowTitle = "Novedades y Estrenos";
