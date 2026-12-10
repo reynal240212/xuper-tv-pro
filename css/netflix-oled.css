@@ -3672,3 +3672,46 @@ body[data-section="featured"] #filter-bar {
     font-size: 3.5rem !important;
   }
 }
+
+/* Flechas de carrusel limpias en la cabecera de la fila (nunca tapan el #1 ni las portadas) */
+@media (min-width: 641px) {
+  .netflix-row-arrows {
+    position: static !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .netflix-scroll-btn,
+  .netflix-scroll-btn[data-dir="-1"],
+  .netflix-scroll-btn[data-dir="1"] {
+    position: static !important;
+    top: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: rgba(248, 250, 252, 0.85) !important;
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+    opacity: 0.85 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease !important;
+  }
+
+  .netflix-scroll-btn:hover,
+  .netflix-scroll-btn:focus-visible {
+    opacity: 1 !important;
+    background: rgba(56, 189, 248, 0.2) !important;
+    border-color: rgba(98, 225, 255, 0.6) !important;
+    color: #ffffff !important;
+    transform: scale(1.06) !important;
+    outline: none !important;
+  }
+}
