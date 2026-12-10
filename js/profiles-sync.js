@@ -11,6 +11,8 @@
   const STORAGE_PROFILE_ID = "xuper_active_profile_id_v1";
   const STORAGE_AUTH_EMAIL = "xuper_auth_email_v1";
   const STORAGE_AUTH_TOKEN = "xuper_auth_access_token_v1";
+  const STORAGE_CACHED_PROFILES = "xuper_cached_profiles_v1";
+  const STORAGE_CACHED_ACCOUNT = "xuper_cached_account_v1";
 
   let currentAccount = null;
   let profilesList = [];
@@ -18,8 +20,45 @@
   let syncTimer = null;
   let accountLoadPromise = null;
   let authAccessToken = "";
+  let supabaseOffline = false;
   try { authAccessToken = localStorage.getItem(STORAGE_AUTH_TOKEN) || ""; } catch (e) {}
   window.xuperActiveProfileId = () => activeProfile ? String(activeProfile.id || "") : "";
+  window.xuperIsKidsProfileActive = () => Boolean(activeProfile && activeProfile.is_kids);
+
+  function saveProfilesCache() {
+    try {
+      if (currentAccount) localStorage.setItem(STORAGE_CACHED_ACCOUNT, JSON.stringify(currentAccount));
+      if (Array.isArray(profilesList) && profilesList.length > 0) {
+        localStorage.setItem(STORAGE_CACHED_PROFILES, JSON.stringify(profilesList));
+      }
+    } catch (e) {}
+  }
+
+  function restoreCachedProfilesState() {
+    try {
+      const cachedAcc = localStorage.getItem(STORAGE_CACHED_ACCOUNT);
+      if (cachedAcc && !currentAccount) currentAccount = JSON.parse(cachedAcc);
+      const cachedProfs = localStorage.getItem(STORAGE_CACHED_PROFILES);
+      if (cachedProfs && profilesList.length === 0) {
+        const parsed = JSON.parse(cachedProfs);
+        if (Array.isArray(parsed) && parsed.length > 0) profilesList = parsed;
+      }
+    } catch (e) {}
+
+    if (profilesList.length === 0) {
+      profilesList = [
+        { id: "local-principal", name: "Principal", avatar_url: "avatar-0", avatar_color: "#007aff", is_kids: false, is_local_fallback: true },
+        { id: "local-kids", name: "Niños", avatar_url: "avatar-2", avatar_color: "#edb709", is_kids: true, is_local_fallback: true }
+      ];
+    }
+
+    let savedProfId = "";
+    try { savedProfId = localStorage.getItem(STORAGE_PROFILE_ID) || ""; } catch (e) {}
+    const picked = profilesList.find((p) => String(p.id) === String(savedProfId)) || profilesList[0];
+    if (picked) {
+      applyProfileToAppState(picked, { skipRender: true });
+    }
+  }
 
   async function sbAuthFetch(endpoint, body) {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/${endpoint}`, {
@@ -44,25 +83,44 @@
       "Content-Type": "application/json",
       "Prefer": "return=representation"
     }, opts.headers || {});
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-      method: opts.method || "GET",
-      headers,
-      body: opts.body ? JSON.stringify(opts.body) : undefined
-    });
-    const txt = await res.text();
-    if (!res.ok) {
-      let detail = txt;
-      try {
-        const payload = JSON.parse(txt);
-        detail = payload.message || payload.details || payload.hint || payload.error || txt;
-      } catch (e) {}
-      const error = new Error(`Supabase HTTP ${res.status}: ${detail || res.statusText}`);
-      error.status = res.status;
-      error.path = path;
-      console.error("Supabase request failed", { status: res.status, path, detail });
-      throw error;
+    const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 6500;
+    let controller = null;
+    let timer = null;
+    try {
+      if (typeof AbortController !== "undefined") {
+        controller = new AbortController();
+        timer = setTimeout(() => controller.abort(), timeoutMs);
+      }
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        method: opts.method || "GET",
+        headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        signal: controller ? controller.signal : undefined
+      });
+      const txt = await res.text();
+      if (!res.ok) {
+        let detail = txt;
+        try {
+          const payload = JSON.parse(txt);
+          detail = payload.message || payload.details || payload.hint || payload.error || txt;
+        } catch (e) {}
+        const error = new Error(`Supabase HTTP ${res.status}: ${detail || res.statusText}`);
+        error.status = res.status;
+        error.path = path;
+        console.warn("Supabase request failed", { status: res.status, path, detail });
+        throw error;
+      }
+      supabaseOffline = false;
+      return txt ? JSON.parse(txt) : null;
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        supabaseOffline = true;
+        throw new Error("Supabase timeout: el catálogo continúa en modo local.");
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    return txt ? JSON.parse(txt) : null;
   }
 
   function genSyncCode() {
@@ -72,7 +130,7 @@
     return code;
   }
 
-  function applyProfileToAppState(prof) {
+  function applyProfileToAppState(prof, options = {}) {
     if (!prof || typeof state === "undefined") return;
     activeProfile = prof;
     try { localStorage.setItem(STORAGE_PROFILE_ID, prof.id); } catch (e) {}
@@ -108,7 +166,7 @@
 
     if (typeof updateBadges === "function") updateBadges();
     updateProfileButtonUI();
-    if (typeof filterAndRenderBento === "function" && state.currentSection !== "tv") {
+    if (!options.skipRender && typeof filterAndRenderBento === "function" && state.currentSection !== "tv") {
       filterAndRenderBento();
     }
   }
@@ -144,6 +202,7 @@
         currentAccount = found[0];
         try { localStorage.setItem(STORAGE_SYNC_CODE, currentAccount.sync_code); } catch (e) {}
         profilesList = await sbFetch(`xuper_profiles?account_id=eq.${currentAccount.id}&order=updated_at.asc&select=*`) || [];
+        saveProfilesCache();
         return true;
       }
       if (forcedCode) return false;
@@ -184,6 +243,7 @@
       ]
     });
     profilesList = Array.isArray(initialProfiles) ? initialProfiles : [];
+    saveProfilesCache();
     return true;
   }
 
@@ -197,10 +257,15 @@
   }
 
   window.syncProfileToCloud = function () {
-    if (!activeProfile || typeof state === "undefined") return;
+    if (!activeProfile || activeProfile.is_local_fallback || typeof state === "undefined") return;
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = setTimeout(async () => {
       try {
+        activeProfile.favorites = state.favorites || [];
+        activeProfile.history_ids = state.historyIds || [];
+        activeProfile.playback_progress = state.playbackProgress || {};
+        activeProfile.watched_episodes = state.watchedEpisodes || {};
+        saveProfilesCache();
         await sbFetch(`xuper_profiles?id=eq.${activeProfile.id}`, {
           method: "PATCH",
           body: {
@@ -211,7 +276,9 @@
             updated_at: new Date().toISOString()
           }
         });
-      } catch (e) {}
+      } catch (e) {
+        supabaseOffline = true;
+      }
     }, 1500);
   };
 
@@ -670,18 +737,22 @@
 
   async function initProfilesSync() {
     injectProfileButton();
+    restoreCachedProfilesState();
     try {
       await ensureAccountLoaded();
       let savedProfId = "";
       try { savedProfId = localStorage.getItem(STORAGE_PROFILE_ID) || ""; } catch (e) {}
-      const picked = profilesList.find((p) => p.id === savedProfId) || profilesList[0];
+      const picked = profilesList.find((p) => String(p.id) === String(savedProfId)) || profilesList[0];
       if (picked) applyProfileToAppState(picked);
-    } catch (e) {}
+    } catch (e) {
+      supabaseOffline = true;
+      console.warn("Sincronización de perfiles en modo local (Supabase no disponible):", e && e.message ? e.message : e);
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(initProfilesSync, 400));
+    document.addEventListener("DOMContentLoaded", () => { initProfilesSync(); });
   } else {
-    setTimeout(initProfilesSync, 400);
+    initProfilesSync();
   }
 })();

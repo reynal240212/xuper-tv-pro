@@ -438,6 +438,31 @@ html, body {
 #xuper-profiles-modal .profiles-auth-form input,
 #xuper-profiles-modal .profiles-link-row input,
 #xuper-profiles-modal .profiles-add-row input { min-height:43px !important; padding:10px 13px !important; }
+
+/* Error category badges & high-contrast TV remote focus in detail/player */
+.player-error .error-badge-tag[data-error-category="region_blocked"] {
+  background: rgba(245, 158, 11, 0.2) !important;
+  border-color: rgba(245, 158, 11, 0.65) !important;
+  color: #fde68a !important;
+}
+.player-error .error-badge-tag[data-error-category="incompatible_format"] {
+  background: rgba(168, 85, 247, 0.2) !important;
+  border-color: rgba(168, 85, 247, 0.65) !important;
+  color: #e9d5ff !important;
+}
+.player-error .error-badge-tag[data-error-category="source_down"] {
+  background: rgba(239, 68, 68, 0.2) !important;
+  border-color: rgba(239, 68, 68, 0.65) !important;
+  color: #fecaca !important;
+}
+.ep-nf-row.tv-focused,
+.detail-related-card.tv-focused,
+.player-error .player-btn.tv-focused,
+.player-overlay .osd-back-button.tv-focused {
+  outline: 3px solid #62e1ff !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 4px rgba(98, 225, 255, 0.28) !important;
+}
 #xuper-profiles-modal #profiles-login-btn { min-height:45px !important; }
 #xuper-profiles-modal .profiles-guest-btn { min-height:34px !important; margin:2px auto 0 !important; padding:3px 8px !important; }
 @media (max-width:600px) {

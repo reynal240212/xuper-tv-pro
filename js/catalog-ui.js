@@ -62,35 +62,51 @@
     return "tv";
   }
 
+  function isKidsSafeItem(item) {
+    return typeof isSafeForKids === "function" ? isSafeForKids(item) : true;
+  }
+
+  function isQualityFeatureCandidate(item) {
+    if (!item || !item.isVod) return false;
+    const hasArt = typeof hasRealArtwork === "function" ? hasRealArtwork(item) : Boolean(item.poster);
+    const playable = typeof hasPlayableSource === "function" ? hasPlayableSource(item) : true;
+    return hasArt && playable;
+  }
+
   function getBaseListForSection(sectionId) {
+    const kidsProfileOnly = Boolean(window.xuperIsKidsProfileActive && window.xuperIsKidsProfileActive());
+    const guardProfile = (list) => kidsProfileOnly ? list.filter(isKidsSafeItem) : list;
+
     switch (sectionId) {
       case "featured": {
         // Inicio es el escaparate de películas y series. Los canales en vivo
         // solo aparecen dentro de TV en Vivo y Deportes.
-        const vodItems = state.allChannels.filter((c) => c.isVod);
-        const featuredVod = vodItems.filter((c) => c.featured);
-        const remainingVod = vodItems.filter((c) => !c.featured);
-        return [...featuredVod, ...remainingVod];
+        const vodItems = guardProfile(state.allChannels.filter((c) => c.isVod && (typeof hasPlayableSource !== "function" || hasPlayableSource(c))));
+        const featuredVod = vodItems.filter((c) => c.featured && isQualityFeatureCandidate(c));
+        const qualityRest = vodItems.filter((c) => !featuredVod.includes(c) && isQualityFeatureCandidate(c));
+        const fallbackRest = vodItems.filter((c) => !featuredVod.includes(c) && !qualityRest.includes(c));
+        return [...featuredVod, ...qualityRest, ...fallbackRest];
       }
       case "tv":
         // Todos los canales de TV en Vivo (incluyendo infantiles, cine 24/7, deportes y abiertos)
-        return state.allChannels.filter((c) => !c.isVod);
+        return guardProfile(state.allChannels.filter((c) => !c.isVod));
       case "favorites":
-        return state.allChannels.filter((c) => state.favorites.includes(c.id));
+        return guardProfile(state.allChannels.filter((c) => state.favorites.includes(c.id)));
       case "myList":
-        return state.allChannels.filter((c) => state.myList.includes(String(c.id)));
+        return guardProfile(state.allChannels.filter((c) => state.myList.includes(String(c.id))));
       case "history":
-        return state.historyIds
+        return guardProfile(state.historyIds
           .map((id) => state.allChannels.find((c) => c.id === id))
-          .filter(Boolean);
+          .filter(Boolean));
       case "explore":
-        return [...state.allChannels];
+        return guardProfile([...state.allChannels]);
       default: {
         // Las secciones de catálogo son exclusivamente VOD. Los canales 24/7
         // pertenecen a TV en Vivo y no deben contaminar Películas, Series,
         // Infantil ni Anime.
-        const secItems = state.allChannels.filter((c) => {
+        const secItems = guardProfile(state.allChannels.filter((c) => {
           if (["movies", "series", "kids", "anime"].includes(sectionId) && !c.isVod) return false;
+          if (sectionId === "kids" && !isKidsSafeItem(c)) return false;
           if (classifyChannelSection(c) === sectionId) return true;
           if (sectionId === "kids" && c.isVod && !c.isAnimeFlv) {
             const gs = Array.isArray(c.genres) ? c.genres : [];
@@ -98,8 +114,19 @@
             return gs.includes("Infantil") || gs.includes("Familiar") || gs.includes("Animación") || /kids|infantil|cartoon|familia/i.test(rowTxt);
           }
           return false;
+        }));
+        const hasRealArt = (c) => (typeof hasRealArtwork === "function" ? hasRealArtwork(c) : Boolean(c && c.poster));
+        const portalFirst = secItems.filter((c) => c.isPortalVod).sort((a, b) => {
+          const aHas = hasRealArt(a) ? 1 : 0;
+          const bHas = hasRealArt(b) ? 1 : 0;
+          if (bHas !== aHas) return bHas - aHas;
+          if (sectionId === "anime") {
+            const aFlv = a.isAnimeFlv ? 1 : 0;
+            const bFlv = b.isAnimeFlv ? 1 : 0;
+            if (bFlv !== aFlv) return bFlv - aFlv;
+          }
+          return 0;
         });
-        const portalFirst = secItems.filter((c) => c.isPortalVod);
         const channelsRest = secItems.filter((c) => !c.isPortalVod);
         return [...portalFirst, ...channelsRest];
       }
@@ -398,9 +425,10 @@
     }
 
     const isFav = state.favorites.includes(channel.id);
+    const fallbackBackdrop = CINEMA_BACKDROPS[globalIndex % CINEMA_BACKDROPS.length];
     const backdropUrl = isVerticalPoster
       ? channel.poster
-      : (channel.backdrop || channel.poster || CINEMA_BACKDROPS[globalIndex % CINEMA_BACKDROPS.length]);
+      : (channel.backdrop || channel.poster || fallbackBackdrop);
     const initials = channel.name.replace(/[^a-zA-Z0-9]/g, "").substring(0, 3).toUpperCase() || "TV";
     const bigTitle = channel.displayBig || channel.name.split("(")[0].trim();
 
@@ -437,7 +465,7 @@
     card.innerHTML = `
       <div class="card-backdrop">
         <span class="card-fallback-title">${escapeHtml(channel.name)}</span>
-        <img class="card-backdrop-img" src="${escapeHtml(backdropUrl)}" alt="" loading="lazy" onerror="this.remove();" />
+        <img class="card-backdrop-img" src="${escapeHtml(backdropUrl)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${escapeHtml(fallbackBackdrop)}';" />
       </div>
       ${centerLogoHtml}
       <div class="card-overlay">
@@ -501,7 +529,11 @@
         state.currentSection !== "tv" &&
         total > 0;
       if (showHero) {
-        const heroCandidates = (state.currentSection === "featured" ? state.allChannels : state.filteredChannels).filter((c) => c.isVod && (c.poster || c.backdrop));
+        const heroPool = state.currentSection === "featured" ? state.filteredChannels : state.filteredChannels;
+        let heroCandidates = heroPool.filter((c) => isQualityFeatureCandidate(c));
+        if (heroCandidates.length === 0) {
+          heroCandidates = heroPool.filter((c) => c.isVod && (typeof hasPlayableSource !== "function" || hasPlayableSource(c)));
+        }
         // El orden del portal remoto puede cambiar entre recargas. Elegir por
         // prioridad/puntuación evita que el hero salte aleatoriamente.
         heroCandidates.sort((a, b) => {
@@ -1105,8 +1137,8 @@
           preferredGenres.set(genre, (preferredGenres.get(genre) || 0) + 1);
         });
       });
-      const recommendations = state.allChannels
-        .filter((c) => c.isVod && (c.poster || c.backdrop) && !preferenceIds.has(c.id))
+      const recommendations = state.filteredChannels
+        .filter((c) => isQualityFeatureCandidate(c) && !preferenceIds.has(c.id))
         .map((c) => {
           const genreScore = (Array.isArray(c.genres) ? c.genres : [])
             .reduce((score, genre) => score + (preferredGenres.get(genre) || 0), 0);
@@ -1120,8 +1152,8 @@
     }
 
     if (state.currentSection === "featured") {
-      const top10Candidates = state.allChannels
-        .filter((c) => c.isVod && c.isPortalVod && (c.poster || c.backdrop))
+      const top10Candidates = state.filteredChannels
+        .filter((c) => c.isPortalVod && isQualityFeatureCandidate(c))
         .sort((a, b) => (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0));
       const top10Items = dailyFeaturedRotation(top10Candidates, 10);
       if (top10Items.length >= 6) {
@@ -1129,15 +1161,16 @@
       }
     }
 
-    pushRow("Tendencias y Destacados", all.slice(0, 14));
+    pushRow("Tendencias y Destacados", all.filter((c) => isQualityFeatureCandidate(c)).slice(0, 14));
 
     if (state.currentSection === "featured") {
       pushRow("Estrenos Recientes (2024–2026)", all.filter((c) => {
+        if (!isQualityFeatureCandidate(c)) return false;
         const y = parseInt(c.year, 10);
         return (y >= 2024 && y <= 2027) || (c.isPortalVod && !c.isAnimeFlv && c.featured);
       }));
       pushRow("Series para Maratonear", all.filter((c) => c.isSeries && !isAnimeItem(c)));
-      pushRow("Anime Destacado", all.filter(isAnimeItem));
+      pushRow("Anime Destacado", all.filter(isAnimeItem).sort((a, b) => (b.poster ? 1 : 0) - (a.poster ? 1 : 0)));
       pushRow("K-Dramas y Doramas", state.allChannels.filter((c) => {
         const txt = `${c.row || ""} ${c.name || ""} ${(c.genres || []).join(" ")} ${c.synopsis || ""} ${c.actors || ""}`.toLowerCase();
         return (/drama coreano|dorama|k-drama|novela|telenovela|corea|seúl|seoul|turc|turqu|asian/i.test(txt) || (/romance/i.test(txt) && c.isSeries)) && c.isVod && !isAnimeItem(c);
@@ -1155,7 +1188,7 @@
         return /música|musica|music|musical|concierto|concert|stand-up|standup|live at/i.test(txt) && c.isVod;
       }));
       pushRow("Acción y Aventura", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Acción") || c.genres.includes("Aventura"))));
-      pushRow("Cine Familiar e Infantil", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
+      pushRow("Cine Familiar e Infantil", all.filter((c) => isKidsSafeItem(c) && Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
       pushRow("Drama y Suspenso", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Drama") || c.genres.includes("Thriller") || c.genres.includes("Suspenso"))));
       if (state.currentSection === "sports") {
         const sportsLive = state.allChannels.filter((c) => !c.isVod && /sport|deporte|espn|fox sports|tudn|tyc|bein|futbol|nba|ufc|f1|dazn|claro sports|win sports/i.test(`${c.name || ""} ${c.group || ""}`));

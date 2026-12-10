@@ -3,6 +3,18 @@
   // =========================================================================
   // 4. INICIALIZACIÓN
   // =========================================================================
+  function mergeHydratedCatalogItems(incomingItems) {
+    if (!Array.isArray(incomingItems) || incomingItems.length === 0) return;
+    const liveItems = state.allChannels.filter((c) => !c.isVod);
+    const existingVod = state.allChannels.filter((c) => c.isVod);
+    state.allChannels = groupSeriesAndDeduplicateVod([...incomingItems, ...liveItems, ...existingVod]);
+    updateBadges();
+    const playerOpen = dom.playerOverlay && !dom.playerOverlay.classList.contains("hidden");
+    if (!playerOpen && state.currentSection !== "tv") {
+      selectSection(state.currentSection, false);
+    }
+  }
+
   async function hydrateWorkingCatalogFromService() {
     const roots = [
       { root: "movies", section: "movies", pages: [1, 2, 3, 4] },
@@ -16,65 +28,23 @@
       { value: "cenicienta", section: "kids" },
       { value: "infantil", section: "kids" }
     ];
-    try {
-      const homeCalls = roots.flatMap((r) =>
-        r.pages.map((pageNum) =>
-          callLocalXuperService("home", { root: r.root, pageNum })
-            .then((res) => ({ section: r.section, items: (res && Array.isArray(res.items)) ? res.items : [] }))
-            .catch(() => ({ section: r.section, items: [] }))
-        )
-      );
-      const searchCalls = extraSearches.map((s) =>
-        callLocalXuperService("search", { value: s.value, pageNum: 1 })
-          .then((res) => ({ section: s.section, items: (res && Array.isArray(res.items)) ? res.items : [] }))
-          .catch(() => ({ section: s.section, items: [] }))
-      );
-      const results = await Promise.all([
-        ...homeCalls,
-        ...searchCalls,
-        callLocalXuperService("animeCatalog", { pages: 15 })
-          .then((res) => ({ section: "anime", isAnimeFlv: true, items: (res && Array.isArray(res.items)) ? res.items : [] }))
-          .catch(() => ({ section: "anime", isAnimeFlv: true, items: [] })),
-        callLocalXuperService("sportsAgenda", {})
-          .then((res) => {
-            if (res && Array.isArray(res.matches)) state.sportsMatches = res.matches;
-            return { section: "sports", items: [] };
-          })
-          .catch(() => ({ section: "sports", items: [] }))
-      ]);
 
+    const imgApiBase = (window.location.protocol === "file:" || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()))
+      ? "https://xuper-tv-pro.onrender.com"
+      : "";
+
+    if (dom.catalogStatusText) {
+      const liveCount = state.allChannels.filter((c) => !c.isVod).length;
+      const vodCount = state.allChannels.filter((c) => c.isVod).length;
+      dom.catalogStatusText.textContent = `${liveCount} Canales TV • ${vodCount} Películas & Series · Actualizando...`;
+    }
+
+    const processVodBatches = (batches) => {
       const newItems = [];
       const byPortalId = new Map();
       state.allChannels.forEach((c) => { if (c.portalId) byPortalId.set(c.portalId, c); });
-      const imgApiBase = (window.location.protocol === "file:" || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()))
-        ? "https://xuper-tv-pro.onrender.com"
-        : "";
-      results.forEach(({ section, isAnimeFlv, items }) => {
-        if (isAnimeFlv) {
-          items.forEach((raw, idx) => {
-            if (!raw || !raw.slug) return;
-            if (state.allChannels.some((c) => c.id === raw.id)) return;
-            newItems.push({
-              id: raw.id,
-              slug: raw.slug,
-              portalId: raw.id,
-              number: `A${idx + 1}`,
-              name: raw.name,
-              group: "Anime",
-              genres: raw.genres || ["Anime", "Sub Español"],
-              kind: "ANIME",
-              section: "anime",
-              isVod: true,
-              isSeries: true,
-              isPortalVod: true,
-              isAnimeFlv: true,
-              poster: raw.poster ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.poster)}` : "",
-              backdrop: raw.backdrop ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.backdrop)}` : (raw.poster ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.poster)}` : CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length])
-            });
-          });
-          return;
-        }
-        items.forEach((raw, idx) => {
+      batches.forEach(({ section, items }) => {
+        (items || []).forEach((raw, idx) => {
           if (!raw || !raw.id) return;
           const existing = byPortalId.get(raw.id);
           if (existing) {
@@ -82,6 +52,7 @@
             const freshBackdrop = fixImageCdnUrl(raw.landscape || raw.backdrop || raw.poster || "");
             if (freshPoster && !existing.poster) existing.poster = freshPoster;
             if (freshBackdrop) existing.backdrop = freshBackdrop;
+            existing.hasRealArtwork = hasRealArtwork(existing);
             return;
           }
           const mapped = mapDynamicVodItem(raw, idx, section);
@@ -89,20 +60,70 @@
           newItems.push(mapped);
         });
       });
+      if (newItems.length > 0) mergeHydratedCatalogItems(newItems);
+    };
 
-      if (newItems.length > 0) {
-        // Colocar primero los títulos activos de MovieZone para que reproduzcan de inmediato
-        const liveItems = state.allChannels.filter((c) => !c.isVod);
-        const existingVod = state.allChannels.filter((c) => c.isVod);
-        state.allChannels = groupSeriesAndDeduplicateVod([...newItems, ...liveItems, ...existingVod]);
-        updateBadges();
-        if (state.currentSection !== "tv") {
-          selectSection(state.currentSection, false);
+    const vodTask = Promise.all([
+      ...roots.flatMap((r) =>
+        r.pages.map((pageNum) =>
+          callLocalXuperService("home", { root: r.root, pageNum }, { timeoutMs: 12000 })
+            .then((res) => ({ section: r.section, items: (res && Array.isArray(res.items)) ? res.items : [] }))
+            .catch(() => ({ section: r.section, items: [] }))
+        )
+      ),
+      ...extraSearches.map((s) =>
+        callLocalXuperService("search", { value: s.value, pageNum: 1 }, { timeoutMs: 12000 })
+          .then((res) => ({ section: s.section, items: (res && Array.isArray(res.items)) ? res.items : [] }))
+          .catch(() => ({ section: s.section, items: [] }))
+      )
+    ]).then(processVodBatches).catch(() => {});
+
+    const animeTask = callLocalXuperService("animeCatalog", { pages: 15 }, { timeoutMs: 18000 })
+      .then((res) => {
+        const items = (res && Array.isArray(res.items)) ? res.items : [];
+        const animeItems = [];
+        items.forEach((raw, idx) => {
+          if (!raw || !raw.slug) return;
+          if (state.allChannels.some((c) => c.id === raw.id)) return;
+          const poster = raw.poster ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.poster)}` : "";
+          const backdrop = raw.backdrop
+            ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.backdrop)}`
+            : (poster || CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length]);
+          animeItems.push({
+            id: raw.id,
+            slug: raw.slug,
+            portalId: raw.id,
+            number: `A${idx + 1}`,
+            name: raw.name,
+            group: "Anime",
+            genres: raw.genres || ["Anime", "Sub Español"],
+            kind: "ANIME",
+            section: "anime",
+            isVod: true,
+            isSeries: true,
+            isPortalVod: true,
+            isAnimeFlv: true,
+            poster,
+            backdrop
+          });
+        });
+        if (animeItems.length > 0) mergeHydratedCatalogItems(animeItems);
+      })
+      .catch(() => {});
+
+    const sportsTask = callLocalXuperService("sportsAgenda", {}, { timeoutMs: 12000 })
+      .then((res) => {
+        if (res && Array.isArray(res.matches)) {
+          state.sportsMatches = res.matches;
+          if (state.currentSection === "sports") {
+            selectSection("sports", false);
+          }
         }
-      }
-    } catch (e) {
-      /* Silencioso si el servicio local no está levantado */
-    }
+      })
+      .catch(() => {});
+
+    await Promise.allSettled([vodTask, animeTask, sportsTask]);
+    updateBadges();
   }
 
   function runIntroSplash() {

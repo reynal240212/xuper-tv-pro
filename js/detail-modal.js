@@ -32,35 +32,58 @@
     return "";
   }
 
-  async function callLocalXuperService(method, payload) {
+  async function callLocalXuperService(method, payload, options = {}) {
     const customBase = getConfiguredApiBase();
     const endpoints = [];
+    const isHttpsOrigin = window.location.protocol === "https:";
+    const isFileOrNative = window.location.protocol === "file:" || Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     if (customBase) endpoints.push(`${customBase}/api/service`);
-    endpoints.push(
-      "/api/service",
-      "http://192.168.101.5:8080/api/service",
-      "http://127.0.0.1:8080/api/service",
-      "http://localhost:8080/api/service",
-      "https://xuper-tv-pro.onrender.com/api/service"
-    );
+    if (!isFileOrNative) endpoints.push("/api/service");
+    if (!isHttpsOrigin || isFileOrNative) {
+      endpoints.push(
+        "http://127.0.0.1:8080/api/service",
+        "http://localhost:8080/api/service"
+      );
+    }
+    endpoints.push("https://xuper-tv-pro.onrender.com/api/service");
+
+    const uniqueEndpoints = [...new Set(endpoints)];
+    const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 14000;
     let lastError = null;
 
-    for (const url of endpoints) {
-      if (url.startsWith("/") && window.location.protocol === "file:") continue;
+    for (const url of uniqueEndpoints) {
+      let controller = null;
+      let timer = null;
       try {
+        if (typeof AbortController !== "undefined") {
+          controller = new AbortController();
+          timer = setTimeout(() => controller.abort(), timeoutMs);
+        }
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ method, payload })
+          body: JSON.stringify({ method, payload }),
+          signal: controller ? controller.signal : undefined
         });
-        if (!res.ok) continue;
-        const data = await res.json();
-        return data;
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) {}
+        if (!res.ok) {
+          const msg = (data && (data.errorText || data.error || data.message)) || `HTTP ${res.status} (${url})`;
+          lastError = new Error(msg);
+          continue;
+        }
+        if (data && typeof data === "object") return data;
+        lastError = new Error(`Respuesta inválida del servidor (${url})`);
       } catch (err) {
-        lastError = err;
+        lastError = err && err.name === "AbortError"
+          ? new Error(`Tiempo de espera agotado al contactar el servicio (${method})`)
+          : err;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
-    throw lastError || new Error("El servidor local (node server.js) no está activo en el puerto 8080.");
+    throw lastError || new Error("No se pudo conectar con el servidor de streaming (/api/service).");
   }
 
   let detailPreviewSeq = 0;
@@ -352,7 +375,8 @@
     candidates.forEach(({ ch }) => {
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "detail-related-card";
+      card.className = "detail-related-card focusable";
+      card.dataset.zone = "detail";
       const thumb = ch.backdrop || ch.poster || "ui/images/apk/bg_vod_default_stage.webp";
       const fallbackThumb = ch.poster || "ui/images/apk/bg_vod_default_stage.webp";
       card.innerHTML = `
@@ -381,7 +405,8 @@
     state.detailSeasons.forEach((season, idx) => {
       const sBtn = document.createElement("button");
       sBtn.type = "button";
-      sBtn.className = `filter-pill ${idx === seasonIdx ? "active-filter" : ""}`;
+      sBtn.className = `filter-pill focusable ${idx === seasonIdx ? "active-filter" : ""}`;
+      sBtn.dataset.zone = "detail";
       sBtn.textContent = season.title || `Temporada ${season.seasonNumber || idx + 1}`;
       sBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -417,7 +442,8 @@
       epBtn.type = "button";
       const epId = ep.id || ep.contentId || ep.episodeUrl;
       const isWatched = Boolean(state.watchedEpisodes && epId && state.watchedEpisodes[epId]);
-      epBtn.className = `ep-nf-row ${isWatched ? "is-watched" : ""}`;
+      epBtn.className = `ep-nf-row focusable ${isWatched ? "is-watched" : ""}`;
+      epBtn.dataset.zone = "detail";
       const epNum = ep.number || ep.episodeNumber || epIdx + 1;
       const rawTitle = String(ep.title || ep.name || "").trim();
       const isGenericSeasonTitle = /_\d+$/.test(rawTitle) || /Season\s+\d+\s*[-–]\s*\d+\s*$/i.test(rawTitle);
@@ -480,7 +506,25 @@
       return;
     }
 
+    const wasDetailOpen = dom.detailModal && !dom.detailModal.classList.contains("hidden");
+    if (!state.catalogReturnState) {
+      state.catalogReturnState = {
+        currentSection: state.currentSection,
+        currentPage: state.currentPage,
+        viewMode: state.viewMode,
+        searchQuery: state.searchQuery,
+        activeGenre: state.activeGenre,
+        activeYear: state.activeYear,
+        sortBy: state.sortBy,
+        scrollTop: dom.contentScroll ? dom.contentScroll.scrollTop : 0,
+        fromDetailModal: wasDetailOpen,
+        detailItem: item,
+        detailGlobalIndex: state.detailGlobalIndex
+      };
+    }
+
     dom.detailModal.classList.add("hidden");
+    dom.detailModal.setAttribute("aria-hidden", "true");
     dom.playerOverlay.classList.remove("hidden");
     dom.playerOverlay.setAttribute("aria-hidden", "false");
     dom.playerError.classList.add("hidden");
@@ -500,7 +544,8 @@
 
     showLoading(`Preparando reproducción HD de "${displayTitle}"...`);
     showOsdTemporarily();
-    setFocus("player", 6);
+    if (typeof focusDefaultPlayerControl === "function") focusDefaultPlayerControl();
+    else setFocus("player", 0);
 
     try {
       if (item.isAnimeFlv) {
@@ -604,6 +649,7 @@
       }
 
       // Respaldo automático: si Magis responde portal200001 o falla en un ID antiguo, buscar el título en MovieZone
+      const primaryResolveError = (!res || !res.returnValue) ? (res && res.errorText) || "" : "";
       if ((!res || !res.returnValue) && !/^mz_/i.test(String(targetContentId || ""))) {
         showLoading(`Buscando servidor alternativo HD para "${displayTitle}"...`);
         const queries = [item.name, item.alias]
@@ -617,14 +663,17 @@
           if (mzHit) {
             targetContentId = mzHit.id;
             seriesContentId = undefined;
-            res = await callLocalXuperService("resolve", { contentId: targetContentId });
-            if (res && res.returnValue && (res.proxyPath || res.url)) break;
+            const mzRes = await callLocalXuperService("resolve", { contentId: targetContentId }).catch(() => null);
+            if (mzRes && mzRes.returnValue && (mzRes.proxyPath || mzRes.url)) {
+              res = mzRes;
+              break;
+            }
           }
         }
       }
 
       if (!res || !res.returnValue || (!res.proxyPath && !res.url)) {
-        throw new Error((res && res.errorText) || "El servidor VOD no devolvió un enlace válido.");
+        throw new Error(primaryResolveError || (res && res.errorText) || "El servidor VOD no devolvió un enlace válido.");
       }
 
       let streamUrl = res.proxyPath || res.url;
@@ -672,19 +721,25 @@
         startNativePlayback(streamUrl);
       }
     } catch (err) {
-      const detail = String(err && err.message ? err.message : '');
-      const regionBlocked = /portal100024|no está disponible en tu región|bloqueo por país|所在区域|黑名单/i.test(detail);
-      showPlayerError(
-        regionBlocked ? "Fuente no disponible desde esta región" : "No se pudo abrir este título VOD",
-        regionBlocked
-          ? "El proveedor rechazó la activación desde la región del servidor. El perfil de Xuper y el proxy CORS no pueden cambiar esa disponibilidad. Usa una fuente autorizada disponible para tu región."
-          : "La fuente de este título no está disponible en este momento. Prueba con otro título o inténtalo de nuevo.",
-        regionBlocked ? "" : `Detalle: ${detail || "Error de conexión con /api/service"}`
-      );
-      const proxyRetry = document.querySelector('#player-error [data-action="retry-with-proxy"]');
-      const nextSignal = document.querySelector('#player-error [data-action="next-channel-error"]');
-      if (proxyRetry) proxyRetry.hidden = regionBlocked;
-      if (nextSignal) nextSignal.hidden = regionBlocked;
+      const sourceName = item && item.isAnimeFlv
+        ? "AnimeFLV"
+        : /^mz_/i.test(String(item && item.portalId || ""))
+          ? "MovieZone VOD"
+          : "Portal VOD";
+      if (typeof showClassifiedPlayerError === "function") {
+        showClassifiedPlayerError(err, {
+          source: sourceName,
+          isVod: true,
+          isLive: false
+        });
+      } else {
+        const detail = String(err && err.message ? err.message : "");
+        showPlayerError(
+          "No se pudo abrir este título VOD",
+          "La fuente de este título no está disponible en este momento. Prueba con otro título o inténtalo de nuevo.",
+          `[${sourceName}] ${detail || "Error de conexión con /api/service"}`
+        );
+      }
     }
   }
 

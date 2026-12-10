@@ -29,7 +29,7 @@
       target.classList.add("tv-focused");
       try { target.focus({ preventScroll: true }); } catch (err) { target.focus(); }
 
-      if (zoneName === "grid" || zoneName === "sidebar" || zoneName === "filters") {
+      if (zoneName === "grid" || zoneName === "sidebar" || zoneName === "filters" || zoneName === "detail" || zoneName === "modal") {
         const inlineMode = target.classList.contains("netflix-card") ? "center" : "nearest";
         target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: inlineMode });
       }
@@ -227,13 +227,13 @@
           handleLiveListNavigation({ isLeft, isUp, isDown, isEnter });
           break;
         case "detail":
-          handleDetailNavigation({ isLeft, isRight, isEnter });
+          handleDetailNavigation({ isLeft, isRight, isUp, isDown, isEnter });
           break;
         case "player":
           handlePlayerNavigation({ isLeft, isRight, isUp, isDown, isEnter });
           break;
         case "error":
-          handleErrorNavigation({ isLeft, isRight, isEnter });
+          handleErrorNavigation({ isLeft, isRight, isUp, isDown, isEnter });
           break;
         case "modal":
           handleModalKey({ isLeft, isRight, isUp, isDown, isEnter });
@@ -528,16 +528,39 @@
     }
   }
 
-  function handleDetailNavigation({ isLeft, isRight, isEnter }) {
+  function handleDetailNavigation({ isLeft, isRight, isUp, isDown, isEnter }) {
     const items = getZoneElements("detail");
+    if (items.length === 0) return;
     let idx = items.indexOf(document.activeElement);
-    if (idx < 0) idx = state.focusIndex.detail;
+    if (idx < 0) idx = Math.max(0, Math.min(state.focusIndex.detail || 0, items.length - 1));
 
     if (isLeft && idx > 0) setFocus("detail", idx - 1);
     else if (isRight && idx < items.length - 1) setFocus("detail", idx + 1);
-    else if (isEnter) {
+    else if (isUp && idx > 0) {
+      const currentRect = items[idx].getBoundingClientRect();
+      let bestIdx = idx - 1;
+      for (let i = idx - 1; i >= 0; i--) {
+        if (items[i].getBoundingClientRect().bottom <= currentRect.top + 8) {
+          bestIdx = i;
+          break;
+        }
+      }
+      setFocus("detail", bestIdx);
+    } else if (isDown && idx < items.length - 1) {
+      const currentRect = items[idx].getBoundingClientRect();
+      let bestIdx = idx + 1;
+      for (let i = idx + 1; i < items.length; i++) {
+        if (items[i].getBoundingClientRect().top >= currentRect.bottom - 8) {
+          bestIdx = i;
+          break;
+        }
+      }
+      setFocus("detail", bestIdx);
+    } else if (isEnter) {
       const btn = items[idx];
-      if (btn) executeDetailAction(btn.dataset.action);
+      if (!btn) return;
+      if (btn.dataset.action) executeDetailAction(btn.dataset.action);
+      else btn.click();
     }
   }
 

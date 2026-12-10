@@ -52,6 +52,9 @@
                 });
               }
               if (animeRes && animeRes.returnValue && Array.isArray(animeRes.items)) {
+                const imgApiBase = (window.location.protocol === "file:" || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()))
+                  ? "https://xuper-tv-pro.onrender.com"
+                  : "";
                 animeRes.items.forEach((raw, idx) => {
                   if (raw && raw.slug && !seen.has(String(raw.id))) {
                     seen.add(String(raw.id));
@@ -69,8 +72,8 @@
                       isSeries: true,
                       isPortalVod: true,
                       isAnimeFlv: true,
-                      poster: raw.poster ? `/api/img?url=${encodeURIComponent(raw.poster)}` : "",
-                      backdrop: raw.backdrop ? `/api/img?url=${encodeURIComponent(raw.backdrop)}` : (raw.poster ? `/api/img?url=${encodeURIComponent(raw.poster)}` : CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length])
+                      poster: raw.poster ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.poster)}` : "",
+                      backdrop: raw.backdrop ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.backdrop)}` : (raw.poster ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.poster)}` : CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length])
                     });
                   }
                 });
