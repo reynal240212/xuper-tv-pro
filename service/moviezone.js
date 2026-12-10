@@ -15,6 +15,47 @@ var BASE_API = "https://lamovie.org/wp-api/v1",
   UPLOADS_BASE = "https://lamovie.org/wp-content/uploads",
   USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 
+var GENRE_ID_MAP = {
+  8: "Música",
+  17: "Drama",
+  18: "Comedia",
+  32: "Acción",
+  33: "Suspenso",
+  96: "Terror",
+  97: "Misterio",
+  115: "Romance",
+  130: "Aventura",
+  131: "Ciencia Ficción",
+  164: "Documental",
+  165: "Historia",
+  180: "Crimen",
+  229: "Fantasía",
+  398: "Familiar",
+  520: "Animación",
+  674: "Western",
+  703: "Infantil",
+  704: "Ciencia Ficción",
+  705: "Acción",
+  786: "Bélico",
+  3056: "Bélico",
+  6787: "Película de TV",
+  12485: "Reality",
+  19824: "Novelas"
+};
+
+var mapPostGenres = function (rawGenres) {
+  if (!Array.isArray(rawGenres) || rawGenres.length === 0) return [];
+  var out = [];
+  for (var i = 0; i < rawGenres.length; i++) {
+    var g = rawGenres[i];
+    var mapped = typeof g === "number" || /^\d+$/.test(String(g))
+      ? GENRE_ID_MAP[Number(g)]
+      : (typeof g === "string" ? g.trim() : (g && g.name ? String(g.name).trim() : ""));
+    if (mapped && out.indexOf(mapped) === -1) out.push(mapped);
+  }
+  return out;
+};
+
 var cache = {},
   CACHE_TTL = 300000; // 5 min
 
@@ -247,16 +288,22 @@ var toCatalogItem = function (post, fallbackCategory, fallbackRow) {
     }
   }
 
+  var mappedGenres = mapPostGenres(post.genres);
+  if ("animes" === postType && mappedGenres.indexOf("Anime") === -1) {
+    mappedGenres.unshift("Anime");
+  }
+
   return {
     id: id,
     title: String(post.title || post.original_title || ""),
     name: String(post.title || post.original_title || ""),
-    category: fallbackCategory || (isSeries ? "series" : "movies"),
+    category: fallbackCategory || ("animes" === postType ? "anime" : (isSeries ? "series" : "movies")),
     kind: kind,
     score: score,
     year: year,
     duration: duration,
-    genres: [],
+    genres: mappedGenres,
+    certification: String(post.certification || ""),
     director: "",
     actors: "",
     synopsis: String(post.overview || ""),
@@ -285,6 +332,7 @@ var home = function (root, pageNum, cb) {
 
   var postType = "movies";
   var rowTitle = "Películas";
+  var extraQuery = "";
   if ("series" === cat) {
     postType = "tvshows";
     rowTitle = "Series de TV";
@@ -294,6 +342,7 @@ var home = function (root, pageNum, cb) {
   } else if ("kids" === cat) {
     postType = "movies";
     rowTitle = "Animación y Familia";
+    extraQuery = "&genres=398,520,703";
   } else if ("featured" === cat) {
     postType = "movies";
     rowTitle = "Novedades y Estrenos";
@@ -305,7 +354,7 @@ var home = function (root, pageNum, cb) {
     return cb(null, { root: cat, pageNum: page, items: cached, cached: true });
   }
 
-  var u = BASE_API + "/listing/movies?page=" + page + "&orderBy=ID&order=desc&postType=" + postType + "&postsPerPage=40";
+  var u = BASE_API + "/listing/movies?page=" + page + "&orderBy=ID&order=desc&postType=" + postType + "&postsPerPage=40" + extraQuery;
   fetchJson(u, {}, function (err, res) {
     if (err) return cb(err);
     var posts = (res && res.data && Array.isArray(res.data.posts)) ? res.data.posts : [];
@@ -333,9 +382,9 @@ var search = function (query, pageNum, cb) {
     return cb(null, { items: cached, cached: true });
   }
 
-  var movieUrl = BASE_API + "/search?q=" + encodeURIComponent(q) + "&postType=movies";
-  var seriesUrl = BASE_API + "/search?q=" + encodeURIComponent(q) + "&postType=tvshows";
-  var animeUrl = BASE_API + "/search?q=" + encodeURIComponent(q) + "&postType=animes";
+  var movieUrl = BASE_API + "/search?q=" + encodeURIComponent(q) + "&postType=movies&postsPerPage=40";
+  var seriesUrl = BASE_API + "/search?q=" + encodeURIComponent(q) + "&postType=tvshows&postsPerPage=40";
+  var animeUrl = BASE_API + "/search?q=" + encodeURIComponent(q) + "&postType=animes&postsPerPage=40";
 
   var results = { movies: [], tvshows: [], animes: [] };
   var pending = 3;

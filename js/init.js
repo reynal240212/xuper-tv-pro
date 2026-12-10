@@ -5,10 +5,10 @@
   // =========================================================================
   async function hydrateWorkingCatalogFromService() {
     const roots = [
-      { root: "movies", section: "movies", pages: [1, 2, 3, 4] },
-      { root: "series", section: "series", pages: [1, 2, 3, 4] },
+      { root: "movies", section: "movies", pages: [1, 2, 3, 4, 5, 6] },
+      { root: "series", section: "series", pages: [1, 2, 3, 4, 5, 6] },
       { root: "kids", section: "kids", pages: [1, 2, 3, 4, 5] },
-      { root: "anime", section: "anime", pages: [1, 2] }
+      { root: "anime", section: "anime", pages: [1, 2, 3, 4, 5] }
     ];
     const extraSearches = [
       { value: "coreano", section: "series" },

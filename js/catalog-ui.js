@@ -264,14 +264,17 @@
     if (pagEl) pagEl.classList.remove("hidden");
     if (dom.filterBar) dom.filterBar.classList.remove("hidden");
 
-    // 1. Si hay texto en el buscador, buscar en TODO el catálogo para máxima efectividad
+    // 1. Si hay texto en el buscador: respetar la sección activa (Películas, Series, Infantil, Anime, Deportes)
+    //    y buscar en todo el catálogo cuando estás en Inicio o Explorar.
+    const scopedSections = ["movies", "series", "kids", "anime", "sports", "favorites", "history"];
+    const searchInActiveSection = Boolean(state.searchQuery && scopedSections.includes(state.currentSection));
     let baseList = state.searchQuery
-      ? [...state.allChannels]
+      ? (searchInActiveSection ? getBaseListForSection(state.currentSection) : [...state.allChannels])
       : getBaseListForSection(state.currentSection);
 
     if (state.searchQuery) {
       const q = state.searchQuery;
-      baseList = baseList.filter((c) => {
+      const matchesQuery = (c) => {
         const titleMatch = c.name && c.name.toLowerCase().includes(q);
         const aliasMatch = c.alias && c.alias.toLowerCase().includes(q);
         const groupMatch = c.group && c.group.toLowerCase().includes(q);
@@ -280,8 +283,10 @@
         const directorMatch = c.director && c.director.toLowerCase().includes(q);
         const numMatch = c.number && String(c.number) === q;
         return titleMatch || aliasMatch || groupMatch || genreMatch || actorMatch || directorMatch || numMatch;
-      });
-      dom.currentSectionTitle.textContent = `Resultados para "${dom.searchInput.value.trim()}" (${baseList.length})`;
+      };
+      baseList = baseList.filter(matchesQuery);
+      const secLabel = searchInActiveSection ? ` en ${SECTION_TITLES[state.currentSection] || state.currentSection}` : "";
+      dom.currentSectionTitle.textContent = `Resultados para "${dom.searchInput.value.trim()}"${secLabel} (${baseList.length})`;
     } else {
       dom.currentSectionTitle.textContent = SECTION_TITLES[state.currentSection] || "Catálogo";
     }
