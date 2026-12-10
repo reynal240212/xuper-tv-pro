@@ -1,0 +1,438 @@
+/* ============================================================================
+   XUPER TV PRO — Navbar & Section Rail Modern Redesign
+   Clean frosted-glass topbar, sleek pill tabs, responsive mobile/TV ergonomics
+   ============================================================================ */
+
+/* ── Topbar (Desktop & TV) ───────────────────────────────────────────────── */
+.xuper-topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 65 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  min-height: 64px !important;
+  padding: 10px 24px !important;
+  margin: 0 -24px !important;
+  background: rgba(9, 12, 20, 0.82) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35) !important;
+  transition: background 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.topbar-left.topbar-brand-group {
+  display: flex !important;
+  align-items: center !important;
+  flex-shrink: 0 !important;
+}
+
+.brand-home-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  padding: 5px 10px 5px 5px !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease !important;
+}
+
+.brand-home-btn:hover,
+.brand-home-btn.tv-focused,
+.brand-home-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(98, 225, 255, 0.35) !important;
+  outline: none !important;
+}
+
+.brand-logo-img {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 11px !important;
+  object-fit: cover !important;
+  box-shadow: 0 4px 14px rgba(0, 122, 255, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+  flex-shrink: 0 !important;
+}
+
+.brand-title-row {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  line-height: 1 !important;
+}
+
+.brand-main {
+  font-size: 1.08rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  color: #f8fafc !important;
+}
+
+.brand-accent {
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  padding: 3px 7px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #007aff 0%, #38bdf8 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(0, 122, 255, 0.4) !important;
+}
+
+/* ── Topbar Right: Search + Action Pills + Profile ───────────────────────── */
+.topbar-right {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+.search-box-wrap {
+  position: relative !important;
+  flex: 0 1 320px !important;
+  min-width: 160px !important;
+  max-width: 340px !important;
+  transition: flex-basis 0.22s ease, max-width 0.22s ease !important;
+}
+
+.search-box-wrap:focus-within {
+  flex-basis: 380px !important;
+  max-width: 400px !important;
+}
+
+.search-icon-inside {
+  position: absolute !important;
+  left: 13px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 17px !important;
+  height: 17px !important;
+  fill: rgba(203, 213, 225, 0.68) !important;
+  pointer-events: none !important;
+  transition: fill 0.18s ease !important;
+}
+
+.search-box-wrap:focus-within .search-icon-inside {
+  fill: #62e1ff !important;
+}
+
+.topbar-search {
+  width: 100% !important;
+  height: 38px !important;
+  padding: 0 34px 0 38px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #f8fafc !important;
+  font-size: 0.87rem !important;
+  font-weight: 500 !important;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.topbar-search::placeholder {
+  color: rgba(203, 213, 225, 0.58) !important;
+}
+
+.topbar-search:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.topbar-search:focus,
+.topbar-search.tv-focused {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-color: rgba(98, 225, 255, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18) !important;
+  outline: none !important;
+}
+
+/* Unified Action Pills (Favoritos, Listas, Perfiles) */
+.xuper-topbar .pill-btn,
+.xuper-topbar .icon-circle-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #e2e8f0 !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease, color 0.18s ease !important;
+}
+
+.xuper-topbar .pill-btn .ui-icon,
+.xuper-topbar .icon-circle-btn .ui-icon {
+  width: 16px !important;
+  height: 16px !important;
+  fill: currentColor !important;
+  flex-shrink: 0 !important;
+}
+
+.xuper-topbar .pill-btn:hover,
+.xuper-topbar .icon-circle-btn:hover,
+.xuper-topbar .pill-btn.tv-focused,
+.xuper-topbar .icon-circle-btn.tv-focused {
+  background: rgba(255, 255, 255, 0.13) !important;
+  border-color: rgba(98, 225, 255, 0.55) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+}
+
+.xuper-topbar #fav-count {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  margin-left: 3px !important;
+  border-radius: 999px !important;
+  background: rgba(56, 189, 248, 0.18) !important;
+  color: #7dd3fc !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+}
+
+/* Profile Switcher Pill */
+.xuper-topbar .profile-switcher-btn {
+  padding: 3px 13px 3px 4px !important;
+  gap: 8px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.xuper-topbar .profile-btn-avatar {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 0 0 1.5px rgba(98, 225, 255, 0.45) !important;
+  flex-shrink: 0 !important;
+}
+
+.xuper-topbar .profile-btn-avatar img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+/* ── Section Navigation Rail (Desktop & TV >= 641px) ─────────────────────── */
+@media (min-width: 641px) {
+  .xuper-sidebar {
+    position: sticky !important;
+    top: 64px !important;
+    z-index: 55 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    height: auto !important;
+    min-height: 52px !important;
+    padding: 8px 24px !important;
+    margin: 0 -24px !important;
+    background: rgba(9, 12, 20, 0.72) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+
+  .xuper-sidebar::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .xuper-sidebar .side-item {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    height: 36px !important;
+    padding: 0 14px !important;
+    border-radius: 999px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: rgba(203, 213, 225, 0.78) !important;
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
+  }
+
+  .xuper-sidebar .side-icon {
+    width: 16px !important;
+    height: 16px !important;
+    opacity: 0.82 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .xuper-sidebar .side-icon svg {
+    width: 16px !important;
+    height: 16px !important;
+    fill: currentColor !important;
+  }
+
+  .xuper-sidebar .side-item:hover {
+    background: rgba(255, 255, 255, 0.07) !important;
+    color: #ffffff !important;
+  }
+
+  .xuper-sidebar .side-item.active-section {
+    background: linear-gradient(135deg, rgba(0, 122, 255, 0.24) 0%, rgba(56, 189, 248, 0.16) 100%) !important;
+    border: 1px solid rgba(98, 225, 255, 0.42) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 16px rgba(0, 122, 255, 0.2) !important;
+  }
+
+  .xuper-sidebar .side-item.active-section::after {
+    display: none !important;
+  }
+
+  .xuper-sidebar .side-item.active-section .side-icon {
+    opacity: 1 !important;
+    color: #62e1ff !important;
+  }
+
+  .xuper-sidebar .side-item.tv-focused,
+  .xuper-sidebar .side-item:focus-visible {
+    outline: 2px solid #62e1ff !important;
+    outline-offset: 2px !important;
+    color: #ffffff !important;
+    background: rgba(56, 189, 248, 0.18) !important;
+  }
+}
+
+/* ── Tablet (<= 960px) ───────────────────────────────────────────────────── */
+@media (max-width: 960px) and (min-width: 641px) {
+  .xuper-topbar {
+    padding: 8px 16px !important;
+    margin: 0 -24px !important;
+    gap: 10px !important;
+  }
+
+  .search-box-wrap {
+    flex: 1 1 180px !important;
+    min-width: 130px !important;
+    max-width: 240px !important;
+  }
+
+  .xuper-topbar .pill-btn span,
+  .xuper-topbar .icon-circle-btn span {
+    display: none !important;
+  }
+
+  .xuper-topbar .profile-switcher-btn .profile-btn-name {
+    display: inline !important;
+    max-width: 82px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .xuper-topbar .pill-btn:not(.profile-switcher-btn),
+  .xuper-topbar .icon-circle-btn {
+    width: 38px !important;
+    padding: 0 !important;
+  }
+}
+
+/* ── Mobile (<= 640px) ───────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .xuper-shell {
+    padding: 0 12px !important;
+  }
+
+  .xuper-topbar {
+    min-height: 54px !important;
+    padding: 8px 12px !important;
+    margin: 0 -12px !important;
+    gap: 8px !important;
+  }
+
+  .brand-logo-img {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9px !important;
+  }
+
+  .brand-main {
+    font-size: 0.92rem !important;
+  }
+
+  .brand-accent {
+    font-size: 0.6rem !important;
+    padding: 2px 5px !important;
+  }
+
+  .search-box-wrap {
+    flex: 1 1 120px !important;
+    min-width: 105px !important;
+    max-width: 185px !important;
+  }
+
+  .topbar-search {
+    height: 34px !important;
+    font-size: 0.8rem !important;
+    padding: 0 28px 0 32px !important;
+  }
+
+  .search-icon-inside {
+    left: 10px !important;
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  .xuper-topbar .pill-btn:not(.profile-switcher-btn),
+  .xuper-topbar .icon-circle-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+  }
+
+  .xuper-topbar .profile-switcher-btn {
+    height: 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    padding: 2px !important;
+  }
+
+  .xuper-topbar .profile-btn-avatar {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .xuper-topbar .profile-btn-name {
+    display: none !important;
+  }
+
+  /* Bottom dock bar */
+  .xuper-sidebar {
+    background: rgba(9, 12, 20, 0.92) !important;
+    backdrop-filter: blur(20px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  .xuper-sidebar .side-item.active-section {
+    color: #62e1ff !important;
+  }
+}
