@@ -932,6 +932,26 @@
     if (dom.playerOsd) dom.playerOsd.classList.remove("hidden");
   }
 
+  function formatEmbedServerLabel(entry, idx) {
+    const raw = String((entry && entry.label) || "").trim();
+    const langMatch = raw.match(/\b(latino|español|castellano|sub(?:\s*español)?|ingl[eé]s|dual)\b/i);
+    const qualMatch = raw.match(/\b(4k|uhd|full\s*hd|1080p|720p|hd)\b/i);
+    const lang = langMatch ? langMatch[1] : "Latino";
+    const qual = qualMatch ? qualMatch[1].replace(/full\s*hd/i, "HD").toUpperCase() : "HD";
+    return `Servidor ${idx + 1} · ${lang.charAt(0).toUpperCase() + lang.slice(1).toLowerCase()} ${qual}`;
+  }
+
+  function hasNextSeriesEpisode() {
+    const ctx = state.currentPlaybackContext;
+    if (!ctx || !ctx.isSeries || !Array.isArray(state.detailSeasons) || state.detailSeasons.length === 0) return false;
+    const sIdx = ctx.seasonIdx || 0;
+    const season = state.detailSeasons[sIdx];
+    const eps = (season && Array.isArray(season.episodes)) ? season.episodes : [];
+    if ((ctx.epIdx || 0) + 1 < eps.length) return true;
+    const nextSeason = state.detailSeasons[sIdx + 1];
+    return Boolean(nextSeason && Array.isArray(nextSeason.episodes) && nextSeason.episodes.length > 0);
+  }
+
   function openVodEmbedPlayer(embedUrl, embeds, title) {
     hideLoading();
     destroyHlsInstance();
@@ -946,29 +966,53 @@
 
     const list = Array.isArray(embeds) && embeds.length > 0
       ? embeds
-      : [{ url: embedUrl, label: "Servidor 1" }];
+      : [{ url: embedUrl, label: "Latino · HD" }];
 
     const bar = document.createElement("div");
     bar.id = "vod-embed-bar";
     bar.className = "vod-embed-bar";
 
+    const leftGroup = document.createElement("div");
+    leftGroup.className = "vod-embed-left";
+
     const backBtn = document.createElement("button");
     backBtn.type = "button";
     backBtn.className = "vod-embed-btn vod-embed-back";
-    backBtn.textContent = "← Volver";
+    backBtn.setAttribute("aria-label", "Volver");
+    backBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg><span>Volver</span>`;
     backBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       closePlayer();
     });
-    bar.appendChild(backBtn);
+    leftGroup.appendChild(backBtn);
 
+    const rawTitle = String(title || "Reproduciendo VOD").trim();
+    const epMatch = rawTitle.match(/\s*\((T\d+\s*•\s*Ep\.\s*\d+|Ep\.\s*\d+)\)\s*$/i);
+    const mainTitle = epMatch ? rawTitle.slice(0, epMatch.index).trim() : rawTitle;
+    const epBadgeText = epMatch ? epMatch[1] : "";
+
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "vod-embed-title-wrap";
     const titleEl = document.createElement("span");
     titleEl.className = "vod-embed-title";
-    titleEl.textContent = title || "Reproduciendo VOD";
-    bar.appendChild(titleEl);
+    titleEl.textContent = mainTitle;
+    titleWrap.appendChild(titleEl);
+    if (epBadgeText) {
+      const epPill = document.createElement("span");
+      epPill.className = "vod-embed-ep-pill";
+      epPill.textContent = epBadgeText;
+      titleWrap.appendChild(epPill);
+    }
+    leftGroup.appendChild(titleWrap);
+    bar.appendChild(leftGroup);
+
+    const rightGroup = document.createElement("div");
+    rightGroup.className = "vod-embed-right";
 
     const serversWrap = document.createElement("div");
     serversWrap.className = "vod-embed-servers";
+    serversWrap.setAttribute("role", "tablist");
+    serversWrap.setAttribute("aria-label", "Servidores de video");
 
     const frame = document.createElement("iframe");
     frame.id = "vod-embed-frame";
@@ -976,23 +1020,65 @@
     frame.setAttribute("allowfullscreen", "true");
     frame.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
     frame.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
-    frame.src = list[0].url || embedUrl;
+    let currentUrl = list[0].url || embedUrl;
+    frame.src = currentUrl;
 
     list.forEach((entry, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `vod-embed-btn ${idx === 0 ? "is-active" : ""}`;
-      btn.textContent = entry.label || `Servidor ${idx + 1}`;
+      btn.role = "tab";
+      btn.className = `vod-embed-srv ${idx === 0 ? "is-active" : ""}`;
+      btn.textContent = formatEmbedServerLabel(entry, idx);
+      btn.title = entry.label || btn.textContent;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        serversWrap.querySelectorAll(".vod-embed-btn").forEach((b) => b.classList.remove("is-active"));
+        serversWrap.querySelectorAll(".vod-embed-srv").forEach((b) => b.classList.remove("is-active"));
         btn.classList.add("is-active");
-        frame.src = entry.url;
+        currentUrl = entry.url;
+        frame.src = currentUrl;
       });
       serversWrap.appendChild(btn);
     });
+    rightGroup.appendChild(serversWrap);
 
-    bar.appendChild(serversWrap);
+    if (hasNextSeriesEpisode()) {
+      const nextEpBtn = document.createElement("button");
+      nextEpBtn.type = "button";
+      nextEpBtn.className = "vod-embed-btn vod-embed-next";
+      nextEpBtn.title = "Siguiente episodio";
+      nextEpBtn.innerHTML = `<span>Siguiente Ep.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>`;
+      nextEpBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        tryAutoPlayNextEpisode();
+      });
+      rightGroup.appendChild(nextEpBtn);
+    }
+
+    const reloadBtn = document.createElement("button");
+    reloadBtn.type = "button";
+    reloadBtn.className = "vod-embed-icon-btn";
+    reloadBtn.title = "Recargar reproductor";
+    reloadBtn.setAttribute("aria-label", "Recargar reproductor");
+    reloadBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>`;
+    reloadBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      frame.src = currentUrl;
+    });
+    rightGroup.appendChild(reloadBtn);
+
+    const fsBtn = document.createElement("button");
+    fsBtn.type = "button";
+    fsBtn.className = "vod-embed-icon-btn";
+    fsBtn.title = "Pantalla completa";
+    fsBtn.setAttribute("aria-label", "Pantalla completa");
+    fsBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>`;
+    fsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleFullscreen();
+    });
+    rightGroup.appendChild(fsBtn);
+
+    bar.appendChild(rightGroup);
     dom.playerOverlay.appendChild(bar);
     dom.playerOverlay.appendChild(frame);
   }
