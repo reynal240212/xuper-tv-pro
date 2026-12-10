@@ -751,7 +751,49 @@
   window.classifyPlaybackError = classifyPlaybackError;
   window.showClassifiedPlayerError = showClassifiedPlayerError;
 
+  function removeVodEmbedFrame() {
+    const existing = document.getElementById("vod-embed-frame");
+    if (existing) existing.remove();
+  }
+
+  function tryTmdbEmbedFallback() {
+    const ctx = state.currentPlaybackContext || {};
+    const item = state.currentVodItem || ctx.item || state.currentChannel || {};
+    const isVod = Boolean((state.currentChannel && state.currentChannel.isVod) || ctx.item);
+    if (!isVod) return false;
+
+    const rawId = item.tmdbId || item.tmdb_id || (state.currentChannel && state.currentChannel.tmdbId) || "";
+    const tmdbMatch = String(rawId || item.id || "").match(/^(?:tmdb_)?(\d+)$/);
+    const tmdbId = tmdbMatch ? tmdbMatch[1] : "";
+    if (!tmdbId || !dom.playerOverlay) return false;
+
+    const isSeries = item.type === "series" || item.type === "tv" || Boolean(ctx.seasonNumber || ctx.episodeNumber || item.seasons);
+    const season = Number(ctx.seasonNumber || 1) || 1;
+    const episode = Number(ctx.episodeNumber || 1) || 1;
+    const embedUrl = isSeries
+      ? `https://vidsrc.xyz/embed/tv/${tmdbId}/${season}/${episode}`
+      : `https://vidsrc.xyz/embed/movie/${tmdbId}`;
+
+    removeVodEmbedFrame();
+    hideLoading();
+    destroyHlsInstance();
+    dom.video.pause();
+    dom.playerError.classList.add("hidden");
+
+    const iframe = document.createElement("iframe");
+    iframe.id = "vod-embed-frame";
+    iframe.src = embedUrl;
+    iframe.allowFullscreen = true;
+    iframe.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
+    iframe.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;z-index:25;background:#000;";
+    dom.playerOverlay.appendChild(iframe);
+    return true;
+  }
+
   function showPlayerError(title, message, technicalDetail, options = {}) {
+    if (!options.skipEmbedFallback && tryTmdbEmbedFallback()) {
+      return;
+    }
     hideLoading();
     destroyHlsInstance();
     dom.video.pause();
@@ -988,6 +1030,7 @@
     state.pendingResumeSec = 0;
     if (state.osdTimer) clearTimeout(state.osdTimer);
     destroyHlsInstance();
+    removeVodEmbedFrame();
     dom.video.pause();
     dom.video.removeAttribute("src");
 
