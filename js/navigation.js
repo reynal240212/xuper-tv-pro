@@ -23,7 +23,11 @@
       target.focus({ preventScroll: true });
 
       if (zoneName === "grid" || zoneName === "sidebar" || zoneName === "filters") {
-        const inlineMode = target.classList.contains("netflix-card") ? "center" : "nearest";
+        const isFirstInTrack = Boolean(target.parentElement && target.parentElement.firstElementChild === target);
+        const inlineMode = (target.classList.contains("netflix-card") && !isFirstInTrack) ? "center" : "nearest";
+        if (isFirstInTrack && target.parentElement && target.parentElement.classList.contains("netflix-row-track")) {
+          target.parentElement.scrollLeft = 0;
+        }
         target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: inlineMode });
       }
     }

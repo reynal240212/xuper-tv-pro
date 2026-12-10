@@ -3606,25 +3606,28 @@ body[data-section="featured"] #filter-bar {
 
 /* Top 10: números nítidos, al frente y sin cortarse detrás de las portadas */
 .netflix-row-track.is-top10-track {
-  padding-left: 56px !important;
+  padding-left: 48px !important;
+  padding-right: 24px !important;
   padding-bottom: 26px !important;
   gap: 50px !important;
+  scroll-padding-left: 56px !important;
   overflow-y: visible !important;
 }
 
 .is-top10-card {
   margin-left: 0 !important;
+  scroll-margin-left: 56px !important;
   overflow: visible !important;
   contain: none !important;
 }
 
 .is-top10-card:first-child {
-  margin-left: 10px !important;
+  margin-left: 6px !important;
 }
 
 .is-top10-card .top10-rank {
   position: absolute !important;
-  left: -32px !important;
+  left: -30px !important;
   bottom: -6px !important;
   z-index: 12 !important;
   font-size: 5.5rem !important;
