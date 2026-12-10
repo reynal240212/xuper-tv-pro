@@ -487,7 +487,27 @@ var resolve = function (contentId, seriesContentId, opts, cb) {
 
       var processEmbed = function (idx) {
         if (idx >= validEmbeds.length) {
-          return cb(new Error("MovieZone: no se pudo extraer stream compatible"));
+          var embedList = validEmbeds.map(function (em, i) {
+            var lang = em.language || em.lang || "Latino";
+            var qual = em.quality ? " · " + em.quality : "";
+            var host = "";
+            try { host = url.parse(em.url || "").hostname.replace(/^www\./, ""); } catch (e) {}
+            return {
+              url: em.url,
+              label: lang + qual + (host ? " · " + host : " (" + (i + 1) + ")"),
+              server: em.server || host || ("Servidor " + (i + 1))
+            };
+          });
+          return cb(null, {
+            isEmbed: true,
+            embedUrl: embedList[0].url,
+            embeds: embedList,
+            url: embedList[0].url,
+            mime: "text/html",
+            duration: 0,
+            isHls: false,
+            source: "moviezone"
+          });
         }
         var targetEmbed = validEmbeds[idx];
         var embedUrl = targetEmbed.url || "";

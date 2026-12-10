@@ -750,6 +750,83 @@
     }
   }
 
+  function closeVodEmbedPlayer() {
+    const frame = document.getElementById("vod-embed-frame");
+    if (frame && frame.parentNode) frame.parentNode.removeChild(frame);
+    const bar = document.getElementById("vod-embed-bar");
+    if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
+    if (dom.video) dom.video.classList.remove("hidden");
+    if (dom.playerOsd) dom.playerOsd.classList.remove("hidden");
+  }
+
+  function openVodEmbedPlayer(embedUrl, embeds, title) {
+    hideLoading();
+    destroyHlsInstance();
+    closeVodEmbedPlayer();
+    if (dom.video) {
+      dom.video.pause();
+      dom.video.removeAttribute("src");
+      dom.video.classList.add("hidden");
+    }
+    if (dom.playerError) dom.playerError.classList.add("hidden");
+    if (dom.playerOsd) dom.playerOsd.classList.add("hidden");
+
+    const list = Array.isArray(embeds) && embeds.length > 0
+      ? embeds
+      : [{ url: embedUrl, label: "Servidor 1" }];
+
+    const bar = document.createElement("div");
+    bar.id = "vod-embed-bar";
+    bar.className = "vod-embed-bar";
+
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.className = "vod-embed-btn vod-embed-back";
+    backBtn.textContent = "← Volver";
+    backBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closePlayer();
+    });
+    bar.appendChild(backBtn);
+
+    const titleEl = document.createElement("span");
+    titleEl.className = "vod-embed-title";
+    titleEl.textContent = title || "Reproduciendo VOD";
+    bar.appendChild(titleEl);
+
+    const serversWrap = document.createElement("div");
+    serversWrap.className = "vod-embed-servers";
+
+    const frame = document.createElement("iframe");
+    frame.id = "vod-embed-frame";
+    frame.className = "vod-embed-frame";
+    frame.setAttribute("allowfullscreen", "true");
+    frame.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
+    frame.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
+    frame.src = list[0].url || embedUrl;
+
+    list.forEach((entry, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `vod-embed-btn ${idx === 0 ? "is-active" : ""}`;
+      btn.textContent = entry.label || `Servidor ${idx + 1}`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        serversWrap.querySelectorAll(".vod-embed-btn").forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        frame.src = entry.url;
+      });
+      serversWrap.appendChild(btn);
+    });
+
+    bar.appendChild(serversWrap);
+    dom.playerOverlay.appendChild(bar);
+    dom.playerOverlay.appendChild(frame);
+  }
+
+  window.openVodEmbedPlayer = openVodEmbedPlayer;
+  window.closeVodEmbedPlayer = closeVodEmbedPlayer;
+
   function closePlayer() {
     const watchedItem = state.currentPlaybackContext && state.currentPlaybackContext.item;
     const watchedSeconds = getEffectiveVodCurrentTime();
@@ -757,6 +834,7 @@
     state.currentPlaybackContext = null;
     state.pendingResumeSec = 0;
     if (state.osdTimer) clearTimeout(state.osdTimer);
+    closeVodEmbedPlayer();
     destroyHlsInstance();
     dom.video.pause();
     dom.video.removeAttribute("src");

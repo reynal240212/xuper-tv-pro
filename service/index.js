@@ -173,6 +173,9 @@ function resolveStream(e, r) {
       };
     var handleResolved = function (s, t) {
       if (s) return fail(e, s);
+      if (t && t.isEmbed && t.embedUrl) {
+        return respond(e, null, t);
+      }
       var n =
           /hevc|h\.?265/i.test(t.codec || "") ||
           /hevc|h\.?265/i.test(t.mime || ""),

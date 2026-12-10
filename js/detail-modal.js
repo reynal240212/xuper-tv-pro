@@ -593,8 +593,14 @@
         }
       }
 
-      if (!res || !res.returnValue || (!res.proxyPath && !res.url)) {
+      if (!res || !res.returnValue || (!res.proxyPath && !res.url && !res.embedUrl)) {
         throw new Error((res && res.errorText) || "El servidor VOD no devolvió un enlace válido.");
+      }
+
+      if (res.isEmbed && res.embedUrl && typeof openVodEmbedPlayer === "function") {
+        state.currentChannelGlobalIndex = state.detailGlobalIndex;
+        openVodEmbedPlayer(res.embedUrl, Array.isArray(res.embeds) ? res.embeds : [], displayTitle);
+        return;
       }
 
       let streamUrl = res.proxyPath || res.url;
