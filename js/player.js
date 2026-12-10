@@ -756,20 +756,8 @@
     if (existing) existing.remove();
   }
 
-  function tryTmdbEmbedFallback() {
-    const ctx = state.currentPlaybackContext || {};
-    const item = state.currentVodItem || ctx.item || state.currentChannel || {};
-    const isVod = Boolean((state.currentChannel && state.currentChannel.isVod) || ctx.item);
-    if (!isVod) return false;
-
-    const rawId = item.tmdbId || item.tmdb_id || (state.currentChannel && state.currentChannel.tmdbId) || "";
-    const tmdbMatch = String(rawId || item.id || "").match(/^(?:tmdb_)?(\d+)$/);
-    const tmdbId = tmdbMatch ? tmdbMatch[1] : "";
+  function openVodEmbedIframe(tmdbId, isSeries, season, episode) {
     if (!tmdbId || !dom.playerOverlay) return false;
-
-    const isSeries = item.type === "series" || item.type === "tv" || Boolean(ctx.seasonNumber || ctx.episodeNumber || item.seasons);
-    const season = Number(ctx.seasonNumber || 1) || 1;
-    const episode = Number(ctx.episodeNumber || 1) || 1;
     const embedUrl = isSeries
       ? `https://vidsrc.xyz/embed/tv/${tmdbId}/${season}/${episode}`
       : `https://vidsrc.xyz/embed/movie/${tmdbId}`;
@@ -790,8 +778,46 @@
     return true;
   }
 
+  function tryTmdbEmbedFallback(title, message, technicalDetail, options) {
+    const ctx = state.currentPlaybackContext || {};
+    const item = state.currentVodItem || ctx.item || state.currentChannel || {};
+    const isVod = Boolean((state.currentChannel && state.currentChannel.isVod) || ctx.item);
+    if (!isVod || !dom.playerOverlay) return false;
+
+    const rawId = item.tmdbId || item.tmdb_id || (state.currentChannel && state.currentChannel.tmdbId) || "";
+    const tmdbMatch = String(rawId || item.id || "").match(/^(?:tmdb_)?(\d+)$/);
+    const tmdbId = tmdbMatch ? tmdbMatch[1] : "";
+    const isSeries = item.type === "series" || item.type === "tv" || Boolean(ctx.seasonNumber || ctx.episodeNumber || item.seasons);
+    const season = Number(ctx.seasonNumber || 1) || 1;
+    const episode = Number(ctx.episodeNumber || 1) || 1;
+
+    if (tmdbId) {
+      return openVodEmbedIframe(tmdbId, isSeries, season, episode);
+    }
+
+    const cleanTitle = String(item.title || item.name || "").replace(/\s*\(\d{4}\)\s*$/, "").trim();
+    if (!cleanTitle) return false;
+
+    showLoading("Buscando fuente alternativa...");
+    const mediaType = isSeries ? "tv" : "movie";
+    fetch(`https://api.themoviedb.org/3/search/${mediaType}?api_key=3fd2be6f0c70a2a598f084ddfb75487c&language=es-ES&query=${encodeURIComponent(cleanTitle)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const foundId = data && data.results && data.results[0] && data.results[0].id;
+        if (foundId) {
+          openVodEmbedIframe(foundId, isSeries, season, episode);
+        } else {
+          showPlayerError(title, message, technicalDetail, { ...(options || {}), skipEmbedFallback: true });
+        }
+      })
+      .catch(() => {
+        showPlayerError(title, message, technicalDetail, { ...(options || {}), skipEmbedFallback: true });
+      });
+    return true;
+  }
+
   function showPlayerError(title, message, technicalDetail, options = {}) {
-    if (!options.skipEmbedFallback && tryTmdbEmbedFallback()) {
+    if (!options.skipEmbedFallback && tryTmdbEmbedFallback(title, message, technicalDetail, options)) {
       return;
     }
     hideLoading();
