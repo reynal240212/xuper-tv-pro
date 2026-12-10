@@ -784,3 +784,35 @@
   border: 1px solid rgba(251, 191, 36, 0.55);
   color: #fde68a;
 }
+
+/* Badge visible por fuera en cada póster de carrusel (se oculta al hacer hover para dejar libres los botones) */
+.netflix-card .card-source-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 7;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+.netflix-card .card-source-pill.chip-source-clean {
+  background: rgba(6, 78, 59, 0.82);
+  border: 1px solid rgba(52, 211, 153, 0.75);
+  color: #a7f3d0;
+}
+.netflix-card .card-source-pill.chip-source-embed {
+  background: rgba(120, 53, 15, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+}
+.netflix-card:hover .card-source-pill,
+.netflix-card:focus-within .card-source-pill {
+  opacity: 0;
+}

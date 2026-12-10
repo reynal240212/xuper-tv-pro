@@ -1368,6 +1368,17 @@
           card.prepend(rankEl);
         }
 
+        if (ch.isVod && typeof getPlaybackSourceBadgeInfo === "function") {
+          const sInfo = getPlaybackSourceBadgeInfo(ch);
+          if (sInfo && sInfo.label) {
+            const sPill = document.createElement("span");
+            sPill.className = `card-source-pill ${sInfo.cls}`;
+            sPill.textContent = sInfo.label;
+            sPill.title = sInfo.source || sInfo.label;
+            card.appendChild(sPill);
+          }
+        }
+
         const isFavNow = state.favorites.includes(ch.id);
         const hoverActions = document.createElement("div");
         hoverActions.className = "nf-hover-actions";
@@ -1569,6 +1580,17 @@
         const globalIdx = Math.max(0, all.indexOf(ch));
         const card = createBentoCardElement(ch, idx + 6, globalIdx);
         card.className = "xuper-card card-poster is-vertical-poster netflix-card focusable";
+
+        if (ch.isVod && typeof getPlaybackSourceBadgeInfo === "function") {
+          const sInfo = getPlaybackSourceBadgeInfo(ch);
+          if (sInfo && sInfo.label) {
+            const sPill = document.createElement("span");
+            sPill.className = `card-source-pill ${sInfo.cls}`;
+            sPill.textContent = sInfo.label;
+            sPill.title = sInfo.source || sInfo.label;
+            card.appendChild(sPill);
+          }
+        }
 
         const isFavNow = state.favorites.includes(ch.id);
         const hoverActions = document.createElement("div");
