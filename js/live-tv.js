@@ -158,7 +158,13 @@
         state.livePanelChannels = liveM3uCache[catId];
       } else {
         if (dom.liveChannelsList) {
-          dom.liveChannelsList.innerHTML = `<div style="padding:18px;color:#ff8533;font-weight:700;">Cargando canales de "${escapeHtml(catName)}"...</div>`;
+          dom.liveChannelsList.innerHTML = Array.from({ length: 8 }).map(() => `
+            <div class="live-skeleton-row" aria-hidden="true">
+              <span class="sk-box sk-num"></span>
+              <span class="sk-box sk-logo"></span>
+              <span class="sk-box sk-name"></span>
+            </div>
+          `).join("");
         }
         try {
           const res = await callLocalXuperService("fetchM3u", { url: activeCatObj.m3uUrl });
@@ -197,7 +203,13 @@
     }
 
     if (dom.liveChannelsList) {
-      dom.liveChannelsList.innerHTML = `<div style="padding:18px;color:#ff8533;font-weight:700;">Cargando canales de "${escapeHtml(catName)}"...</div>`;
+      dom.liveChannelsList.innerHTML = Array.from({ length: 8 }).map(() => `
+        <div class="live-skeleton-row" aria-hidden="true">
+          <span class="sk-box sk-num"></span>
+          <span class="sk-box sk-logo"></span>
+          <span class="sk-box sk-name"></span>
+        </div>
+      `).join("");
     }
 
     try {

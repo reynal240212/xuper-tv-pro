@@ -474,3 +474,260 @@
     color: #62e1ff !important;
   }
 }
+
+/* ============================================================================
+   Hero Auto-Carousel Controls, Shimmer Skeletons & Continue Watching Polish
+   ============================================================================ */
+#home-hero {
+  transition: background-image 0.45s ease, opacity 0.24s ease !important;
+}
+
+#home-hero.is-hero-switching .home-hero-content {
+  opacity: 0.78;
+  transform: translateY(3px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#home-hero .home-hero-content {
+  transition: opacity 0.26s ease, transform 0.26s ease;
+}
+
+.hero-carousel-controls {
+  position: absolute;
+  right: 26px;
+  bottom: 24px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(9, 12, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.hero-nav-arrow {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.hero-nav-arrow:hover,
+.hero-nav-arrow:focus-visible {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(98, 225, 255, 0.7);
+  transform: scale(1.08);
+  outline: none;
+}
+
+.home-hero-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.32);
+  cursor: pointer;
+  transition: width 0.24s ease, background 0.2s ease;
+}
+
+.hero-dot:hover {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.hero-dot.is-active {
+  width: 26px;
+  background: linear-gradient(90deg, #007aff, #62e1ff);
+  box-shadow: 0 0 10px rgba(98, 225, 255, 0.55);
+}
+
+/* ── Shimmer Skeleton Loaders ────────────────────────────────────────────── */
+@keyframes xuperShimmer {
+  0% { background-position: -220% 0; }
+  100% { background-position: 220% 0; }
+}
+
+.sk-hero,
+.sk-row-title,
+.sk-card,
+.sk-box {
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.11) 50%, rgba(255,255,255,0.04) 75%);
+  background-size: 240% 100%;
+  animation: xuperShimmer 1.5s infinite linear;
+}
+
+.sk-hero {
+  min-height: 360px;
+  border-radius: 20px;
+  padding: 44px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-bottom: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sk-hero-line {
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.sk-w-sm { width: 120px; height: 14px; }
+.sk-w-lg { width: min(420px, 75%); height: 34px; }
+.sk-w-md { width: min(320px, 60%); }
+
+.sk-hero-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.sk-btn {
+  width: 140px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sk-row {
+  margin-bottom: 26px;
+}
+
+.sk-row-title {
+  width: 210px;
+  height: 20px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+
+.sk-row-track {
+  display: flex;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.sk-card {
+  flex: 0 0 165px;
+  height: 248px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.live-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sk-num { width: 24px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+.sk-logo { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
+.sk-name { flex: 1; height: 14px; border-radius: 6px; }
+
+/* ── Continue Watching Progress Bar, Episode Chip & Remove Button ────────── */
+.netflix-card .nf-progress-track {
+  position: absolute !important;
+  left: 8px !important;
+  right: 8px !important;
+  bottom: 6px !important;
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+  overflow: hidden !important;
+  z-index: 9 !important;
+}
+
+.netflix-card .nf-progress-fill {
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #007aff, #62e1ff) !important;
+  box-shadow: 0 0 8px rgba(98, 225, 255, 0.65) !important;
+}
+
+.continue-ep-chip {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 9;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(9, 12, 20, 0.82);
+  border: 1px solid rgba(98, 225, 255, 0.45);
+  color: #e0f2fe;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(8px);
+}
+
+.continue-remove-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 14;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(9, 12, 20, 0.82);
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+.netflix-card:hover .continue-remove-btn,
+.netflix-card:focus-within .continue-remove-btn,
+.netflix-card.tv-focused .continue-remove-btn {
+  opacity: 1;
+}
+
+.continue-remove-btn:hover,
+.continue-remove-btn:focus-visible {
+  background: rgba(239, 68, 68, 0.9);
+  border-color: rgba(254, 202, 202, 0.8);
+  color: #ffffff;
+  transform: scale(1.1);
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .hero-carousel-controls {
+    right: 14px;
+    bottom: 14px;
+    gap: 6px;
+    padding: 5px 8px;
+  }
+
+  .continue-remove-btn {
+    opacity: 0.92;
+  }
+}

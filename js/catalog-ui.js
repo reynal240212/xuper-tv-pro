@@ -28,32 +28,40 @@
     return "tv";
   }
 
+  function isKidsSafeItem(item) {
+    return typeof isSafeForKids === "function" ? isSafeForKids(item) : true;
+  }
+
   function getBaseListForSection(sectionId) {
+    const kidsProfileOnly = Boolean(window.xuperIsKidsProfileActive && window.xuperIsKidsProfileActive());
+    const guardProfile = (list) => kidsProfileOnly ? list.filter(isKidsSafeItem) : list;
+
     switch (sectionId) {
       case "featured": {
         // Inicio muestra únicamente Películas, Series y Anime (los canales en vivo viven en TV en Vivo y Deportes)
-        const vodItems = state.allChannels.filter((c) => c.isVod);
+        const vodItems = guardProfile(state.allChannels.filter((c) => c.isVod));
         const vodFeatured = vodItems.filter((c) => c.featured);
         const vodRest = vodItems.filter((c) => !c.featured);
         return [...vodFeatured, ...vodRest];
       }
       case "tv":
         // Todos los canales de TV en Vivo (incluyendo infantiles, cine 24/7, deportes y abiertos)
-        return state.allChannels.filter((c) => !c.isVod);
+        return guardProfile(state.allChannels.filter((c) => !c.isVod));
       case "favorites":
-        return state.allChannels.filter((c) => state.favorites.includes(c.id));
+        return guardProfile(state.allChannels.filter((c) => state.favorites.includes(c.id)));
       case "history":
-        return state.historyIds
+        return guardProfile(state.historyIds
           .map((id) => state.allChannels.find((c) => c.id === id))
-          .filter(Boolean);
+          .filter(Boolean));
       case "explore":
-        return [...state.allChannels];
+        return guardProfile([...state.allChannels]);
       default: {
         // Las secciones de catálogo son exclusivamente VOD. Los canales 24/7
         // pertenecen a TV en Vivo y no deben contaminar Películas, Series,
         // Infantil ni Anime.
-        const secItems = state.allChannels.filter((c) => {
+        const secItems = guardProfile(state.allChannels.filter((c) => {
           if (["movies", "series", "kids", "anime"].includes(sectionId) && !c.isVod) return false;
+          if (sectionId === "kids" && !isKidsSafeItem(c)) return false;
           if (classifyChannelSection(c) === sectionId) return true;
           if (sectionId === "kids" && c.isVod && !c.isAnimeFlv) {
             const gs = Array.isArray(c.genres) ? c.genres : [];
@@ -61,7 +69,7 @@
             return gs.includes("Infantil") || gs.includes("Familiar") || gs.includes("Animación") || /kids|infantil|cartoon|familia/i.test(rowTxt);
           }
           return false;
-        });
+        }));
         const portalFirst = secItems.filter((c) => c.isPortalVod);
         const channelsRest = secItems.filter((c) => !c.isPortalVod);
         return [...portalFirst, ...channelsRest];
@@ -426,6 +434,48 @@
     return card;
   }
 
+  let heroAutoTimer = null;
+  let heroCarouselItems = [];
+  let heroCarouselIdx = 0;
+  let heroHoverPaused = false;
+  let heroEventsBound = false;
+
+  function stopHeroAutoRotate() {
+    if (heroAutoTimer) {
+      clearInterval(heroAutoTimer);
+      heroAutoTimer = null;
+    }
+  }
+
+  function renderCatalogSkeletonState() {
+    const heroEl = document.getElementById("home-hero");
+    if (heroEl) heroEl.classList.add("hidden");
+    dom.channelGrid.classList.add("hidden");
+    if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
+    dom.emptyState.classList.add("hidden");
+    if (dom.netflixRows) {
+      const skCards = Array.from({ length: 7 }).map(() => '<div class="sk-card" aria-hidden="true"></div>').join("");
+      dom.netflixRows.innerHTML = `
+        <div class="sk-hero" aria-hidden="true">
+          <div class="sk-hero-line sk-w-sm"></div>
+          <div class="sk-hero-line sk-w-lg"></div>
+          <div class="sk-hero-line sk-w-md"></div>
+          <div class="sk-hero-btns"><span class="sk-btn"></span><span class="sk-btn"></span></div>
+        </div>
+        <div class="sk-row" aria-hidden="true">
+          <div class="sk-row-title"></div>
+          <div class="sk-row-track">${skCards}</div>
+        </div>
+        <div class="sk-row" aria-hidden="true">
+          <div class="sk-row-title"></div>
+          <div class="sk-row-track">${skCards}</div>
+        </div>
+      `;
+      dom.netflixRows.classList.remove("hidden");
+    }
+    dom.pageInfoText.textContent = "Cargando catálogo...";
+  }
+
   function renderCurrentBentoPage() {
     dom.channelGrid.innerHTML = "";
     if (dom.contentScroll) dom.contentScroll.scrollTop = 0;
@@ -436,11 +486,22 @@
     const total = state.filteredChannels.length;
 
     if (total === 0) {
+      stopHeroAutoRotate();
+      const isInitialVodLoading =
+        !state.initialHydrationDone &&
+        !state.searchQuery &&
+        ["featured", "movies", "series", "kids", "anime"].includes(state.currentSection);
+      if (isInitialVodLoading) {
+        renderCatalogSkeletonState();
+        return;
+      }
       dom.channelGrid.classList.add("hidden");
-    if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
+      if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
       if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
       dom.emptyState.classList.remove("hidden");
       dom.pageInfoText.textContent = "0 resultados";
+      const heroElEmpty = document.getElementById("home-hero");
+      if (heroElEmpty) heroElEmpty.classList.add("hidden");
       return;
     }
 
@@ -472,37 +533,130 @@
           if (scoreDiff !== 0) return scoreDiff;
           return String(a.name || "").localeCompare(String(b.name || ""));
         });
-        const heroItem = heroCandidates[0] || state.filteredChannels[0];
-        if (heroItem) {
-          heroEl.style.backgroundImage = `url('${heroItem.backdrop || heroItem.poster || ""}')`;
+        heroCarouselItems = (heroCandidates.length > 0 ? heroCandidates : [state.filteredChannels[0]]).slice(0, 5);
+        heroCarouselIdx = 0;
+
+        if (heroCarouselItems.length > 0 && heroCarouselItems[0]) {
           const kindEl = document.getElementById("hero-badge-kind");
           const scoreEl = document.getElementById("hero-badge-score");
           const titleEl = document.getElementById("hero-title");
           const synEl = document.getElementById("hero-synopsis");
           const btnWatch = document.getElementById("btn-hero-watch");
           const btnInfo = document.getElementById("btn-hero-info");
-          if (kindEl) kindEl.textContent = heroItem.isVod ? (heroItem.kind || "ESTRENO").toUpperCase() : "EN VIVO";
-          if (scoreEl) scoreEl.textContent = heroItem.score || "8.5";
-          if (titleEl) titleEl.textContent = heroItem.name;
-          if (synEl) synEl.textContent = heroItem.synopsis || heroItem.group || "Disponible en reproducción HD.";
-          const heroGlobalIdx = state.filteredChannels.indexOf(heroItem);
-          if (btnWatch) {
-            btnWatch.onclick = () => {
-              if (heroItem.isPortalVod) playPortalVodItem(heroItem);
-              else openPlayer(heroGlobalIdx);
+          const dotsEl = document.getElementById("home-hero-dots");
+          const controlsEl = document.getElementById("hero-carousel-controls");
+          const btnPrev = document.getElementById("btn-hero-prev");
+          const btnNext = document.getElementById("btn-hero-next");
+
+          const applyHeroSlide = (nextIdx) => {
+            if (!heroCarouselItems.length) return;
+            heroCarouselIdx = ((nextIdx % heroCarouselItems.length) + heroCarouselItems.length) % heroCarouselItems.length;
+            const item = heroCarouselItems[heroCarouselIdx];
+            if (!item) return;
+            const bgUrl = item.backdrop || item.poster || CINEMA_BACKDROPS[0];
+            heroEl.classList.add("is-hero-switching");
+            heroEl.style.backgroundImage = `url("${String(bgUrl).replace(/"/g, '\\"')}")`;
+            if (kindEl) kindEl.textContent = item.isVod ? (item.kind || "ESTRENO").toUpperCase() : "EN VIVO";
+            if (scoreEl) scoreEl.textContent = `${item.score ? `★ ${item.score}` : "DESTACADO"}${item.year ? ` • ${item.year}` : ""}`;
+            if (titleEl) titleEl.textContent = item.name || "";
+            if (synEl) synEl.textContent = item.synopsis || item.group || "Disponible en reproducción HD.";
+            const globalIdx = Math.max(0, state.filteredChannels.indexOf(item));
+            if (btnWatch) {
+              btnWatch.onclick = (e) => {
+                if (e) e.stopPropagation();
+                state.detailItem = item;
+                state.detailGlobalIndex = globalIdx;
+                if (item.isPortalVod) playPortalVodItem(item);
+                else openPlayer(globalIdx);
+              };
+            }
+            if (btnInfo) {
+              btnInfo.onclick = (e) => {
+                if (e) e.stopPropagation();
+                state.detailItem = item;
+                state.detailGlobalIndex = globalIdx;
+                if (item.isPortalVod || item.isVod) openDetailModal(item, globalIdx);
+                else openPlayer(globalIdx);
+              };
+            }
+            if (dotsEl) {
+              dotsEl.querySelectorAll("button").forEach((dot, dIdx) => {
+                const active = dIdx === heroCarouselIdx;
+                dot.classList.toggle("is-active", active);
+                dot.setAttribute("aria-selected", String(active));
+              });
+            }
+            setTimeout(() => heroEl.classList.remove("is-hero-switching"), 240);
+          };
+
+          const startHeroAutoRotate = () => {
+            stopHeroAutoRotate();
+            if (heroCarouselItems.length <= 1) return;
+            heroAutoTimer = setInterval(() => {
+              const modalOpen =
+                (dom.playerOverlay && !dom.playerOverlay.classList.contains("hidden")) ||
+                (dom.detailModal && !dom.detailModal.classList.contains("hidden"));
+              if (!heroHoverPaused && !modalOpen && !document.hidden) {
+                applyHeroSlide(heroCarouselIdx + 1);
+              }
+            }, 7500);
+          };
+
+          if (controlsEl) {
+            controlsEl.classList.toggle("hidden", heroCarouselItems.length <= 1);
+          }
+          if (dotsEl) {
+            dotsEl.innerHTML = heroCarouselItems
+              .map((candidate, idx) => `<button type="button" role="tab" class="hero-dot ${idx === 0 ? "is-active" : ""}" aria-selected="${idx === 0 ? "true" : "false"}" aria-label="Destacado ${idx + 1}: ${escapeHtml(candidate.name || "Título")}"></button>`)
+              .join("");
+            dotsEl.querySelectorAll("button").forEach((dot, idx) => {
+              dot.addEventListener("click", (e) => {
+                e.stopPropagation();
+                applyHeroSlide(idx);
+                startHeroAutoRotate();
+              });
+            });
+          }
+          if (btnPrev) {
+            btnPrev.onclick = (e) => {
+              e.stopPropagation();
+              applyHeroSlide(heroCarouselIdx - 1);
+              startHeroAutoRotate();
             };
           }
-          if (btnInfo) {
-            btnInfo.onclick = () => {
-              if (heroItem.isPortalVod) openDetailModal(heroItem, heroGlobalIdx);
-              else openPlayer(heroGlobalIdx);
+          if (btnNext) {
+            btnNext.onclick = (e) => {
+              e.stopPropagation();
+              applyHeroSlide(heroCarouselIdx + 1);
+              startHeroAutoRotate();
             };
           }
+          if (!heroEventsBound) {
+            heroEventsBound = true;
+            heroEl.addEventListener("mouseenter", () => { heroHoverPaused = true; });
+            heroEl.addEventListener("mouseleave", () => { heroHoverPaused = false; });
+            heroEl.addEventListener("keydown", (ev) => {
+              if (ev.key === "ArrowLeft") {
+                ev.preventDefault();
+                applyHeroSlide(heroCarouselIdx - 1);
+                startHeroAutoRotate();
+              } else if (ev.key === "ArrowRight") {
+                ev.preventDefault();
+                applyHeroSlide(heroCarouselIdx + 1);
+                startHeroAutoRotate();
+              }
+            });
+          }
+
+          applyHeroSlide(0);
+          startHeroAutoRotate();
           heroEl.classList.remove("hidden");
         } else {
+          stopHeroAutoRotate();
           heroEl.classList.add("hidden");
         }
       } else {
+        stopHeroAutoRotate();
         heroEl.classList.add("hidden");
       }
     }
@@ -1033,7 +1187,9 @@
       }
 
       if (recentItems.length > 0) {
-        pushRow("Continuar viendo", recentItems);
+        const pickedRecent = recentItems.slice(0, 18);
+        pickedRecent.forEach((it) => usedIds.add(it.id));
+        rows.push({ title: "Continuar viendo", items: pickedRecent, isContinueWatching: true });
       }
 
       // Recommendations learn from favorites and watched titles without
@@ -1100,7 +1256,7 @@
         return /música|musica|music|musical|concierto|concert|stand-up|standup|live at/i.test(txt) && c.isVod;
       }));
       pushRow("Acción y Aventura", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Acción") || c.genres.includes("Aventura"))));
-      pushRow("Cine Familiar e Infantil", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
+      pushRow("Cine Familiar e Infantil", all.filter((c) => isKidsSafeItem(c) && Array.isArray(c.genres) && (c.genres.includes("Familiar") || c.genres.includes("Animación") || c.genres.includes("Infantil"))));
       pushRow("Drama y Suspenso", all.filter((c) => Array.isArray(c.genres) && (c.genres.includes("Drama") || c.genres.includes("Thriller") || c.genres.includes("Suspenso"))));
       const sportsLive = state.allChannels.filter((c) => !c.isVod && /sport|deporte|espn|fox sports|tudn|tyc|bein|futbol|nba|ufc|f1|dazn|claro sports|win sports/i.test(`${c.name || ""} ${c.group || ""}`));
       if (sportsLive.length > 0) pushRow("Deportes en Vivo", sportsLive);
@@ -1196,13 +1352,32 @@
         });
         card.appendChild(hoverActions);
 
-        const prog = state.playbackProgress && state.playbackProgress[ch.id];
+        const prog = state.playbackProgress && (state.playbackProgress[ch.id] || (ch.portalId && state.playbackProgress[ch.portalId]));
         if (prog && prog.timeSec > 5) {
           const pct = prog.durationSec > 0 ? Math.min(98, Math.max(6, Math.round((prog.timeSec / prog.durationSec) * 100))) : 25;
           const bar = document.createElement("div");
           bar.className = "nf-progress-track";
           bar.innerHTML = `<div class="nf-progress-fill" style="width:${pct}%"></div>`;
           card.appendChild(bar);
+          if (prog.episodeLabel) {
+            const epChip = document.createElement("span");
+            epChip.className = "continue-ep-chip";
+            epChip.textContent = prog.episodeLabel;
+            card.appendChild(epChip);
+          }
+        }
+        if (row.isContinueWatching) {
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "continue-remove-btn";
+          removeBtn.title = "Quitar de Continuar viendo";
+          removeBtn.setAttribute("aria-label", `Quitar ${ch.name || "título"} de Continuar viendo`);
+          removeBtn.textContent = "✕";
+          removeBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            removeFromContinueWatching(ch);
+          });
+          card.appendChild(removeBtn);
         }
         track.appendChild(card);
       });
@@ -1290,9 +1465,48 @@
     }
   }
 
+  function removeFromContinueWatching(item) {
+    if (!item || !item.id) return;
+    if (state.playbackProgress && typeof state.playbackProgress === "object") {
+      const entry = state.playbackProgress[item.id];
+      delete state.playbackProgress[item.id];
+      if (item.portalId) delete state.playbackProgress[item.portalId];
+      if (entry && entry.episodeId) delete state.playbackProgress[entry.episodeId];
+      try {
+        localStorage.setItem("xuper_vidaa_progress_v1", JSON.stringify(state.playbackProgress));
+      } catch (e) {}
+    }
+    if (Array.isArray(state.historyIds)) {
+      state.historyIds = state.historyIds.filter((id) => id !== item.id);
+      try {
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.historyIds));
+      } catch (e) {}
+    }
+    if (state.lastWatchedId === item.id) {
+      state.lastWatchedId = state.historyIds[0] || null;
+      try {
+        if (state.lastWatchedId) localStorage.setItem(STORAGE_KEYS.LAST_WATCHED, state.lastWatchedId);
+        else localStorage.removeItem(STORAGE_KEYS.LAST_WATCHED);
+      } catch (e) {}
+      if (typeof updateLastWatchedBanner === "function") updateLastWatchedBanner();
+    }
+    if (typeof updateSidebarCounts === "function") updateSidebarCounts();
+    if (typeof window.syncProfileToCloud === "function") window.syncProfileToCloud();
+    renderCurrentBentoPage();
+  }
+
   function goToGlobalGridIndex(globalIndex) {
     if (state.filteredChannels.length === 0) return;
     const clampedGlobal = Math.max(0, Math.min(globalIndex, state.filteredChannels.length - 1));
+
+    const netflixRowsVisible = dom.netflixRows && !dom.netflixRows.classList.contains("hidden");
+    if (netflixRowsVisible) {
+      const gridItems = getZoneElements("grid");
+      const matchIdx = gridItems.findIndex((el) => parseInt(el.dataset.globalIndex, 10) === clampedGlobal);
+      setFocus("grid", matchIdx >= 0 ? matchIdx : 0);
+      return;
+    }
+
     const targetPage = Math.floor(clampedGlobal / PAGE_SIZE);
     const localIndex = clampedGlobal % PAGE_SIZE;
 

@@ -17,7 +17,93 @@
   }
 
   let remoteSearchTimer = null;
+  let remoteSearchSeq = 0;
   function setupSearchAndFilterEvents() {
+    const mergeRemoteSearchResults = (added, queryVal) => {
+      if (!Array.isArray(added) || added.length === 0 || state.searchQuery !== queryVal) return;
+      state.allChannels = groupSeriesAndDeduplicateVod([...added, ...state.allChannels]);
+      updateBadges();
+      filterAndRenderBento();
+    };
+
+    const runRemoteSearch = (val) => {
+      if (!val || val.length < 2) return;
+      const mySeq = ++remoteSearchSeq;
+      if (dom.currentSectionTitle && state.filteredChannels.length === 0) {
+        dom.currentSectionTitle.textContent = `Buscando "${dom.searchInput.value.trim()}" en películas, series y anime...`;
+      }
+      const getSeenSet = () => {
+        const seen = new Set();
+        state.allChannels.forEach((c) => {
+          if (c.portalId) seen.add(String(c.portalId));
+          if (Array.isArray(c.groupedSeasons)) {
+            c.groupedSeasons.forEach((gs) => { if (gs && gs.id) seen.add(String(gs.id)); });
+          }
+        });
+        return seen;
+      };
+
+      const imgApiBase = (window.location.protocol === "file:" || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()))
+        ? "https://xuper-tv-pro.onrender.com"
+        : "";
+
+      // 1. MovieZone (Películas, Series y Animes) — se pinta al instante sin esperar a AnimeFLV
+      const mzPromise = callLocalXuperService("search", { value: val, pageNum: 1 })
+        .then((res) => {
+          if (mySeq !== remoteSearchSeq || state.searchQuery !== val) return;
+          if (!res || !res.returnValue || !Array.isArray(res.items)) return;
+          const seen = getSeenSet();
+          const added = [];
+          res.items.forEach((raw, idx) => {
+            if (raw && raw.id && !seen.has(String(raw.id))) {
+              seen.add(String(raw.id));
+              added.push(mapDynamicVodItem(raw, idx));
+            }
+          });
+          mergeRemoteSearchResults(added, val);
+        })
+        .catch(() => {});
+
+      // 2. AnimeFLV — corre en paralelo y se agrega en cuanto responde
+      const animePromise = callLocalXuperService("animeSearch", { query: val })
+        .then((animeRes) => {
+          if (mySeq !== remoteSearchSeq || state.searchQuery !== val) return;
+          if (!animeRes || !animeRes.returnValue || !Array.isArray(animeRes.items)) return;
+          const seen = getSeenSet();
+          const added = [];
+          animeRes.items.forEach((raw, idx) => {
+            if (raw && raw.slug && !seen.has(String(raw.id))) {
+              seen.add(String(raw.id));
+              added.push({
+                id: raw.id,
+                slug: raw.slug,
+                portalId: raw.id,
+                number: `A${idx + 1}`,
+                name: raw.name,
+                group: "Anime",
+                genres: raw.genres || ["Anime", "Sub Español"],
+                kind: "ANIME",
+                section: "anime",
+                isVod: true,
+                isSeries: true,
+                isPortalVod: true,
+                isAnimeFlv: true,
+                poster: raw.poster ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.poster)}` : "",
+                backdrop: raw.backdrop ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.backdrop)}` : (raw.poster ? `${imgApiBase}/api/img?url=${encodeURIComponent(raw.poster)}` : CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length])
+              });
+            }
+          });
+          mergeRemoteSearchResults(added, val);
+        })
+        .catch(() => {});
+
+      Promise.allSettled([mzPromise, animePromise]).then(() => {
+        if (mySeq === remoteSearchSeq && state.searchQuery === val && dom.currentSectionTitle) {
+          dom.currentSectionTitle.textContent = `Resultados para "${dom.searchInput.value.trim()}" (${state.filteredChannels.length})`;
+        }
+      });
+    };
+
     if (dom.searchInput) {
       dom.searchInput.addEventListener("input", () => {
         const val = dom.searchInput.value.trim().toLowerCase();
@@ -28,60 +114,16 @@
         filterAndRenderBento();
 
         if (remoteSearchTimer) clearTimeout(remoteSearchTimer);
-        if (val.length >= 3) {
-          remoteSearchTimer = setTimeout(async () => {
-            try {
-              const [res, animeRes] = await Promise.all([
-                callLocalXuperService("search", { value: val, pageNum: 1 }).catch(() => null),
-                callLocalXuperService("animeSearch", { query: val }).catch(() => null)
-              ]);
-              const seen = new Set();
-              state.allChannels.forEach((c) => {
-                if (c.portalId) seen.add(String(c.portalId));
-                if (Array.isArray(c.groupedSeasons)) {
-                  c.groupedSeasons.forEach((gs) => { if (gs && gs.id) seen.add(String(gs.id)); });
-                }
-              });
-              const added = [];
-              if (res && res.returnValue && Array.isArray(res.items)) {
-                res.items.forEach((raw, idx) => {
-                  if (raw && raw.id && !seen.has(String(raw.id))) {
-                    seen.add(String(raw.id));
-                    added.push(mapDynamicVodItem(raw, idx));
-                  }
-                });
-              }
-              if (animeRes && animeRes.returnValue && Array.isArray(animeRes.items)) {
-                animeRes.items.forEach((raw, idx) => {
-                  if (raw && raw.slug && !seen.has(String(raw.id))) {
-                    seen.add(String(raw.id));
-                    added.push({
-                      id: raw.id,
-                      slug: raw.slug,
-                      portalId: raw.id,
-                      number: `A${idx + 1}`,
-                      name: raw.name,
-                      group: "Anime",
-                      genres: raw.genres || ["Anime", "Sub Español"],
-                      kind: "ANIME",
-                      section: "anime",
-                      isVod: true,
-                      isSeries: true,
-                      isPortalVod: true,
-                      isAnimeFlv: true,
-                      poster: raw.poster ? `/api/img?url=${encodeURIComponent(raw.poster)}` : "",
-                      backdrop: raw.backdrop ? `/api/img?url=${encodeURIComponent(raw.backdrop)}` : (raw.poster ? `/api/img?url=${encodeURIComponent(raw.poster)}` : CINEMA_BACKDROPS[idx % CINEMA_BACKDROPS.length])
-                    });
-                  }
-                });
-              }
-              if (added.length > 0 && state.searchQuery === val) {
-                state.allChannels = groupSeriesAndDeduplicateVod([...added, ...state.allChannels]);
-                updateBadges();
-                filterAndRenderBento();
-              }
-            } catch (e) {}
-          }, 420);
+        if (val.length >= 2) {
+          remoteSearchTimer = setTimeout(() => runRemoteSearch(val), 320);
+        }
+      });
+
+      dom.searchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const val = dom.searchInput.value.trim().toLowerCase();
+          if (remoteSearchTimer) clearTimeout(remoteSearchTimer);
+          if (val.length >= 2) runRemoteSearch(val);
         }
       });
     }

@@ -105,6 +105,11 @@
       }
     } catch (e) {
       /* Silencioso si el servicio local no está levantado */
+    } finally {
+      state.initialHydrationDone = true;
+      if (state.currentSection !== "tv" && state.filteredChannels.length === 0 && typeof renderCurrentBentoPage === "function") {
+        renderCurrentBentoPage();
+      }
     }
   }
 

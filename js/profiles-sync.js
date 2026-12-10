@@ -18,6 +18,7 @@
   let syncTimer = null;
   let authAccessToken = "";
   try { authAccessToken = localStorage.getItem(STORAGE_AUTH_TOKEN) || ""; } catch (e) {}
+  window.xuperIsKidsProfileActive = () => Boolean(activeProfile && activeProfile.is_kids);
 
   async function sbAuthFetch(endpoint, body) {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/${endpoint}`, {

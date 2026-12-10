@@ -17,6 +17,24 @@
     "ui/images/apk/bg_mine_local_header.webp"
   ];
 
+  const ADULT_GENRE_RE = /^(?:terror|horror|crimen|crime|thriller|suspenso|suspense|b[eé]lico|war|er[oó]tico|erotic|adulto|adult|\+18|18\+|hentai|ecchi|gore|slasher)$/i;
+  const ADULT_CONTENT_RE = /(?:\+18|\b18\+|\btv-ma\b|\bnc-17\b|\bsolo adultos\b|\badult swim\b|\bhentai\b|\becchi\b|\bxxx\b|er[oó]tic[oa]?|\bporno\b|\bslasher\b|\bgore\b|asesino serial|narcotr[aá]fico|\bsicario\b|\bsouth park\b|\brick (?:and|y) morty\b|\bfamily guy\b|\bpadre de familia\b|\bbojack horseman\b|\bsausage party\b|\bfiesta de las salchichas\b|\bhazbin hotel\b|\bhelluva boss\b|\bbig mouth\b|\binvincible\b|\binvencible\b|\bdeadpool\b|\bcastlevania\b|\brobot chicken\b|\bbeavis and butt-?head\b|\bamerican dad\b|\bberserk\b|\btokyo ghoul\b|\bchainsaw man\b|\bgoblin slayer\b|\bhigh school dxd\b|\belfen lied\b|\bdevilman\b|\bthe boys\b|\beuphoria\b|\bgame of thrones\b|\bjuego de tronos\b|\bbreaking bad\b|\bnarcos\b|\bfifty shades\b|\bcincuenta sombras\b|\b365 (?:days|d[ií]as)\b|\bterrifier\b|\bsquid game\b|\bel juego del calamar\b|\bel conjuro\b|\bthe conjuring\b|\bannabelle\b)/i;
+
+  function isAdultOrMatureItem(item) {
+    if (!item) return false;
+    const genres = Array.isArray(item.genres) ? item.genres : [];
+    if (genres.some((g) => ADULT_GENRE_RE.test(String(g || "").trim()))) return true;
+    const text = [item.name, item.alias, item.group, item.row, item.synopsis].filter(Boolean).join(" ");
+    return ADULT_CONTENT_RE.test(text);
+  }
+
+  function isSafeForKids(item) {
+    return Boolean(item && !isAdultOrMatureItem(item));
+  }
+
+  window.isAdultOrMatureItem = isAdultOrMatureItem;
+  window.isSafeForKids = isSafeForKids;
+
   function fixImageCdnUrl(url) {
     if (!url) return "";
     return String(url).replace(/^https?:\/\/(?:dio3ka\.lpsyujwj\.xyz|[^/]+\.o8za4kpx\.xyz|[^/]+\.s5lm5aydc\.xyz)/i, "https://cmscjw.9np35rfp.xyz");
@@ -289,6 +307,9 @@
 
     channels.forEach((ch) => {
       if (!ch) return;
+      if (ch.section === "kids" && isAdultOrMatureItem(ch)) {
+        ch.section = ch.isSeries ? "series" : "movies";
+      }
       if (!ch.isVod) {
         live.push(ch);
         return;

@@ -335,27 +335,36 @@ var search = function (query, pageNum, cb) {
 
   var movieUrl = BASE_API + "/search?q=" + encodeURIComponent(q) + "&postType=movies";
   var seriesUrl = BASE_API + "/search?q=" + encodeURIComponent(q) + "&postType=tvshows";
+  var animeUrl = BASE_API + "/search?q=" + encodeURIComponent(q) + "&postType=animes";
 
-  fetchJson(movieUrl, {}, function (err1, res1) {
-    var posts1 = (res1 && res1.data && Array.isArray(res1.data.posts)) ? res1.data.posts : [];
-    fetchJson(seriesUrl, {}, function (err2, res2) {
-      var posts2 = (res2 && res2.data && Array.isArray(res2.data.posts)) ? res2.data.posts : [];
-      var allPosts = posts1.concat(posts2);
-      var items = [];
-      var seen = {};
-      var i;
-      for (i = 0; i < allPosts.length; i++) {
-        var p = allPosts[i];
-        if (p && p._id && !seen[p._id]) {
-          seen[p._id] = true;
-          var item = toCatalogItem(p, p.type === "tvshows" ? "series" : "movies", "Resultados de búsqueda");
-          if (item) items.push(item);
-        }
+  var results = { movies: [], tvshows: [], animes: [] };
+  var pending = 3;
+  var finishOne = function (key, res) {
+    if (res && res.data && Array.isArray(res.data.posts)) {
+      results[key] = res.data.posts;
+    }
+    pending -= 1;
+    if (pending > 0) return;
+    var allPosts = results.movies.concat(results.tvshows, results.animes);
+    var items = [];
+    var seen = {};
+    var i;
+    for (i = 0; i < allPosts.length; i++) {
+      var p = allPosts[i];
+      if (p && p._id && !seen[p._id]) {
+        seen[p._id] = true;
+        var cat = p.type === "animes" ? "anime" : (p.type === "tvshows" ? "series" : "movies");
+        var item = toCatalogItem(p, cat, "Resultados de búsqueda");
+        if (item) items.push(item);
       }
-      setCache(cacheKey, items);
-      cb(null, { items: items, total: items.length, cached: false });
-    });
-  });
+    }
+    setCache(cacheKey, items);
+    cb(null, { items: items, total: items.length, cached: false });
+  };
+
+  fetchJson(movieUrl, {}, function (_e, res) { finishOne("movies", res); });
+  fetchJson(seriesUrl, {}, function (_e, res) { finishOne("tvshows", res); });
+  fetchJson(animeUrl, {}, function (_e, res) { finishOne("animes", res); });
 };
 
 var parseId = function (idStr) {
