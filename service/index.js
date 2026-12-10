@@ -541,7 +541,8 @@ function startHttpApi() {
     fail(e, new Error("MovieZone/TMDB no disponible"));
   }),
   service.register("search", function (e) {
-    var r = (e.payload && e.payload.value) || "",
+    var rawQ = String((e.payload && e.payload.value) || "").trim(),
+      r = rawQ.normalize ? rawQ.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : rawQ,
       p = (e.payload && e.payload.pageNum) || 1;
     var hasMz = Boolean(moviezone && moviezone.search);
     var hasMagis = Boolean(magis && magis.search);
