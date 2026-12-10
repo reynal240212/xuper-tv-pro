@@ -93,7 +93,7 @@
     }
 
     const isRemoteHttps = location.protocol === "https:" && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
-    await loadLiveCategoryChannels(state.activeLiveCatId || (isRemoteHttps ? "m3u_tdt" : 76182));
+    await loadLiveCategoryChannels(state.activeLiveCatId || (isRemoteHttps ? "m3u_spa" : 76182));
   }
 
   function renderLiveCategoriesBar() {
@@ -176,8 +176,12 @@
           }));
           state.livePanelChannels = liveM3uCache[catId];
         } catch (err) {
+          if (catId === "m3u_spa") {
+            return loadLiveCategoryChannels("m3u_tdt");
+          }
           if (dom.liveChannelsList) {
-            dom.liveChannelsList.innerHTML = `<div style="padding:18px;color:#fca5a5;">No se pudo cargar la lista "${escapeHtml(catName)}".</div>`;
+            const detail = err && err.message ? ` (${escapeHtml(err.message)})` : "";
+            dom.liveChannelsList.innerHTML = `<div style="padding:18px;color:#fca5a5;">No se pudo cargar la lista "${escapeHtml(catName)}"${detail}.</div>`;
           }
           return;
         }
@@ -341,6 +345,10 @@
     stopLivePreviewPlayer();
 
     let streamUrl = ch.url || "";
+    let isHlsHint = false;
+    let triedProxyFallback = false;
+    const isDirectPublicHttpsM3u = Boolean(ch.streamUrl && /^https:\/\//i.test(ch.streamUrl) && !ch.channelCode);
+
     try {
       if (ch.isPortalLive && ch.channelCode) {
         const res = await callLocalXuperService("resolveLive", { channelCode: ch.channelCode });
@@ -349,12 +357,21 @@
           throw new Error((res && res.errorText) || "Señal no disponible en este momento");
         }
         streamUrl = res.proxyPath || res.url;
+        isHlsHint = Boolean(res.isHls);
+        ch.resolvedUrl = streamUrl;
+      } else if (isDirectPublicHttpsM3u) {
+        // Para listas públicas HTTPS (IPTV/TDT), intentar directo desde la IP del usuario primero
+        // para evitar bloqueos regionales del datacenter; si falla por CORS/red, se reintenta por proxy.
+        streamUrl = ch.streamUrl;
+        isHlsHint = !/\.(mp4|webm|mkv)(\?|$)/i.test(streamUrl);
         ch.resolvedUrl = streamUrl;
       } else if (ch.isPortalLive && ch.streamUrl) {
         const res = await callLocalXuperService("resolveLive", { streamUrl: ch.streamUrl, name: ch.name }).catch(() => null);
         if (mySeq !== livePreviewSeq) return;
         streamUrl = (res && res.returnValue && (res.proxyPath || res.url)) || ch.streamUrl;
+        isHlsHint = Boolean((res && res.isHls) || !/\.(mp4|webm|mkv)(\?|$)/i.test(streamUrl));
         ch.resolvedUrl = streamUrl;
+        triedProxyFallback = true;
       }
 
       if (mySeq !== livePreviewSeq) return;
@@ -381,59 +398,83 @@
         }
       };
 
-      dom.livePreviewVideo.onplaying = hideStatus;
-      dom.livePreviewVideo.oncanplay = hideStatus;
-      dom.livePreviewVideo.onerror = () => {
-        if (mySeq !== livePreviewSeq || !dom.livePreviewStatus) return;
-        dom.livePreviewStatus.textContent = `La señal de ${ch.name} no entregó video`;
-        dom.livePreviewStatus.classList.remove("hidden");
+      const startPreviewStream = (targetUrl, useHls) => {
+        if (mySeq !== livePreviewSeq) return;
+        stopLivePreviewPlayer();
+        dom.livePreviewVideo.onplaying = hideStatus;
+        dom.livePreviewVideo.oncanplay = hideStatus;
+        dom.livePreviewVideo.onerror = () => {
+          if (mySeq !== livePreviewSeq || !dom.livePreviewStatus) return;
+          const mErr = dom.livePreviewVideo.error;
+          const detail = mErr && mErr.code ? `código ${mErr.code}` : "sin video";
+          dom.livePreviewStatus.textContent = `La señal de ${ch.name} no entregó video (${detail})`;
+          dom.livePreviewStatus.classList.remove("hidden");
+        };
+
+        const shouldUseHls = Boolean(window.Hls && window.Hls.isSupported() && (useHls || /\.m3u8(\?|$)/i.test(targetUrl) || !/\.(mp4|webm|mkv)(\?|$)/i.test(targetUrl)));
+        if (shouldUseHls) {
+          const hls = new window.Hls({
+            enableWorker: false,
+            lowLatencyMode: true,
+            startFragPrefetch: true,
+            liveSyncDurationCount: 1,
+            liveMaxLatencyDurationCount: 4,
+            maxBufferLength: 8,
+            maxMaxBufferLength: 16
+          });
+          state.livePreviewHls = hls;
+          hls.loadSource(targetUrl);
+          hls.attachMedia(dom.livePreviewVideo);
+          hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+            if (mySeq !== livePreviewSeq) return;
+            tryPlayPreview();
+          });
+          let recoveryAttempts = 0;
+          hls.on(window.Hls.Events.ERROR, async (_e, data) => {
+            if (mySeq !== livePreviewSeq || !data || !data.fatal) return;
+            if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR && isDirectPublicHttpsM3u && !triedProxyFallback) {
+              triedProxyFallback = true;
+              if (dom.livePreviewStatus) {
+                dom.livePreviewStatus.textContent = `Reintentando ${ch.name} vía proxy de servidor...`;
+                dom.livePreviewStatus.classList.remove("hidden");
+              }
+              const pRes = await callLocalXuperService("resolveLive", { streamUrl: ch.streamUrl, name: ch.name }).catch(() => null);
+              if (mySeq !== livePreviewSeq) return;
+              if (pRes && pRes.returnValue && (pRes.proxyPath || pRes.url)) {
+                ch.resolvedUrl = pRes.proxyPath || pRes.url;
+                startPreviewStream(ch.resolvedUrl, true);
+                return;
+              }
+            }
+            if (recoveryAttempts < 2) {
+              recoveryAttempts++;
+              if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+                hls.recoverMediaError();
+                return;
+              }
+              if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+                hls.startLoad();
+                return;
+              }
+            }
+            if (dom.livePreviewStatus) {
+              const httpStatus = (data.response && Number(data.response.code)) || 0;
+              dom.livePreviewStatus.textContent = `Señal temporalmente sin respuesta (${ch.name}${data.details ? " • " + data.details : ""}${httpStatus ? " HTTP " + httpStatus : ""})`;
+              dom.livePreviewStatus.classList.remove("hidden");
+            }
+          });
+        } else {
+          dom.livePreviewVideo.src = targetUrl;
+          tryPlayPreview();
+        }
       };
 
-      if (window.Hls && window.Hls.isSupported() && /\.m3u8(\?|$)/i.test(streamUrl)) {
-        const hls = new window.Hls({
-          enableWorker: false,
-          lowLatencyMode: true,
-          startFragPrefetch: true,
-          liveSyncDurationCount: 1,
-          liveMaxLatencyDurationCount: 4,
-          maxBufferLength: 8,
-          maxMaxBufferLength: 16
-        });
-        state.livePreviewHls = hls;
-        hls.loadSource(streamUrl);
-        hls.attachMedia(dom.livePreviewVideo);
-        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-          if (mySeq !== livePreviewSeq) return;
-          tryPlayPreview();
-        });
-        let recoveryAttempts = 0;
-        hls.on(window.Hls.Events.ERROR, (_e, data) => {
-          if (mySeq !== livePreviewSeq || !data || !data.fatal) return;
-          if (recoveryAttempts < 2) {
-            recoveryAttempts++;
-            if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-              hls.recoverMediaError();
-              return;
-            }
-            if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-              hls.startLoad();
-              return;
-            }
-          }
-          if (dom.livePreviewStatus) {
-            dom.livePreviewStatus.textContent = `Señal temporalmente sin respuesta (${ch.name}${data.details ? " • " + data.details : ""})`;
-            dom.livePreviewStatus.classList.remove("hidden");
-          }
-        });
-      } else {
-        dom.livePreviewVideo.src = streamUrl;
-        tryPlayPreview();
-        hideStatus();
-      }
+      startPreviewStream(streamUrl, isHlsHint);
     } catch (err) {
       if (mySeq !== livePreviewSeq) return;
       if (dom.livePreviewStatus) {
-        dom.livePreviewStatus.textContent = `No se pudo sintonizar ${ch.name}`;
+        const msg = (err && err.message) ? err.message : "No se pudo sintonizar";
+        dom.livePreviewStatus.textContent = `${ch.name}: ${msg}`;
         dom.livePreviewStatus.classList.remove("hidden");
       }
     }
