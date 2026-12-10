@@ -817,9 +817,7 @@
   }
 
   function showPlayerError(title, message, technicalDetail, options = {}) {
-    if (!options.skipEmbedFallback && tryTmdbEmbedFallback(title, message, technicalDetail, options)) {
-      return;
-    }
+    removeVodEmbedFrame();
     hideLoading();
     destroyHlsInstance();
     dom.video.pause();
