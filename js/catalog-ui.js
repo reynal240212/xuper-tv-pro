@@ -477,6 +477,17 @@
   }
 
   function renderCurrentBentoPage() {
+    if (state.currentSection === "tv" && !state.searchQuery) {
+      dom.channelGrid.classList.add("hidden");
+      if (dom.netflixRows) dom.netflixRows.classList.add("hidden");
+      if (dom.loadMoreBar) dom.loadMoreBar.classList.add("hidden");
+      const pagElTv = document.querySelector(".pagination-controls");
+      if (pagElTv) pagElTv.classList.add("hidden");
+      const heroElTv = document.getElementById("home-hero");
+      if (heroElTv) heroElTv.classList.add("hidden");
+      return;
+    }
+
     dom.channelGrid.innerHTML = "";
     if (dom.contentScroll) dom.contentScroll.scrollTop = 0;
 
@@ -1457,6 +1468,7 @@
 
     if (dom.contentScroll) {
       dom.contentScroll.addEventListener("scroll", () => {
+        if (state.currentSection === "tv" && !state.searchQuery) return;
         const el = dom.contentScroll;
         if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
           appendMoreCardsToGrid(16);
