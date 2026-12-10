@@ -73,7 +73,13 @@
           lastError = new Error(msg);
           continue;
         }
-        if (data && typeof data === "object") return data;
+        if (data && typeof data === "object") {
+          if (typeof data.proxyPath === "string" && data.proxyPath.startsWith("/") && /^https?:\/\//i.test(url)) {
+            const origin = url.replace(/\/api\/service.*$/i, "");
+            data.proxyPath = `${origin}${data.proxyPath}`;
+          }
+          return data;
+        }
         lastError = new Error(`Respuesta inválida del servidor (${url})`);
       } catch (err) {
         lastError = err && err.name === "AbortError"

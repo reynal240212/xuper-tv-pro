@@ -529,10 +529,13 @@
         state.currentSection !== "tv" &&
         total > 0;
       if (showHero) {
-        const heroPool = state.currentSection === "featured" ? state.filteredChannels : state.filteredChannels;
+        const heroPool = state.filteredChannels;
         let heroCandidates = heroPool.filter((c) => isQualityFeatureCandidate(c));
         if (heroCandidates.length === 0) {
           heroCandidates = heroPool.filter((c) => c.isVod && (typeof hasPlayableSource !== "function" || hasPlayableSource(c)));
+        }
+        if (heroCandidates.length === 0) {
+          heroCandidates = heroPool.filter((c) => typeof hasPlayableSource !== "function" || hasPlayableSource(c));
         }
         // El orden del portal remoto puede cambiar entre recargas. Elegir por
         // prioridad/puntuación evita que el hero salte aleatoriamente.
@@ -545,7 +548,6 @@
         });
         const heroItem = heroCandidates[0] || null;
         if (heroItem) {
-          heroEl.style.backgroundImage = `url('${heroItem.backdrop || heroItem.poster || ""}')`;
           const kindEl = document.getElementById("hero-badge-kind");
           const scoreEl = document.getElementById("hero-badge-score");
           const titleEl = document.getElementById("hero-title");
@@ -554,37 +556,66 @@
           const btnInfo = document.getElementById("btn-hero-info");
           const btnList = document.getElementById("btn-hero-list");
           const dots = document.getElementById("home-hero-dots");
-          if (kindEl) kindEl.textContent = heroItem.isVod ? (heroItem.kind || "ESTRENO").toUpperCase() : "EN VIVO";
-          if (scoreEl) scoreEl.textContent = `${heroItem.score ? `★ ${heroItem.score}` : "DESTACADO"}${heroItem.year ? ` • ${heroItem.year}` : ""}`;
-          if (titleEl) titleEl.textContent = heroItem.name;
-          if (synEl) synEl.textContent = heroItem.synopsis || heroItem.group || "Disponible en reproducción HD.";
-          const heroGlobalIdx = state.filteredChannels.indexOf(heroItem);
-          const setHeroItem = (item, index) => {
-            heroEl.style.backgroundImage = `url('${item.backdrop || item.poster || ""}')`;
-            if (kindEl) kindEl.textContent = (item.kind || "ESTRENO").toUpperCase();
+          const dotItems = heroCandidates.slice(0, 5);
+
+          const setHeroItem = (item, rawIndex) => {
+            if (!item) return;
+            const resolvedIndex = rawIndex >= 0 ? rawIndex : Math.max(0, state.filteredChannels.indexOf(item));
+            const bgUrl = item.backdrop || item.poster || CINEMA_BACKDROPS[0];
+            heroEl.style.backgroundImage = `url("${String(bgUrl).replace(/"/g, '\\"')}")`;
+            if (kindEl) kindEl.textContent = item.isVod ? (item.kind || "ESTRENO").toUpperCase() : "EN VIVO";
             if (scoreEl) scoreEl.textContent = `${item.score ? `★ ${item.score}` : "DESTACADO"}${item.year ? ` • ${item.year}` : ""}`;
             if (titleEl) titleEl.textContent = item.name || "";
             if (synEl) synEl.textContent = item.synopsis || item.group || "Disponible en reproducción HD.";
-            if (btnWatch) btnWatch.onclick = () => item.isPortalVod ? playPortalVodItem(item) : openPlayer(index);
-            if (btnInfo) btnInfo.onclick = () => item.isPortalVod ? openDetailModal(item, index) : openPlayer(index);
-            if (btnList) {
-              const inList = state.myList.includes(String(item.id));
-              btnList.innerHTML = `<span class="ui-icon" aria-hidden="true">${inList ? "✓" : "+"}</span><span>${inList ? "En Mi Lista" : "Mi Lista"}</span>`;
-              btnList.onclick = () => {
-                const added = toggleMyList(item.id);
-                btnList.innerHTML = `<span class="ui-icon" aria-hidden="true">${added ? "✓" : "+"}</span><span>${added ? "En Mi Lista" : "Mi Lista"}</span>`;
+            if (btnWatch) {
+              btnWatch.onclick = (e) => {
+                if (e) e.stopPropagation();
+                state.detailItem = item;
+                state.detailGlobalIndex = resolvedIndex;
+                if (item.isPortalVod) playPortalVodItem(item);
+                else openPlayer(resolvedIndex);
               };
             }
-            if (dots) dots.querySelectorAll("button").forEach((dot, dotIndex) => dot.setAttribute("aria-current", String(dotItems[dotIndex] === item)));
+            if (btnInfo) {
+              btnInfo.onclick = (e) => {
+                if (e) e.stopPropagation();
+                state.detailItem = item;
+                state.detailGlobalIndex = resolvedIndex;
+                if (item.isPortalVod || item.isVod) openDetailModal(item, resolvedIndex);
+                else openPlayer(resolvedIndex);
+              };
+            }
+            if (btnList) {
+              const syncListBtn = (inList) => {
+                btnList.innerHTML = `<span class="ui-icon" aria-hidden="true">${inList ? "✓" : "+"}</span><span>${inList ? "En Mi Lista" : "Mi Lista"}</span>`;
+              };
+              syncListBtn(state.myList.includes(String(item.id)));
+              btnList.onclick = (e) => {
+                if (e) e.stopPropagation();
+                const added = toggleMyList(item.id);
+                syncListBtn(Boolean(added));
+              };
+            }
+            if (dots) {
+              dots.querySelectorAll("button").forEach((dot, dotIndex) => {
+                const isActive = dotItems[dotIndex] === item;
+                dot.setAttribute("aria-current", String(isActive));
+                dot.setAttribute("aria-pressed", String(isActive));
+                dot.classList.toggle("active", isActive);
+              });
+            }
           };
-          const dotItems = heroCandidates.slice(0, 5);
+
           if (dots) {
-            dots.innerHTML = dotItems.map((candidate, idx) => `<button type="button" aria-label="Destacado ${idx + 1}: ${escapeHtml(candidate.name || "Título")}" aria-current="${candidate.id === heroItem.id ? "true" : "false"}"></button>`).join("");
-            dots.querySelectorAll("button").forEach((dot, idx) => dot.addEventListener("click", () => {
+            dots.innerHTML = dotItems.map((candidate, idx) => `<button type="button" aria-label="Destacado ${idx + 1}: ${escapeHtml(candidate.name || "Título")}" aria-current="${candidate.id === heroItem.id ? "true" : "false"}" aria-pressed="${candidate.id === heroItem.id ? "true" : "false"}" class="${candidate.id === heroItem.id ? "active" : ""}"></button>`).join("");
+            dots.querySelectorAll("button").forEach((dot, idx) => dot.addEventListener("click", (e) => {
+              if (e) e.stopPropagation();
               const item = dotItems[idx];
               if (item) setHeroItem(item, state.filteredChannels.indexOf(item));
             }));
           }
+
+          setHeroItem(heroItem, state.filteredChannels.indexOf(heroItem));
           heroEl.classList.remove("hidden");
         } else {
           heroEl.classList.add("hidden");
@@ -1406,6 +1437,17 @@
   function goToGlobalGridIndex(globalIndex) {
     if (state.filteredChannels.length === 0) return;
     const clampedGlobal = Math.max(0, Math.min(globalIndex, state.filteredChannels.length - 1));
+
+    // En vista de carruseles (Netflix rows) no paginar ni ocultar el hero:
+    // localizar la tarjeta ya renderizada por su data-global-index.
+    const netflixRowsVisible = dom.netflixRows && !dom.netflixRows.classList.contains("hidden");
+    if (netflixRowsVisible) {
+      const gridItems = getZoneElements("grid");
+      const matchIdx = gridItems.findIndex((el) => parseInt(el.dataset.globalIndex, 10) === clampedGlobal);
+      setFocus("grid", matchIdx >= 0 ? matchIdx : 0);
+      return;
+    }
+
     const targetPage = Math.floor(clampedGlobal / PAGE_SIZE);
     const localIndex = clampedGlobal % PAGE_SIZE;
 
