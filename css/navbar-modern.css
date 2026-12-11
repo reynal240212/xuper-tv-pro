@@ -1121,3 +1121,80 @@
     max-height: 460px !important;
   }
 }
+
+/* ==========================================================================
+   Frontend & Player Cinematic Polish (v9)
+   ========================================================================== */
+
+/* Hero cinematic readability scrim */
+#home-hero::after {
+  background: linear-gradient(
+    90deg,
+    rgba(6, 9, 16, 0.92) 0%,
+    rgba(6, 9, 16, 0.58) 46%,
+    rgba(6, 9, 16, 0.12) 100%
+  ),
+  linear-gradient(
+    180deg,
+    rgba(6, 9, 16, 0.32) 0%,
+    transparent 35%,
+    rgba(6, 9, 16, 0.96) 100%
+  ) !important;
+}
+
+/* Smooth hover lift & ambient border glow on catalog cards */
+.poster-card,
+.movie-card,
+.media-card,
+.netflix-card {
+  border-radius: 14px !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.22s ease,
+              border-color 0.22s ease !important;
+}
+
+.poster-card:hover,
+.movie-card:hover,
+.media-card:hover,
+.netflix-card:hover {
+  transform: translateY(-5px) scale(1.025) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.42) !important;
+}
+
+/* Native Player OSD polish */
+.player-overlay .osd-bottom {
+  background: linear-gradient(180deg, transparent 0%, rgba(5, 8, 15, 0.72) 38%, rgba(5, 8, 15, 0.95) 100%) !important;
+}
+
+.player-overlay .osd-btn,
+.player-overlay .osd-back-button {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(12px);
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease !important;
+}
+
+.player-overlay .osd-btn:hover,
+.player-overlay .osd-btn:focus-visible,
+.player-overlay .osd-back-button:hover,
+.player-overlay .osd-back-button:focus-visible {
+  background: rgba(56, 189, 248, 0.24) !important;
+  border-color: rgba(56, 189, 248, 0.6) !important;
+  transform: scale(1.06);
+}
+
+/* Embed Bar glass & active server glow */
+.vod-embed-bar {
+  background: rgba(9, 12, 20, 0.92) !important;
+  backdrop-filter: blur(18px) saturate(1.25) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+.vod-embed-bar .vod-embed-server-btn.is-active,
+.vod-embed-bar .vod-embed-server-btn[aria-selected="true"] {
+  background: linear-gradient(90deg, #2563eb, #0ea5e9) !important;
+  color: #ffffff !important;
+  border-color: rgba(56, 189, 248, 0.65) !important;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35) !important;
+}
