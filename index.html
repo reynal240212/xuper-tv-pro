@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0F17" />
   <title>XUPER TV PRO - Hisense VIDAA (Smart TV Edition)</title>
   <link rel="icon" type="image/jpeg" href="ui/images/xuper-tv-pro-logo.jpg" />
@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/catalog-live.css?v=hero-light-1" />
   <link rel="stylesheet" href="css/modals-player.css?v=hero-light-1" />
   <link rel="stylesheet" href="css/netflix-oled.css?v=embed-bar-2" />
-  <link rel="stylesheet" href="css/navbar-modern.css?v=frontend-player-polish-9" />
+  <link rel="stylesheet" href="css/navbar-modern.css?v=mobile-redesign-1" />
   <link rel="stylesheet" href="css/provider-links.css?v=official-watch-1" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -159,6 +159,11 @@
         >
           <svg class="ui-icon" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
           <span>Listas</span>
+        </button>
+
+        <button type="button" id="btn-app-update" class="pill-btn app-update-btn focusable hidden" data-zone="header" data-index="4" aria-live="polite" title="Actualizar Xuper TV Pro">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="app-update-label">Actualizar</span>
         </button>
 
         <div class="topbar-clock">
@@ -587,5 +592,6 @@
   <script src="js/player.js?v=embed-nosandbox-4"></script>
   <script src="js/events.js?v=search-parallel-1"></script>
   <script src="js/profiles-sync.js?v=ux-pack-3"></script>
+  <script src="js/app-updater.js?v=android-updater-1"></script>
 </body>
 </html>
