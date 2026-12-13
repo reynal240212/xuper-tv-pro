@@ -253,6 +253,7 @@
     dom.detailModal.classList.remove("hidden");
     dom.detailModal.setAttribute("aria-hidden", "false");
     setFocus("detail", 0);
+    loadDetailWatchProviders(item);
 
     // Si es una serie o anime, consultar sus temporadas y episodios al servicio local
     if (item.isAnimeFlv && item.slug) {
@@ -327,6 +328,71 @@
       } catch (e) {
         dom.detailEpisodesGrid.innerHTML = `<span style="color:#9ca3af;">Inicia el servidor local para listar todos los episodios.</span>`;
       }
+    }
+  }
+
+  async function loadDetailWatchProviders(item) {
+    const section = document.getElementById("detail-watch-section");
+    const providerList = document.getElementById("detail-watch-providers");
+    const link = document.getElementById("detail-watch-link");
+    if (!section || !providerList || !link) return;
+
+    section.classList.remove("hidden");
+    providerList.textContent = "Consultando disponibilidad…";
+    link.hidden = true;
+    link.removeAttribute("href");
+
+    try {
+      const result = await callLocalXuperService("watchProviders", {
+        title: item.name || item.title,
+        year: item.year || "",
+        tmdbId: item.tmdbId || "",
+        mediaType: item.isSeries ? "tv" : "movie",
+        region: "CO"
+      }, { timeoutMs: 6500 });
+      if (state.detailItem !== item || !providerList.isConnected) return;
+
+      const providers = result && result.returnValue && Array.isArray(result.providers)
+        ? result.providers : [];
+      providerList.replaceChildren();
+      if (!providers.length) {
+        providerList.textContent = "No encontramos opciones oficiales para este título en Colombia.";
+        return;
+      }
+
+      providers.forEach((provider) => {
+        const chip = document.createElement("span");
+        chip.className = "detail-watch-provider";
+        if (provider.logo) {
+          const image = document.createElement("img");
+          image.src = provider.logo;
+          image.alt = "";
+          image.loading = "lazy";
+          image.onerror = function () { this.remove(); };
+          chip.appendChild(image);
+        }
+        const name = document.createElement("span");
+        name.textContent = provider.name || "Servicio de streaming";
+        chip.appendChild(name);
+        if (provider.offer) {
+          const offer = document.createElement("small");
+          offer.textContent = provider.offer;
+          chip.appendChild(offer);
+        }
+        providerList.appendChild(chip);
+      });
+
+      const pageUrl = String(result.pageUrl || "");
+      try {
+        const parsed = new URL(pageUrl);
+        if (parsed.protocol === "https:" && parsed.hostname === "www.themoviedb.org") {
+          link.href = parsed.href;
+          link.hidden = false;
+        }
+      } catch (e) {}
+    } catch (e) {
+      if (state.detailItem !== item || !providerList.isConnected) return;
+      providerList.textContent = "No se pudo consultar la disponibilidad ahora. Inténtalo más tarde.";
     }
   }
 

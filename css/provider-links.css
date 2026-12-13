@@ -1,0 +1,100 @@
+.detail-watch-section {
+  margin: 10px 0 24px;
+  padding: 18px 22px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(21, 27, 43, 0.9), rgba(13, 17, 28, 0.88));
+}
+
+.detail-watch-section.hidden { display: none !important; }
+
+.detail-watch-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.detail-watch-heading h3 {
+  margin: 0;
+  color: #f4f7ff;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.detail-watch-heading > span,
+.detail-watch-attribution {
+  color: #9aa6bd;
+  font-size: 12px;
+}
+
+.detail-watch-providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.detail-watch-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 11px 5px 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #e8edf7;
+  font-size: 13px;
+}
+
+.detail-watch-provider img {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.detail-watch-provider small { color: #aab6ca; }
+
+.detail-watch-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  margin: 0 0 9px;
+  padding: 0 16px;
+  border: 1px solid rgba(84, 151, 255, 0.65);
+  border-radius: 11px;
+  background: linear-gradient(110deg, #2563eb, #168bd2);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.detail-watch-link:hover,
+.detail-watch-link:focus-visible {
+  outline: 2px solid #74d8ff;
+  outline-offset: 2px;
+  filter: brightness(1.1);
+}
+
+.detail-watch-attribution { display: block; }
+
+@media (max-width: 680px) {
+  .detail-watch-section { margin: 8px 0 18px; padding: 15px; }
+  .detail-watch-heading { display: block; }
+  .detail-watch-heading > span { display: block; margin-top: 4px; }
+  .detail-watch-provider { font-size: 12px; }
+  .detail-watch-link { width: 100%; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .detail-watch-section { padding: 11px 14px; }
+  .detail-watch-providers { gap: 5px; margin-bottom: 8px; }
+  .detail-watch-provider { min-height: 32px; }
+  .detail-watch-provider img { width: 23px; height: 23px; }
+}

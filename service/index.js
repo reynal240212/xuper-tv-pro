@@ -593,6 +593,14 @@ function startHttpApi() {
     }
     fail(e, new Error("MovieZone/TMDB no disponible"));
   }),
+  service.register("watchProviders", function (e) {
+    if (!tmdb || !tmdb.isConfigured || !tmdb.isConfigured() || !tmdb.watchProviders) {
+      return fail(e, new Error("TMDB no está configurado para consultar disponibilidad"));
+    }
+    tmdb.watchProviders(e.payload || {})
+      .then(function (result) { respond(e, null, result); })
+      .catch(function (err) { fail(e, err); });
+  }),
   service.register("detail", function (e) {
     var r = e.payload && e.payload.contentId;
     if (moviezone && moviezone.isMovieZoneId && moviezone.isMovieZoneId(r) && moviezone.detail) {

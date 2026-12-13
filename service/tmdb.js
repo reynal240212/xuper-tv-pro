@@ -134,8 +134,69 @@ async function search(query, pageNum = 1) {
   return { items, pageNum, total: items.length };
 }
 
+function normalizeTitle(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+async function watchProviders(input = {}) {
+  const title = String(input.title || "").trim();
+  const mediaType = input.mediaType === "tv" ? "tv" : "movie";
+  const region = /^[A-Z]{2}$/.test(String(input.region || "")) ? input.region : "CO";
+  if (!title) throw new Error("Falta el título para consultar disponibilidad");
+
+  let tmdbId = Number(input.tmdbId) || 0;
+  if (!tmdbId) {
+    const found = await tmdbFetch("/search/multi", { query: title, page: "1" });
+    const queryTitle = normalizeTitle(title);
+    const queryYear = String(input.year || "").slice(0, 4);
+    const matches = (Array.isArray(found.results) ? found.results : []).filter((item) => {
+      if (item.media_type !== mediaType) return false;
+      const localTitle = normalizeTitle(item.title || item.name || item.original_title || item.original_name);
+      const date = String(item.release_date || item.first_air_date || "");
+      return localTitle === queryTitle && (!queryYear || !date || date.slice(0, 4) === queryYear);
+    });
+    if (!matches.length) return { available: false, region, providers: [] };
+    tmdbId = Number(matches[0].id) || 0;
+  }
+  if (!tmdbId) return { available: false, region, providers: [] };
+
+  const data = await tmdbFetch(`/${mediaType}/${tmdbId}/watch/providers`);
+  const country = data && data.results && data.results[region];
+  if (!country) return { available: false, region, providers: [], pageUrl: "" };
+
+  const offerLabels = {
+    flatrate: "Suscripción",
+    free: "Gratis",
+    ads: "Gratis con anuncios",
+    rent: "Alquiler",
+    buy: "Compra"
+  };
+  const providers = [];
+  Object.keys(offerLabels).forEach((offerType) => {
+    (Array.isArray(country[offerType]) ? country[offerType] : []).forEach((provider) => {
+      if (!provider || !provider.provider_name) return;
+      providers.push({
+        id: provider.provider_id,
+        name: provider.provider_name,
+        offer: offerLabels[offerType],
+        logo: provider.logo_path ? `https://image.tmdb.org/t/p/w92${provider.logo_path}` : ""
+      });
+    });
+  });
+  const pageUrl = typeof country.link === "string" && /^https:\/\/www\.themoviedb\.org\//.test(country.link)
+    ? country.link
+    : `https://www.themoviedb.org/${mediaType}/${tmdbId}/watch?locale=${region}`;
+  return { available: providers.length > 0, region, providers, pageUrl };
+}
+
 module.exports = {
   isConfigured: () => getCredentials().enabled,
   getHome,
-  search
+  search,
+  watchProviders
 };

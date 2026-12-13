@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/modals-player.css?v=hero-light-1" />
   <link rel="stylesheet" href="css/netflix-oled.css?v=embed-bar-2" />
   <link rel="stylesheet" href="css/navbar-modern.css?v=frontend-player-polish-9" />
+  <link rel="stylesheet" href="css/provider-links.css?v=official-watch-1" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -351,6 +352,19 @@
           <p id="detail-genres" class="detail-genres-text">Acción • Aventura</p>
         </div>
       </div>
+
+      <section id="detail-watch-section" class="detail-watch-section hidden" aria-live="polite">
+        <div class="detail-watch-heading">
+          <h3>Dónde ver</h3>
+          <span>Opciones oficiales en Colombia</span>
+        </div>
+        <div id="detail-watch-providers" class="detail-watch-providers"></div>
+        <a id="detail-watch-link" class="detail-watch-link focusable" data-zone="detail" data-index="3" target="_blank" rel="noopener noreferrer" hidden>
+          Consultar disponibilidad
+          <span aria-hidden="true">↗</span>
+        </a>
+        <small class="detail-watch-attribution">Disponibilidad informativa de TMDB; puede cambiar según el país y la fecha.</small>
+      </section>
 
       <!-- Selector de Temporadas y Capítulos -->
       <div id="detail-episodes-section" class="detail-episodes-section hidden">
