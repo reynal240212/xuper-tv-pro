@@ -1,7 +1,11 @@
 (function () {
   'use strict';
 
-  var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.XuperUpdater;
+  var capacitor = window.Capacitor;
+  var plugin = capacitor && capacitor.Plugins && capacitor.Plugins.XuperUpdater;
+  if (!plugin && capacitor && typeof capacitor.registerPlugin === 'function') {
+    plugin = capacitor.registerPlugin('XuperUpdater');
+  }
   var button = document.getElementById('btn-app-update');
   var label = document.getElementById('app-update-label');
   if (!plugin || !button || !label) return;
