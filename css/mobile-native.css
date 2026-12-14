@@ -666,7 +666,18 @@
     display: none !important;
   }
 
+  .xuper-topbar .xuper-sidebar > .side-item[data-section="featured"],
+  .xuper-topbar .xuper-sidebar > .side-item[data-section="tv"],
+  .xuper-topbar .xuper-sidebar > .mobile-live-dock-item {
+    display: flex !important;
+  }
+
+  .xuper-topbar .xuper-sidebar > .side-item[data-section="tv"] {
+    display: none !important;
+  }
+
   .xuper-topbar .xuper-sidebar > .side-item,
+  .xuper-topbar .xuper-sidebar > .mobile-live-dock-item,
   .xuper-topbar .xuper-sidebar > .mobile-more-button,
   .xuper-topbar .xuper-sidebar > .mobile-dock-item {
     display: flex !important;
@@ -740,6 +751,28 @@
 
   .xuper-topbar .xuper-sidebar .mobile-dock-item.active-section .side-icon {
     color: var(--mobile-app-cyan) !important;
+  }
+
+  .mobile-more-footer {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 7px;
+    padding: 12px 4px 2px;
+    border-top: 1px solid rgba(255, 255, 255, .09);
+  }
+
+  .mobile-more-footer-brand {
+    color: #f1f5fc;
+    font-size: .72rem;
+    font-weight: 850;
+    letter-spacing: .08em;
+  }
+
+  .mobile-more-footer-note {
+    color: rgba(225, 232, 246, .56);
+    font-size: .68rem;
   }
 
   .xuper-topbar .mobile-search-back {
@@ -1522,6 +1555,31 @@
 
   .mobile-search-open .xuper-topbar .mobile-section-heading {
     display: none !important;
+  }
+
+  .xuper-topbar .topbar-right .profile-switcher-btn {
+    display: inline-flex !important;
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    border: 1px solid var(--mobile-app-line) !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, .055) !important;
+  }
+
+  .xuper-topbar .topbar-right .profile-switcher-btn .profile-btn-name {
+    display: none !important;
+  }
+
+  .xuper-topbar .topbar-right .profile-switcher-btn .profile-btn-dot {
+    width: 18px !important;
+    height: 18px !important;
+    margin: 0 !important;
   }
 
   /* Netflix-like mobile spotlight: tall artwork, stacked actions, dots below. */

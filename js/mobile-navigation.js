@@ -6,6 +6,7 @@
   if (!nav || !moreButton) return;
 
   var searchInput = document.getElementById('search-input');
+  var liveSource = nav.querySelector('[data-section="tv"]');
   var searchLanding = document.getElementById('mobile-search-landing');
   var homeCategories = document.getElementById('mobile-home-categories');
   var sectionHeading = document.getElementById('mobile-section-heading');
@@ -33,6 +34,19 @@
     if (favoriteAction) favoriteAction.click();
   });
 
+  var liveButton = document.createElement('button');
+  liveButton.type = 'button';
+  liveButton.className = 'mobile-dock-item mobile-live-dock-item focusable';
+  liveButton.dataset.zone = 'sidebar';
+  liveButton.dataset.index = '1';
+  liveButton.setAttribute('aria-label', 'TV en vivo');
+  liveButton.innerHTML = '<span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg></span><span class="side-label">TV en Vivo</span>';
+  liveButton.addEventListener('click', function () {
+    if (document.body.classList.contains('mobile-search-open')) closeMobileSearch(true);
+    if (liveSource) liveSource.click();
+  });
+
+  nav.insertBefore(liveButton, moreButton);
   nav.insertBefore(searchButton, moreButton);
   nav.insertBefore(favoritesButton, moreButton);
 
@@ -205,6 +219,7 @@
   });
 
   [
+    { label: 'Perfiles', selector: '#btn-profile-switcher' },
     { label: 'Listas M3U', selector: '.topbar-right [data-action="open-m3u-modal"]' }
   ].forEach(function (item) {
     var source = document.querySelector(item.selector);
@@ -221,6 +236,12 @@
     });
     grid.appendChild(button);
   });
+
+  var moreFooter = document.createElement('div');
+  moreFooter.className = 'mobile-more-footer';
+  moreFooter.innerHTML = '<span class="mobile-more-footer-brand">XUPER TV PRO</span>' +
+    '<span class="mobile-more-footer-note">Tu entretenimiento, en un solo lugar</span>';
+  grid.parentNode.appendChild(moreFooter);
 
   function syncMoreState() {
     var active = moreSections.some(function (item) {
