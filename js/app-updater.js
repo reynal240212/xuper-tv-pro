@@ -21,8 +21,38 @@
 
   function showMessage(message, isError) {
     toast.textContent = message;
+    toast.classList.remove('is-actionable');
     toast.classList.toggle('is-error', !!isError);
     toast.classList.remove('hidden');
+  }
+
+  function showInstallPrompt() {
+    toast.replaceChildren();
+    var text = document.createElement('span');
+    text.textContent = 'La actualización está lista.';
+    var installButton = document.createElement('button');
+    installButton.type = 'button';
+    installButton.className = 'app-update-toast-action';
+    installButton.textContent = 'Instalar ahora';
+    installButton.addEventListener('click', async function () {
+      installButton.disabled = true;
+      try {
+        var result = await plugin.installDownloadedUpdate();
+        if (result && result.permissionRequired) {
+          showMessage('Permite instalar apps desde Xuper TV Pro en los ajustes de Android y vuelve aquí.', true);
+        } else {
+          showMessage('Abriendo el instalador de Android…');
+        }
+      } catch (error) {
+        showMessage((error && error.message) || 'No se pudo abrir el instalador de Android.', true);
+      } finally {
+        installButton.disabled = false;
+      }
+    });
+    toast.appendChild(text);
+    toast.appendChild(installButton);
+    toast.classList.add('is-actionable');
+    toast.classList.remove('is-error', 'hidden');
   }
 
   function setButton(text, title) {
@@ -71,7 +101,7 @@
         window.clearInterval(pollTimer);
         setPhase('downloaded');
         setButton('Instalar', 'Instalar actualización descargada');
-        showMessage('La actualización está lista. Toca “Instalar” para abrir el instalador de Android.');
+        showInstallPrompt();
       } else if (status.state === 'downloading' || status.state === 'pending') {
         setPhase('downloading');
         setButton('Descarga', 'Descargando actualización: ' + (status.percent || 0) + '%');
