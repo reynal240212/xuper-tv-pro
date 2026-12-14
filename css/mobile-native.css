@@ -1,4 +1,9 @@
 /* Phone-first presentation for the Capacitor app. Desktop and TV layouts remain untouched. */
+.mobile-dock-item,
+.mobile-search-back {
+  display: none !important;
+}
+
 @media (max-width: 640px), (max-width: 900px) and (orientation: landscape) {
   :root {
     --mobile-app-header: 56px;
@@ -341,16 +346,25 @@
 
   .home-hero-actions {
     display: flex !important;
-    flex-wrap: wrap !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    max-width: 360px !important;
+    flex-wrap: nowrap !important;
     gap: 8px !important;
     margin-top: 4px !important;
   }
 
   .home-hero-actions button,
   .home-hero-actions .btn {
+    width: 100% !important;
     min-height: 40px !important;
     border-radius: 13px !important;
     font-size: .83rem !important;
+  }
+
+  #home-hero {
+    background-size: cover !important;
+    background-position: center top !important;
   }
 
   .hero-carousel-controls {
@@ -440,8 +454,14 @@
     display: none !important;
   }
 
+  .xuper-topbar .xuper-sidebar > .side-item[data-section="movies"],
+  .xuper-topbar .xuper-sidebar > .side-item[data-section="series"] {
+    display: none !important;
+  }
+
   .xuper-topbar .xuper-sidebar > .side-item,
-  .xuper-topbar .xuper-sidebar > .mobile-more-button {
+  .xuper-topbar .xuper-sidebar > .mobile-more-button,
+  .xuper-topbar .xuper-sidebar > .mobile-dock-item {
     display: flex !important;
     flex: 0 1 auto !important;
     flex-direction: column !important;
@@ -482,14 +502,247 @@
     max-width: 100% !important;
     overflow: hidden !important;
     color: inherit !important;
-    font-size: .61rem !important;
+    font-size: .66rem !important;
     font-weight: 650 !important;
     line-height: 1.1 !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
   }
 
+  .mobile-keyboard-open .xuper-topbar .xuper-sidebar {
+    display: none !important;
+  }
+
+  .mobile-keyboard-open .xuper-content {
+    padding-bottom: 10px !important;
+  }
+
   .xuper-topbar .xuper-sidebar .side-count {
+    display: none !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .mobile-dock-item.active-section {
+    border-color: rgba(100, 220, 255, .2) !important;
+    color: #fff !important;
+    background: linear-gradient(145deg, rgba(71, 120, 255, .2), rgba(100, 220, 255, .09)) !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .mobile-dock-item .side-icon {
+    color: inherit !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .mobile-dock-item.active-section .side-icon {
+    color: var(--mobile-app-cyan) !important;
+  }
+
+  .xuper-topbar .mobile-search-back {
+    display: none !important;
+  }
+
+  .mobile-search-landing {
+    display: none !important;
+  }
+
+  .mobile-search-open .mobile-search-landing:not(.hidden) {
+    display: block !important;
+    margin: 18px var(--mobile-app-gutter) 20px !important;
+    padding: 0 !important;
+  }
+
+  .mobile-search-landing h2 {
+    margin: 0 0 5px !important;
+    color: #f5f7fb !important;
+    font-size: 1.18rem !important;
+    line-height: 1.25 !important;
+    letter-spacing: -.025em !important;
+  }
+
+  .mobile-search-landing p {
+    margin: 0 0 15px !important;
+    color: rgba(225, 232, 246, .65) !important;
+    font-size: .82rem !important;
+    line-height: 1.45 !important;
+  }
+
+  .mobile-search-shortcuts {
+    display: flex !important;
+    gap: 8px !important;
+    margin: 0 -2px 23px !important;
+    padding: 2px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .mobile-search-shortcuts::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .mobile-search-shortcuts button {
+    flex: 0 0 auto !important;
+    min-height: 38px !important;
+    padding: 0 15px !important;
+    border: 1px solid rgba(255, 255, 255, .11) !important;
+    border-radius: 999px !important;
+    color: #f2f5fb !important;
+    background: #171c26 !important;
+    font-size: .82rem !important;
+    font-weight: 650 !important;
+  }
+
+  .mobile-search-landing h3 {
+    margin: 0 0 12px !important;
+    color: #f5f7fb !important;
+    font-size: 1rem !important;
+  }
+
+  .mobile-search-open .section-meta-bar,
+  .mobile-search-open #filter-bar,
+  .mobile-search-open #home-hero {
+    display: none !important;
+  }
+
+  .mobile-search-open:not(.mobile-search-has-query) #empty-state {
+    display: none !important;
+  }
+
+  .mobile-search-open .netflix-row {
+    margin-bottom: 20px !important;
+  }
+
+  .mobile-search-has-query .netflix-row-track {
+    flex-direction: column !important;
+    gap: 10px !important;
+    padding: 0 var(--mobile-app-gutter) 12px !important;
+    overflow: visible !important;
+    scroll-snap-type: none !important;
+  }
+
+  .mobile-search-has-query .netflix-card {
+    position: relative !important;
+    flex: 0 0 96px !important;
+    width: 100% !important;
+    height: 96px !important;
+    min-height: 96px !important;
+    aspect-ratio: auto !important;
+    overflow: hidden !important;
+    border-radius: 12px !important;
+    background: #111722 !important;
+  }
+
+  .mobile-search-has-query .netflix-card .card-backdrop {
+    inset: 0 auto 0 0 !important;
+    width: 39% !important;
+    height: 100% !important;
+  }
+
+  .mobile-search-has-query .netflix-card .card-backdrop-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  .mobile-search-has-query .netflix-card .card-top-badges,
+  .mobile-search-has-query .netflix-card .nf-hover-actions {
+    display: none !important;
+  }
+
+  .mobile-search-has-query .netflix-card .card-bottom-info {
+    position: absolute !important;
+    top: 50% !important;
+    right: 10px !important;
+    bottom: auto !important;
+    left: calc(39% + 12px) !important;
+    width: auto !important;
+    padding: 0 !important;
+    transform: translateY(-50%) !important;
+    text-align: left !important;
+  }
+
+  .mobile-search-has-query .netflix-card .card-title {
+    display: -webkit-box !important;
+    margin: 0 0 4px !important;
+    overflow: hidden !important;
+    font-size: .9rem !important;
+    line-height: 1.25 !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .mobile-search-has-query .netflix-card .card-subtitle {
+    margin: 0 !important;
+    font-size: .7rem !important;
+  }
+
+  .mobile-search-has-query .netflix-card .card-subtitle span:last-child {
+    display: none !important;
+  }
+
+  .mobile-search-open .xuper-topbar .topbar-left.topbar-brand-group {
+    display: none !important;
+  }
+
+  .mobile-search-open .xuper-topbar .mobile-search-back {
+    display: inline-flex !important;
+    flex: 0 0 38px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    padding: 8px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    color: #f4f7ff !important;
+    background: transparent !important;
+  }
+
+  .mobile-search-back svg {
+    width: 22px !important;
+    height: 22px !important;
+    fill: currentColor !important;
+  }
+
+  .mobile-search-open .xuper-topbar .topbar-right {
+    position: relative !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  .mobile-search-open .xuper-topbar .search-box-wrap,
+  .mobile-search-open .xuper-topbar .search-box-wrap:focus-within {
+    position: relative !important;
+    inset: auto !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 40px !important;
+    border: 1px solid rgba(255, 255, 255, .12) !important;
+    border-radius: 13px !important;
+    background: #151a24 !important;
+    box-shadow: none !important;
+  }
+
+  .mobile-search-open .xuper-topbar .topbar-search {
+    height: 38px !important;
+    padding-right: 34px !important;
+    color: #f5f7fb !important;
+    font-size: .88rem !important;
+  }
+
+  .mobile-search-open .xuper-topbar .topbar-search:not(:focus) {
+    color: #f5f7fb !important;
+    caret-color: auto !important;
+  }
+
+  .mobile-search-open .xuper-topbar .search-icon-inside {
+    color: #aeb9cd !important;
+  }
+
+  .mobile-search-open .xuper-topbar .profile-switcher-btn,
+  .mobile-search-open .xuper-topbar .app-update-btn {
     display: none !important;
   }
 

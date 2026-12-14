@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/netflix-oled.css?v=embed-bar-2" />
   <link rel="stylesheet" href="css/navbar-modern.css?v=mobile-portrait-2" />
   <link rel="stylesheet" href="css/provider-links.css?v=official-watch-1" />
-  <link rel="stylesheet" href="css/mobile-native.css?v=mobile-app-2" />
+  <link rel="stylesheet" href="css/mobile-native.css?v=mobile-app-3" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -206,6 +206,18 @@
 
         <!-- FILTROS POR GÉNERO / CATEGORÍA (ZONA: filters) -->
         <div id="filter-bar" class="filter-bar" aria-label="Filtros por categoría"></div>
+
+        <section id="mobile-search-landing" class="mobile-search-landing hidden" aria-label="Buscar en Xuper">
+          <h2>¿Qué quieres ver?</h2>
+          <p>Busca en películas, series, anime y canales.</p>
+          <div class="mobile-search-shortcuts">
+            <button type="button" data-mobile-section="movies">Películas</button>
+            <button type="button" data-mobile-section="series">Series</button>
+            <button type="button" data-mobile-section="anime">Anime</button>
+            <button type="button" data-mobile-section="tv">TV en Vivo</button>
+          </div>
+          <h3>Recomendaciones</h3>
+        </section>
 
         <!-- PANEL DE TV EN VIVO (REPRODUCTOR + LISTA Y PAÍSES) -->
         <div id="live-tv-panel" class="live-tv-panel hidden">
@@ -598,6 +610,6 @@
   <script src="js/events.js?v=search-parallel-1"></script>
   <script src="js/profiles-sync.js?v=ux-pack-3"></script>
   <script src="js/app-updater.js?v=android-updater-4"></script>
-  <script src="js/mobile-navigation.js?v=mobile-navigation-1"></script>
+  <script src="js/mobile-navigation.js?v=mobile-navigation-2"></script>
 </body>
 </html>

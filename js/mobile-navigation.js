@@ -5,7 +5,105 @@
   var moreButton = document.getElementById('mobile-more-button');
   if (!nav || !moreButton) return;
 
+  var searchInput = document.getElementById('search-input');
+  var searchLanding = document.getElementById('mobile-search-landing');
+  var favoriteAction = document.querySelector('.topbar-right [data-action="go-favorites"]');
+  var searchButton = document.createElement('button');
+  searchButton.type = 'button';
+  searchButton.className = 'mobile-dock-item focusable';
+  searchButton.dataset.zone = 'sidebar';
+  searchButton.dataset.index = '2';
+  searchButton.setAttribute('aria-label', 'Buscar');
+  searchButton.setAttribute('aria-current', 'false');
+  searchButton.innerHTML = '<span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 1 0 14 15.5l.27.28v.79l5 5 1.49-1.49-5-5zm-6 0A4.5 4.5 0 1 1 9.5 5a4.5 4.5 0 0 1 0 9z"/></svg></span><span class="side-label">Buscar</span>';
+  searchButton.addEventListener('click', toggleMobileSearch);
+
+  var favoritesButton = document.createElement('button');
+  favoritesButton.type = 'button';
+  favoritesButton.className = 'mobile-dock-item focusable';
+  favoritesButton.dataset.zone = 'sidebar';
+  favoritesButton.dataset.index = '3';
+  favoritesButton.setAttribute('aria-label', 'Mi lista');
+  favoritesButton.innerHTML = '<span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1zm1 2v12.6l5-2.85 5 2.85V5H7z"/></svg></span><span class="side-label">Mi lista</span>';
+  favoritesButton.addEventListener('click', function () {
+    closeMobileSearch(true);
+    if (favoriteAction) favoriteAction.click();
+  });
+
+  nav.insertBefore(searchButton, moreButton);
+  nav.insertBefore(favoritesButton, moreButton);
+
+  var searchBack = document.createElement('button');
+  searchBack.type = 'button';
+  searchBack.className = 'mobile-search-back';
+  searchBack.setAttribute('aria-label', 'Cerrar búsqueda');
+  searchBack.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>';
+  searchBack.addEventListener('click', function () { closeMobileSearch(true); });
+  var brandGroup = document.querySelector('.topbar-left.topbar-brand-group');
+  if (brandGroup && brandGroup.parentNode) brandGroup.parentNode.insertBefore(searchBack, brandGroup.nextSibling);
+
+  function clearSearch() {
+    if (!searchInput) return;
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function toggleMobileSearch() {
+    if (document.body.classList.contains('mobile-search-open')) {
+      closeMobileSearch(true);
+      return;
+    }
+    var homeButton = nav.querySelector('[data-section="featured"]');
+    if (homeButton && !homeButton.classList.contains('active-section')) homeButton.click();
+    document.body.classList.add('mobile-search-open');
+    searchButton.classList.add('active-section');
+    searchButton.setAttribute('aria-current', 'page');
+    var hasQuery = Boolean(searchInput && searchInput.value.trim());
+    document.body.classList.toggle('mobile-search-has-query', hasQuery);
+    if (searchLanding) searchLanding.classList.toggle('hidden', hasQuery);
+    var content = document.getElementById('content-scroll');
+    if (content) content.scrollTop = 0;
+    if (searchInput) window.setTimeout(function () { searchInput.focus({ preventScroll: true }); }, 40);
+  }
+
+  function closeMobileSearch(clearValue) {
+    document.body.classList.remove('mobile-search-open');
+    document.body.classList.remove('mobile-search-has-query');
+    searchButton.classList.remove('active-section');
+    searchButton.setAttribute('aria-current', 'false');
+    if (searchInput) searchInput.blur();
+    if (clearValue) clearSearch();
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('focus', function () {
+      document.body.classList.add('mobile-keyboard-open');
+    });
+    searchInput.addEventListener('blur', function () {
+      window.setTimeout(function () {
+        if (document.activeElement !== searchInput) document.body.classList.remove('mobile-keyboard-open');
+      }, 120);
+    });
+    searchInput.addEventListener('input', function () {
+      var hasQuery = Boolean(searchInput.value.trim());
+      document.body.classList.toggle('mobile-search-has-query', hasQuery);
+      if (searchLanding) searchLanding.classList.toggle('hidden', hasQuery);
+    });
+  }
+
+  if (searchLanding) {
+    searchLanding.querySelectorAll('[data-mobile-section]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var target = nav.querySelector('[data-section="' + button.dataset.mobileSection + '"]');
+        closeMobileSearch(true);
+        if (target) target.click();
+      });
+    });
+  }
+
   var moreSections = [
+    { id: 'movies', label: 'Películas' },
+    { id: 'series', label: 'Series' },
     { id: 'kids', label: 'Infantil' },
     { id: 'anime', label: 'Anime' },
     { id: 'sports', label: 'Deportes' },
@@ -43,7 +141,6 @@
   });
 
   [
-    { label: 'Favoritos', selector: '.topbar-right [data-action="go-favorites"]' },
     { label: 'Listas M3U', selector: '.topbar-right [data-action="open-m3u-modal"]' }
   ].forEach(function (item) {
     var source = document.querySelector(item.selector);
@@ -71,6 +168,7 @@
   }
 
   function openMenu() {
+    if (document.body.classList.contains('mobile-search-open')) closeMobileSearch(true);
     overlay.hidden = false;
     overlay.classList.remove('hidden');
     overlay.classList.add('is-open');
@@ -93,6 +191,7 @@
   });
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && !overlay.hidden) closeMenu(true);
+    if (event.key === 'Escape' && document.body.classList.contains('mobile-search-open')) closeMobileSearch(true);
   });
 
   new MutationObserver(syncMoreState).observe(nav, {
