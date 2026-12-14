@@ -2016,4 +2016,24 @@
   .xuper-content::-webkit-scrollbar {
     display: none !important;
   }
+
+  .xuper-topbar .app-update-btn {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 76px !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    gap: 6px !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+  }
+
+  .xuper-topbar .app-update-btn > span {
+    display: inline !important;
+    overflow: visible !important;
+    font-size: .68rem !important;
+    font-weight: 750 !important;
+    line-height: 1 !important;
+  }
 }

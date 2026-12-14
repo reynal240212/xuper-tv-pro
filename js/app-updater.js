@@ -45,7 +45,10 @@
     try {
       var result = await plugin.checkForUpdate();
       if (!result || !result.updateAvailable) {
-        button.classList.add('hidden');
+        release = null;
+        setPhase('current');
+        setButton('Al día', 'Tienes instalada la versión más reciente');
+        revealButton();
         return;
       }
       release = result;
@@ -53,7 +56,9 @@
       setButton('Actualizar', 'Descargar actualización ' + result.latestVersion);
       revealButton();
     } catch (error) {
-      // An offline device can keep using the installed version; check again next launch.
+      setPhase('error');
+      setButton('Reintentar', 'Volver a comprobar actualizaciones');
+      revealButton();
       console.info('[XuperUpdater] No se pudo comprobar la versión:', error && error.message);
     }
   }
@@ -101,7 +106,11 @@
       if (!release) {
         showMessage('Buscando una versión disponible…');
         await checkForUpdate();
-        if (!release) return;
+        if (!release) {
+          if (phase === 'current') showMessage('Ya tienes instalada la versión más reciente.');
+          else showMessage('No se pudo comprobar la actualización. Revisa tu conexión y vuelve a intentarlo.', true);
+          return;
+        }
       }
 
       var started = await plugin.downloadUpdate({ url: release.downloadUrl });
@@ -129,5 +138,7 @@
   });
   window.addEventListener('focus', refreshDownloadStatus);
 
+  setButton('Revisar', 'Comprobar si hay una actualización');
+  revealButton();
   checkForUpdate().then(refreshDownloadStatus);
 })();
