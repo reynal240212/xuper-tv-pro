@@ -1,0 +1,637 @@
+/* Phone-first presentation for the Capacitor app. Desktop and TV layouts remain untouched. */
+@media (max-width: 640px), (max-width: 900px) and (orientation: landscape) {
+  :root {
+    --mobile-app-header: 56px;
+    --mobile-app-dock: calc(62px + env(safe-area-inset-bottom, 0px));
+    --mobile-app-gutter: 16px;
+    --mobile-app-bg: #080b11;
+    --mobile-app-panel: #111722;
+    --mobile-app-line: rgba(255, 255, 255, .09);
+    --mobile-app-cyan: #64dcff;
+    --mobile-app-blue: #4778ff;
+  }
+
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--mobile-app-bg);
+  }
+
+  body {
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .xuper-shell {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: var(--mobile-app-bg) !important;
+  }
+
+  .xuper-topbar {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 100 !important;
+    display: flex !important;
+    flex: 0 0 var(--mobile-app-header) !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: var(--mobile-app-header) !important;
+    height: var(--mobile-app-header) !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--mobile-app-line) !important;
+    border-radius: 0 !important;
+    background: rgba(8, 11, 17, .94) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .18) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+    backdrop-filter: blur(18px) saturate(140%) !important;
+  }
+
+  .xuper-topbar::before {
+    display: none !important;
+  }
+
+  .topbar-left.topbar-brand-group {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+  }
+
+  .brand-home-btn {
+    min-width: 0 !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .brand-logo-img {
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+    border: 1px solid rgba(100, 220, 255, .35) !important;
+    border-radius: 11px !important;
+    object-fit: cover !important;
+  }
+
+  .brand-text-stack {
+    min-width: 0 !important;
+  }
+
+  .brand-main {
+    font-size: .9rem !important;
+    font-weight: 850 !important;
+    letter-spacing: -.035em !important;
+    white-space: nowrap !important;
+  }
+
+  .brand-accent {
+    color: var(--mobile-app-cyan) !important;
+    font-size: .62rem !important;
+  }
+
+  .status-label,
+  .topbar-clock {
+    display: none !important;
+  }
+
+  .topbar-right {
+    position: relative !important;
+    display: flex !important;
+    flex: 1 1 auto !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    min-width: 0 !important;
+    gap: 7px !important;
+    margin-left: auto !important;
+  }
+
+  .search-box-wrap {
+    position: relative !important;
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    height: 38px !important;
+    overflow: visible !important;
+    border: 1px solid var(--mobile-app-line) !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, .055) !important;
+    transition: width .18s ease, max-width .18s ease, border-radius .18s ease !important;
+  }
+
+  .search-box-wrap:focus-within {
+    position: absolute !important;
+    z-index: 5 !important;
+    inset: 0 0 0 auto !important;
+    flex-basis: min(280px, calc(100vw - 155px)) !important;
+    width: min(280px, calc(100vw - 155px)) !important;
+    min-width: min(210px, calc(100vw - 155px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    border-radius: 14px !important;
+    background: #151c28 !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .5) !important;
+  }
+
+  .topbar-search {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 36px !important;
+    padding: 0 10px 0 34px !important;
+    border: 0 !important;
+    border-radius: inherit !important;
+    color: #f4f7ff !important;
+    background: transparent !important;
+    font-size: .83rem !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .topbar-search:not(:focus) {
+    color: transparent !important;
+    caret-color: transparent !important;
+  }
+
+  .topbar-search::placeholder {
+    color: transparent !important;
+  }
+
+  .search-box-wrap:focus-within .topbar-search::placeholder {
+    color: #9ca8bc !important;
+  }
+
+  .search-icon-inside {
+    left: 11px !important;
+    width: 16px !important;
+    height: 16px !important;
+    color: #e8efff !important;
+  }
+
+  .xuper-topbar .pill-btn:not(.profile-switcher-btn),
+  .xuper-topbar .icon-circle-btn {
+    display: none !important;
+  }
+
+  .xuper-topbar .profile-switcher-btn {
+    display: inline-flex !important;
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    padding: 2px !important;
+    border: 1px solid rgba(100, 220, 255, .38) !important;
+    border-radius: 50% !important;
+    background: #111722 !important;
+  }
+
+  .xuper-topbar .profile-btn-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+  }
+
+  .xuper-topbar .profile-btn-name {
+    display: none !important;
+  }
+
+  .xuper-topbar .app-update-btn {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    min-width: 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+
+  .xuper-topbar .app-update-btn > span {
+    display: none !important;
+  }
+
+  .xuper-body {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .xuper-content {
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 0 calc(var(--mobile-app-dock) + 18px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    scrollbar-width: none !important;
+  }
+
+  .xuper-content::-webkit-scrollbar,
+  .netflix-row-track::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .xuper-content > :not(#home-hero):not(.home-hero):not(.netflix-row):not(.section-meta-bar) {
+    margin-right: var(--mobile-app-gutter) !important;
+    margin-left: var(--mobile-app-gutter) !important;
+  }
+
+  .section-meta-bar {
+    min-height: 0 !important;
+    margin: 10px var(--mobile-app-gutter) 8px !important;
+    padding: 0 !important;
+  }
+
+  .section-meta-bar #current-section-title {
+    font-size: 1.05rem !important;
+    line-height: 1.25 !important;
+  }
+
+  #home-hero,
+  .home-hero {
+    position: relative !important;
+    width: calc(100% - 20px) !important;
+    height: min(58svh, 500px) !important;
+    min-height: 320px !important;
+    max-height: 500px !important;
+    margin: 8px 10px 24px !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(255, 255, 255, .09) !important;
+    border-radius: 20px !important;
+    background-color: #101723 !important;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, .28) !important;
+  }
+
+  #home-hero::after,
+  .home-hero::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 1 !important;
+    pointer-events: none !important;
+    background: linear-gradient(0deg, rgba(5, 8, 13, .96) 0%, rgba(5, 8, 13, .68) 31%, rgba(5, 8, 13, .06) 75%) !important;
+  }
+
+  .home-hero-content {
+    z-index: 2 !important;
+    right: 18px !important;
+    bottom: 32px !important;
+    left: 18px !important;
+    width: auto !important;
+    max-width: none !important;
+    gap: 8px !important;
+  }
+
+  .home-hero-title {
+    display: -webkit-box !important;
+    overflow: hidden !important;
+    font-size: clamp(1.45rem, 6.2vw, 2rem) !important;
+    line-height: 1.08 !important;
+    letter-spacing: -.04em !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .home-hero-synopsis {
+    display: -webkit-box !important;
+    max-width: 38rem !important;
+    overflow: hidden !important;
+    color: rgba(238, 243, 252, .82) !important;
+    font-size: .83rem !important;
+    line-height: 1.38 !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .home-hero-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    margin-top: 4px !important;
+  }
+
+  .home-hero-actions button,
+  .home-hero-actions .btn {
+    min-height: 40px !important;
+    border-radius: 13px !important;
+    font-size: .83rem !important;
+  }
+
+  .hero-carousel-controls {
+    right: 14px !important;
+    bottom: 13px !important;
+    z-index: 3 !important;
+  }
+
+  .netflix-row {
+    width: 100% !important;
+    margin: 0 0 23px !important;
+  }
+
+  .netflix-row-head {
+    margin: 0 var(--mobile-app-gutter) 10px !important;
+    padding: 0 !important;
+  }
+
+  .netflix-row-title {
+    font-size: 1.05rem !important;
+    line-height: 1.25 !important;
+    letter-spacing: -.025em !important;
+  }
+
+  .netflix-row-track {
+    display: flex !important;
+    gap: 11px !important;
+    padding: 3px var(--mobile-app-gutter) 12px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain !important;
+    scroll-padding-inline: var(--mobile-app-gutter) !important;
+    scroll-snap-type: x proximity !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    scrollbar-width: none !important;
+  }
+
+  .netflix-card {
+    flex: 0 0 clamp(118px, 36vw, 148px) !important;
+    width: clamp(118px, 36vw, 148px) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 2 / 3 !important;
+    border: 1px solid rgba(255, 255, 255, .1) !important;
+    border-radius: 13px !important;
+    scroll-snap-align: start !important;
+    transform: none !important;
+  }
+
+  .netflix-card:active,
+  .netflix-card:focus-visible {
+    border-color: rgba(100, 220, 255, .68) !important;
+    box-shadow: 0 0 0 2px rgba(100, 220, 255, .16) !important;
+  }
+
+  .xuper-topbar .xuper-sidebar {
+    position: fixed !important;
+    inset: auto 0 0 !important;
+    z-index: 120 !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    justify-content: stretch !important;
+    gap: 3px !important;
+    width: 100% !important;
+    height: var(--mobile-app-dock) !important;
+    min-height: var(--mobile-app-dock) !important;
+    margin: 0 !important;
+    padding: 5px max(8px, env(safe-area-inset-right, 0px)) max(5px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-top: 1px solid var(--mobile-app-line) !important;
+    border-radius: 0 !important;
+    background: rgba(12, 16, 24, .97) !important;
+    box-shadow: 0 -10px 26px rgba(0, 0, 0, .28) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(145%) !important;
+    backdrop-filter: blur(20px) saturate(145%) !important;
+  }
+
+  .xuper-topbar .xuper-sidebar > .side-item:nth-child(n + 5) {
+    display: none !important;
+  }
+
+  .xuper-topbar .xuper-sidebar > .side-item,
+  .xuper-topbar .xuper-sidebar > .mobile-more-button {
+    display: flex !important;
+    flex: 0 1 auto !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 49px !important;
+    min-height: 49px !important;
+    margin: 0 !important;
+    padding: 4px 2px !important;
+    overflow: hidden !important;
+    border: 1px solid transparent !important;
+    border-radius: 13px !important;
+    color: rgba(225, 232, 246, .68) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    touch-action: manipulation !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .side-icon {
+    display: inline-flex !important;
+    width: 21px !important;
+    height: 21px !important;
+    color: inherit !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .side-icon svg {
+    width: 20px !important;
+    height: 20px !important;
+    fill: currentColor !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .side-label {
+    display: block !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    color: inherit !important;
+    font-size: .61rem !important;
+    font-weight: 650 !important;
+    line-height: 1.1 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .side-count {
+    display: none !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .side-item.active-section,
+  .xuper-topbar .xuper-sidebar .mobile-more-button.active-section {
+    border-color: rgba(100, 220, 255, .2) !important;
+    color: #fff !important;
+    background: linear-gradient(145deg, rgba(71, 120, 255, .2), rgba(100, 220, 255, .09)) !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .side-item.active-section .side-icon,
+  .xuper-topbar .xuper-sidebar .mobile-more-button.active-section .side-icon {
+    color: var(--mobile-app-cyan) !important;
+  }
+
+  .mobile-more-overlay {
+    z-index: 140 !important;
+    padding-bottom: calc(var(--mobile-app-dock) + 10px) !important;
+  }
+
+  .player-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 10000 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    background: #000 !important;
+  }
+
+  .profiles-modal-box,
+  .detail-nf-modal,
+  .detail-modal-content,
+  .detail-box,
+  .modal-box {
+    width: calc(100% - 24px) !important;
+    max-width: 520px !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    border-radius: 20px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  :root {
+    --mobile-app-gutter: 13px;
+  }
+
+  .brand-main {
+    font-size: .82rem !important;
+  }
+
+  .brand-logo-img {
+    flex-basis: 31px !important;
+    width: 31px !important;
+    height: 31px !important;
+  }
+
+  .xuper-topbar .xuper-sidebar .side-label {
+    font-size: .57rem !important;
+  }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  :root {
+    --mobile-app-header: 48px;
+    --mobile-app-dock: calc(52px + env(safe-area-inset-bottom, 0px));
+    --mobile-app-gutter: 20px;
+  }
+
+  .xuper-topbar {
+    flex-basis: var(--mobile-app-header) !important;
+    height: var(--mobile-app-header) !important;
+    min-height: var(--mobile-app-header) !important;
+  }
+
+  #home-hero,
+  .home-hero {
+    width: calc(100% - 20px) !important;
+    height: min(68svh, 390px) !important;
+    min-height: 220px !important;
+    max-height: 390px !important;
+  }
+
+  .home-hero-content {
+    right: 42% !important;
+    bottom: 24px !important;
+    left: 24px !important;
+  }
+
+  .home-hero-title {
+    font-size: clamp(1.4rem, 4.2vw, 2.15rem) !important;
+  }
+
+  .home-hero-synopsis {
+    max-width: 35rem !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .netflix-card {
+    flex-basis: clamp(112px, 19vw, 156px) !important;
+    width: clamp(112px, 19vw, 156px) !important;
+  }
+
+  .xuper-topbar .xuper-sidebar {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+
+  .player-overlay .osd-bottom {
+    padding: 14px 18px max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    gap: 4px !important;
+  }
+
+  .player-overlay .osd-controls {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+
+  .player-overlay .osd-title {
+    order: 0 !important;
+    flex: 1 1 auto !important;
+    max-width: 34vw !important;
+    margin: 0 8px !important;
+    text-align: left !important;
+  }
+
+  .player-overlay .osd-group-left,
+  .player-overlay .osd-group-right {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    gap: 5px !important;
+  }
+
+  .player-overlay .osd-controls .player-icon-btn {
+    flex-basis: 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+  }
+
+  .player-overlay .osd-controls #btn-play-pause {
+    flex-basis: 42px !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 42px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xuper-topbar,
+  .netflix-card,
+  .search-box-wrap {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
