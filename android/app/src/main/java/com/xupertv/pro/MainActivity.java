@@ -1,6 +1,7 @@
 package com.xupertv.pro;
 
 import android.os.Build;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.view.View;
 import android.view.WindowInsets;
