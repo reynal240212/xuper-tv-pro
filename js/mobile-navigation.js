@@ -7,6 +7,7 @@
 
   var searchInput = document.getElementById('search-input');
   var searchLanding = document.getElementById('mobile-search-landing');
+  var homeCategories = document.getElementById('mobile-home-categories');
   var favoriteAction = document.querySelector('.topbar-right [data-action="go-favorites"]');
   var searchButton = document.createElement('button');
   searchButton.type = 'button';
@@ -96,6 +97,15 @@
       button.addEventListener('click', function () {
         var target = nav.querySelector('[data-section="' + button.dataset.mobileSection + '"]');
         closeMobileSearch(true);
+        if (target) target.click();
+      });
+    });
+  }
+
+  if (homeCategories) {
+    homeCategories.querySelectorAll('[data-mobile-section]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var target = nav.querySelector('[data-section="' + button.dataset.mobileSection + '"]');
         if (target) target.click();
       });
     });
