@@ -2029,3 +2029,22 @@
 #mobile-home-categories {
   display: none !important;
 }
+
+/* Keep hero artwork clean on web, TV and mobile: no box shadows or dark pseudo overlays. */
+body #home-hero.home-hero {
+  filter: none !important;
+  box-shadow: none !important;
+  background-blend-mode: normal !important;
+}
+
+body #home-hero::before,
+body #home-hero::after {
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+body #home-hero .home-hero-title,
+body #home-hero .home-hero-synopsis {
+  text-shadow: none !important;
+}
