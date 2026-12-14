@@ -8,6 +8,8 @@
   var searchInput = document.getElementById('search-input');
   var searchLanding = document.getElementById('mobile-search-landing');
   var homeCategories = document.getElementById('mobile-home-categories');
+  var sectionHeading = document.getElementById('mobile-section-heading');
+  var sectionTitle = document.getElementById('mobile-section-title');
   var favoriteAction = document.querySelector('.topbar-right [data-action="go-favorites"]');
   var searchButton = document.createElement('button');
   searchButton.type = 'button';
@@ -109,6 +111,58 @@
         if (target) target.click();
       });
     });
+  }
+
+  var sectionLabels = {
+    featured: 'Inicio',
+    tv: 'TV en vivo',
+    movies: 'Películas',
+    series: 'Series',
+    kids: 'Infantil',
+    anime: 'Anime',
+    sports: 'Deportes',
+    explore: 'Explorar',
+    history: 'Historial',
+    favorites: 'Mi Lista'
+  };
+  var headingTimer = 0;
+
+  function syncSectionHeading() {
+    if (!sectionTitle) return;
+    var section = document.body.classList.contains('mobile-search-open')
+      ? 'Buscar'
+      : (sectionLabels[document.body.getAttribute('data-section')] || 'Xuper TV');
+    if (sectionTitle.textContent === section) return;
+    if (sectionHeading) sectionHeading.classList.add('is-changing');
+    window.clearTimeout(headingTimer);
+    headingTimer = window.setTimeout(function () {
+      sectionTitle.textContent = section;
+      if (sectionHeading) {
+        sectionHeading.classList.remove('is-changing');
+        sectionHeading.classList.add('did-change');
+        window.setTimeout(function () { sectionHeading.classList.remove('did-change'); }, 260);
+      }
+    }, 100);
+  }
+
+  if (sectionHeading) {
+    sectionHeading.addEventListener('click', function () {
+      closeMobileSearch(true);
+      var homeButton = nav.querySelector('[data-section="featured"]');
+      if (homeButton) homeButton.click();
+    });
+    new MutationObserver(syncSectionHeading).observe(document.body, {
+      attributes: true,
+      attributeFilter: ['class', 'data-section']
+    });
+    syncSectionHeading();
+  }
+
+  var contentScroll = document.getElementById('content-scroll');
+  if (contentScroll) {
+    contentScroll.addEventListener('scroll', function () {
+      document.body.classList.toggle('mobile-content-scrolled', contentScroll.scrollTop > 24);
+    }, { passive: true });
   }
 
   var moreSections = [

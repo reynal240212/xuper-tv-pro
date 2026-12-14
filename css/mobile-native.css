@@ -1,6 +1,7 @@
 /* Phone-first presentation for the Capacitor app. Desktop and TV layouts remain untouched. */
 .mobile-dock-item,
-.mobile-search-back {
+.mobile-search-back,
+.mobile-section-heading {
   display: none !important;
 }
 
@@ -1415,5 +1416,111 @@
   #live-tv-panel.live-tv-panel:not(.hidden) {
     flex: 0 0 auto !important;
     min-height: 0 !important;
+  }
+
+  :root {
+    --mobile-app-header: 60px;
+  }
+
+  .xuper-topbar .topbar-left.topbar-brand-group {
+    display: none !important;
+  }
+
+  .xuper-topbar .mobile-section-heading {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    align-items: center !important;
+    min-width: 0 !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    color: #f6f7fb !important;
+    background: transparent !important;
+    text-align: left !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  .mobile-section-logo {
+    flex: 0 0 35px !important;
+    width: 35px !important;
+    height: 35px !important;
+    border: 1px solid rgba(99, 217, 255, .35) !important;
+    border-radius: 11px !important;
+    object-fit: cover !important;
+    box-shadow: 0 0 15px rgba(35, 151, 255, .18) !important;
+    transition: width .24s ease, height .24s ease, transform .24s ease, box-shadow .24s ease !important;
+  }
+
+  .mobile-section-title {
+    display: block !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    color: #f7f8fc !important;
+    font-size: 1.22rem !important;
+    font-weight: 650 !important;
+    letter-spacing: -.035em !important;
+    line-height: 1.1 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    transition: opacity .16s ease, transform .16s ease !important;
+  }
+
+  .mobile-section-heading.is-changing .mobile-section-title {
+    opacity: .15 !important;
+    transform: translateY(5px) !important;
+  }
+
+  .mobile-section-heading.did-change .mobile-section-title {
+    animation: xuper-section-title-in .24s ease-out both !important;
+  }
+
+  @keyframes xuper-section-title-in {
+    from { opacity: .2; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  body.mobile-content-scrolled .mobile-section-logo {
+    width: 30px !important;
+    height: 30px !important;
+    transform: scale(.94) !important;
+    box-shadow: 0 0 9px rgba(35, 151, 255, .12) !important;
+  }
+
+  body.mobile-content-scrolled .xuper-topbar {
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .32) !important;
+  }
+
+  body .xuper-topbar .topbar-right .pill-btn[data-action="go-favorites"] {
+    display: inline-flex !important;
+    flex: 0 0 38px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    border: 1px solid var(--mobile-app-line) !important;
+    border-radius: 50% !important;
+    color: #f1f4fa !important;
+    background: rgba(255, 255, 255, .055) !important;
+  }
+
+  .xuper-topbar .topbar-right .pill-btn[data-action="go-favorites"] > span {
+    display: none !important;
+  }
+
+  .xuper-topbar .topbar-right .pill-btn[data-action="go-favorites"] .ui-icon {
+    display: block !important;
+    width: 19px !important;
+    height: 19px !important;
+    fill: currentColor !important;
+  }
+
+  .xuper-topbar .topbar-right .icon-circle-btn[data-action="open-m3u-modal"] {
+    display: none !important;
+  }
+
+  .mobile-search-open .xuper-topbar .mobile-section-heading {
+    display: none !important;
   }
 }
