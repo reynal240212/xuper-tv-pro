@@ -65,6 +65,32 @@
     showOsdTemporarily();
   }
 
+  function requestPlayerOrientation(orientation) {
+    const capacitor = window.Capacitor;
+    const isNativeApp = !!(
+      capacitor &&
+      typeof capacitor.isNativePlatform === 'function' &&
+      capacitor.isNativePlatform()
+    );
+    const nativePlugin = isNativeApp && capacitor.Plugins && capacitor.Plugins.XuperUpdater;
+
+    if (nativePlugin && typeof nativePlugin.setPlayerOrientation === 'function') {
+      try {
+        const operation = nativePlugin.setPlayerOrientation({ orientation });
+        if (operation && typeof operation.catch === 'function') operation.catch(() => {});
+        return;
+      } catch (_) {}
+    }
+
+    const screenOrientation = window.screen && window.screen.orientation;
+    if (orientation === 'landscape' && screenOrientation && typeof screenOrientation.lock === 'function') {
+      const operation = screenOrientation.lock('landscape');
+      if (operation && typeof operation.catch === 'function') operation.catch(() => {});
+    } else if (orientation !== 'landscape' && screenOrientation && typeof screenOrientation.unlock === 'function') {
+      try { screenOrientation.unlock(); } catch (_) {}
+    }
+  }
+
   function openPlayer(globalIndex) {
     if (globalIndex < 0 || globalIndex >= state.filteredChannels.length) return;
     if (!state.catalogReturnState) {
@@ -81,6 +107,7 @@
     }
     dom.playerOverlay.classList.remove("hidden");
     dom.playerOverlay.setAttribute("aria-hidden", "false");
+    requestPlayerOrientation('landscape');
     playChannelAtGlobalIndex(globalIndex, state.corsMode === "always");
   }
 
@@ -915,7 +942,6 @@
 
   function toggleFullscreen() {
     const elem = dom.playerOverlay;
-    const orientation = window.screen && window.screen.orientation;
     const isNativeApp = !!(
       window.Capacitor &&
       typeof window.Capacitor.isNativePlatform === 'function' &&
@@ -925,10 +951,7 @@
     if (isNativeApp) {
       const entering = !elem.classList.contains('is-player-fullscreen');
       elem.classList.toggle('is-player-fullscreen', entering);
-      if (orientation && typeof orientation.lock === 'function') {
-        const operation = entering ? orientation.lock('landscape') : orientation.unlock();
-        if (operation && typeof operation.catch === 'function') operation.catch(() => {});
-      }
+      requestPlayerOrientation('landscape');
       return;
     }
 
@@ -1105,9 +1128,7 @@
 
   function closePlayer() {
     dom.playerOverlay.classList.remove('is-player-fullscreen');
-    if (window.screen && window.screen.orientation && typeof window.screen.orientation.unlock === 'function') {
-      try { window.screen.orientation.unlock(); } catch (_) {}
-    }
+    requestPlayerOrientation('default');
     const watchedItem = state.currentPlaybackContext && state.currentPlaybackContext.item;
     const watchedSeconds = getEffectiveVodCurrentTime();
     savePlaybackProgress(true);

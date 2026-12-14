@@ -3,6 +3,7 @@ package com.xupertv.pro;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
 import android.database.Cursor;
 import android.net.Uri;
@@ -33,6 +34,18 @@ public class XuperUpdaterPlugin extends Plugin {
         "https://github.com/reynal240212/xuper-tv-pro/releases/download/";
     private static final String PREFS = "xuper_app_updater";
     private static final String DOWNLOAD_ID_KEY = "download_id";
+
+    @PluginMethod
+    public void setPlayerOrientation(PluginCall call) {
+        String orientation = call.getString("orientation", "default");
+        getActivity().runOnUiThread(() -> {
+            int requested = "landscape".equalsIgnoreCase(orientation)
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+            getActivity().setRequestedOrientation(requested);
+            call.resolve();
+        });
+    }
 
     @PluginMethod
     public void checkForUpdate(PluginCall call) {
