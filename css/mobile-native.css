@@ -2024,3 +2024,8 @@
     text-shadow: none !important;
   }
 }
+
+/* This shortcut row belongs only on the featured phone layout; never leak raw buttons on desktop/TV. */
+#mobile-home-categories {
+  display: none !important;
+}
