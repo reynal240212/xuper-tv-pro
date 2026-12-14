@@ -2036,4 +2036,245 @@
     font-weight: 750 !important;
     line-height: 1 !important;
   }
+
+  #home-hero,
+  .home-hero {
+    height: min(66dvh, 540px) !important;
+    min-height: 400px !important;
+    max-height: 540px !important;
+    margin-bottom: 22px !important;
+  }
+
+  .home-hero-content {
+    bottom: 52px !important;
+    left: 20px !important;
+    right: 20px !important;
+    max-width: 520px !important;
+  }
+
+  .player-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    background: #000 !important;
+    z-index: 10000 !important;
+    touch-action: manipulation;
+  }
+
+  .player-overlay .video-element {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+
+  .player-overlay .player-osd {
+    position: absolute !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .player-overlay .player-osd > * {
+    pointer-events: auto;
+  }
+
+  .player-overlay .osd-top {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    min-height: 58px !important;
+    padding: max(12px, env(safe-area-inset-top, 0px)) 14px 16px 60px !important;
+    background: linear-gradient(180deg, rgba(0, 0, 0, .76), transparent) !important;
+  }
+
+  .player-overlay .osd-status-pill,
+  .player-overlay .osd-proxy-pill,
+  .player-overlay .osd-fit-pill {
+    font-size: .66rem !important;
+    padding: 6px 9px !important;
+    border-width: 1px !important;
+  }
+
+  .player-overlay .osd-back-btn {
+    position: absolute !important;
+    top: max(10px, env(safe-area-inset-top, 0px)) !important;
+    left: 12px !important;
+    z-index: 130 !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    background: rgba(17, 22, 34, .74) !important;
+    backdrop-filter: blur(12px);
+  }
+
+  .player-overlay .osd-bottom {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    padding: 28px 12px max(18px, env(safe-area-inset-bottom, 0px)) !important;
+    background: linear-gradient(0deg, rgba(0, 0, 0, .88), rgba(0, 0, 0, .32) 74%, transparent) !important;
+  }
+
+  .player-overlay .osd-progress-row {
+    display: flex !important;
+    gap: 7px !important;
+    margin: 0 !important;
+    min-height: 26px !important;
+    touch-action: pan-x !important;
+  }
+
+  .player-overlay .osd-time {
+    min-width: 42px !important;
+    font-size: .68rem !important;
+  }
+
+  .player-overlay .osd-progress-track {
+    height: 5px !important;
+    align-self: center !important;
+  }
+
+  .player-overlay .osd-seek-input {
+    height: 32px !important;
+    margin-top: -13px !important;
+  }
+
+  .player-overlay .osd-controls {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .player-overlay .osd-title {
+    order: -1 !important;
+    width: 100% !important;
+    max-width: 92vw !important;
+    margin: 0 auto 2px !important;
+    font-size: .8rem !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+  }
+
+  .player-overlay .osd-group-left,
+  .player-overlay .osd-group-right {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .player-overlay .osd-group-left::-webkit-scrollbar,
+  .player-overlay .osd-group-right::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .player-overlay .osd-controls .player-icon-btn {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+  }
+
+  .player-overlay .osd-controls #btn-play-pause {
+    flex-basis: 48px !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 48px !important;
+  }
+
+  .player-overlay .osd-controls .player-icon-btn .ui-svg {
+    width: 21px !important;
+    height: 21px !important;
+  }
+
+  .player-overlay .osd-controls .btn-mini-tag {
+    font-size: .55rem !important;
+  }
+
+  .player-overlay .player-error {
+    overflow-y: auto !important;
+    align-items: center !important;
+    padding: 18px 14px !important;
+  }
+
+  .player-overlay .error-card {
+    width: min(100%, 440px) !important;
+    max-height: calc(100dvh - 36px) !important;
+    overflow-y: auto !important;
+    padding: 20px 16px !important;
+  }
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  #home-hero,
+  .home-hero {
+    height: min(66dvh, 540px) !important;
+    min-height: 390px !important;
+  }
+
+  .player-overlay .osd-controls .player-icon-btn-mini {
+    display: none !important;
+  }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  #home-hero,
+  .home-hero {
+    height: min(76dvh, 430px) !important;
+    min-height: 250px !important;
+    max-height: 430px !important;
+  }
+
+  .home-hero-content {
+    left: 7vw !important;
+    right: auto !important;
+    bottom: 38px !important;
+    max-width: 52vw !important;
+  }
+
+  .player-overlay .osd-bottom {
+    padding: 22px 16px max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    gap: 5px !important;
+  }
+
+  .player-overlay .osd-controls {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+  }
+
+  .player-overlay .osd-title {
+    order: 0 !important;
+    width: auto !important;
+    max-width: 26vw !important;
+    margin: 0 !important;
+  }
+
+  .player-overlay .osd-controls .player-icon-btn-mini {
+    display: inline-flex !important;
+  }
 }

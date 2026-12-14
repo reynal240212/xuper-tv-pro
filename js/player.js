@@ -915,6 +915,23 @@
 
   function toggleFullscreen() {
     const elem = dom.playerOverlay;
+    const orientation = window.screen && window.screen.orientation;
+    const isNativeApp = !!(
+      window.Capacitor &&
+      typeof window.Capacitor.isNativePlatform === 'function' &&
+      window.Capacitor.isNativePlatform()
+    );
+
+    if (isNativeApp) {
+      const entering = !elem.classList.contains('is-player-fullscreen');
+      elem.classList.toggle('is-player-fullscreen', entering);
+      if (orientation && typeof orientation.lock === 'function') {
+        const operation = entering ? orientation.lock('landscape') : orientation.unlock();
+        if (operation && typeof operation.catch === 'function') operation.catch(() => {});
+      }
+      return;
+    }
+
     if (!document.fullscreenElement) {
       if (elem.requestFullscreen) elem.requestFullscreen().catch(() => {});
       else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
@@ -1087,6 +1104,10 @@
   window.closeVodEmbedPlayer = closeVodEmbedPlayer;
 
   function closePlayer() {
+    dom.playerOverlay.classList.remove('is-player-fullscreen');
+    if (window.screen && window.screen.orientation && typeof window.screen.orientation.unlock === 'function') {
+      try { window.screen.orientation.unlock(); } catch (_) {}
+    }
     const watchedItem = state.currentPlaybackContext && state.currentPlaybackContext.item;
     const watchedSeconds = getEffectiveVodCurrentTime();
     savePlaybackProgress(true);
