@@ -13,6 +13,8 @@
   var release = null;
   var phase = 'checking';
   var pollTimer = 0;
+  var installPromptDismissed = false;
+  var toastTimer = 0;
   var toast = document.createElement('div');
   toast.className = 'app-update-toast hidden';
   toast.setAttribute('role', 'status');
@@ -20,13 +22,22 @@
   document.body.appendChild(toast);
 
   function showMessage(message, isError) {
+    window.clearTimeout(toastTimer);
     toast.textContent = message;
     toast.classList.remove('is-actionable');
     toast.classList.toggle('is-error', !!isError);
     toast.classList.remove('hidden');
+    toastTimer = window.setTimeout(hideToast, 9000);
+  }
+
+  function hideToast() {
+    window.clearTimeout(toastTimer);
+    toast.classList.add('hidden');
   }
 
   function showInstallPrompt() {
+    if (installPromptDismissed) return;
+    window.clearTimeout(toastTimer);
     toast.replaceChildren();
     var text = document.createElement('span');
     text.textContent = 'La actualización está lista.';
@@ -41,7 +52,8 @@
         if (result && result.permissionRequired) {
           showMessage('Permite instalar apps desde Xuper TV Pro en los ajustes de Android y vuelve aquí.', true);
         } else {
-          showMessage('Abriendo el instalador de Android…');
+          installPromptDismissed = true;
+          hideToast();
         }
       } catch (error) {
         showMessage((error && error.message) || 'No se pudo abrir el instalador de Android.', true);
@@ -49,10 +61,21 @@
         installButton.disabled = false;
       }
     });
+    var closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'app-update-toast-close';
+    closeButton.setAttribute('aria-label', 'Cerrar aviso');
+    closeButton.textContent = '×';
+    closeButton.addEventListener('click', function () {
+      installPromptDismissed = true;
+      hideToast();
+    });
     toast.appendChild(text);
     toast.appendChild(installButton);
+    toast.appendChild(closeButton);
     toast.classList.add('is-actionable');
     toast.classList.remove('is-error', 'hidden');
+    toastTimer = window.setTimeout(hideToast, 12000);
   }
 
   function setButton(text, title) {
@@ -124,6 +147,9 @@
         var install = await plugin.installDownloadedUpdate();
         if (install && install.permissionRequired) {
           showMessage('Activa “Permitir desde esta fuente” para Xuper TV Pro. Al volver, toca Instalar otra vez.');
+        } else {
+          installPromptDismissed = true;
+          hideToast();
         }
         return;
       }

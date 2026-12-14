@@ -1239,6 +1239,23 @@
   justify-content: space-between;
   gap: 14px;
 }
+.app-update-toast.is-actionable > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.app-update-toast-close {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 50%;
+  color: rgba(244, 247, 255, .82);
+  background: rgba(255, 255, 255, .07);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+}
 .app-update-toast-action {
   flex: 0 0 auto;
   min-height: 38px;
@@ -2030,12 +2047,24 @@
     overflow-y: auto !important;
     overscroll-behavior-y: contain !important;
     -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-y !important;
+    touch-action: pan-x pan-y !important;
     scrollbar-width: none !important;
   }
 
   .xuper-content::-webkit-scrollbar {
     display: none !important;
+  }
+
+  .netflix-row-track {
+    touch-action: pan-x pan-y !important;
+  }
+
+  .mobile-more-overlay {
+    touch-action: auto !important;
+  }
+
+  .mobile-more-sheet {
+    touch-action: pan-y !important;
   }
 
   .xuper-topbar .app-update-btn {
@@ -2253,8 +2282,25 @@
 @media (max-width: 640px) and (orientation: portrait) {
   #home-hero,
   .home-hero {
-    height: min(66dvh, 540px) !important;
-    min-height: 390px !important;
+    height: min(56dvh, 470px) !important;
+    min-height: 340px !important;
+    max-height: 470px !important;
+  }
+
+  .home-hero-content {
+    bottom: 48px !important;
+    gap: 8px !important;
+  }
+
+  .home-hero-title {
+    font-size: clamp(1.55rem, 6.6vw, 2.05rem) !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .home-hero-synopsis {
+    font-size: .84rem !important;
+    line-height: 1.38 !important;
+    -webkit-line-clamp: 2 !important;
   }
 
   .player-overlay .osd-controls .player-icon-btn-mini {
