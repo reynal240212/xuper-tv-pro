@@ -490,6 +490,187 @@
     display: none !important;
   }
 
+  body[data-section="tv"] .section-meta-bar,
+  body[data-section="tv"] #filter-bar,
+  body[data-section="tv"] .organizer-controls {
+    display: none !important;
+  }
+
+  body[data-section="tv"] #home-hero,
+  body[data-section="tv"] #netflix-rows,
+  body[data-section="tv"] #channel-grid,
+  body[data-section="tv"] #empty-state,
+  body[data-section="tv"] #load-more-bar {
+    display: none !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel.live-tv-panel:not(.hidden) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 8px var(--mobile-app-gutter) calc(var(--mobile-app-dock) + 22px) !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-tv-left {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 9px !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-preview-stage {
+    flex: none !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: 16 / 9 !important;
+    border-radius: 14px !important;
+    background: #030508 !important;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .38) !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-preview-video {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    background: #030508 !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-preview-status:not(:empty) {
+    display: block !important;
+    position: absolute !important;
+    right: 12px !important;
+    bottom: 12px !important;
+    left: 12px !important;
+    width: fit-content !important;
+    max-width: calc(100% - 24px) !important;
+    padding: 7px 10px !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    border-radius: 10px !important;
+    color: #f2f5fb !important;
+    background: rgba(8, 12, 19, .86) !important;
+    font-size: .72rem !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-preview-badge {
+    top: 9px !important;
+    right: 9px !important;
+    padding: 4px 8px !important;
+    font-size: .6rem !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-dock-bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    min-height: 48px !important;
+    padding: 7px 9px !important;
+    border-radius: 12px !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-now-playing {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-dock-actions {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    gap: 5px !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-dock-actions .page-nav-btn {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-cats-box {
+    display: block !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-cats-bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 7px !important;
+    width: 100% !important;
+    max-height: none !important;
+    padding: 2px 1px 7px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-cats-bar::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-cats-bar .filter-pill {
+    flex: 0 0 auto !important;
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    font-size: .73rem !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-tv-right {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    border: 1px solid var(--mobile-app-line) !important;
+    border-radius: 14px !important;
+    background: #10151f !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-list-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 9px !important;
+    padding: 10px !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel #live-list-title {
+    color: #f4f6fb !important;
+    font-size: .82rem !important;
+    white-space: nowrap !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-channel-search {
+    width: min(54%, 220px) !important;
+    min-width: 0 !important;
+    height: 36px !important;
+    padding: 0 11px !important;
+    font-size: .75rem !important;
+  }
+
+  body[data-section="tv"] #live-tv-panel .live-channels-list {
+    flex: none !important;
+    width: 100% !important;
+    max-height: 44svh !important;
+    padding: 7px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
   .section-meta-bar #current-section-title {
     font-size: 1.05rem !important;
     line-height: 1.25 !important;
